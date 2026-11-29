@@ -26,7 +26,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  # GHCR требует нижний регистр в имени репозитория
+  IMAGE_NAME: alexkkkkk/quasar
 
 jobs:
   preflight:
