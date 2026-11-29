@@ -4,7 +4,7 @@ import "@acton/testing/expect"
 import "@contracts/QuasarAdminTimelock"
 import "@wrappers/QuasarAdminTimelock.gen"
 
-const MIN_DELAY: uint32 = 86400
+const MIN_DELAY: uint32 = 259200
 
 fun setupTimelockWithValue(value: coins): (QuasarAdminTimelock, Treasury, Treasury, Treasury) {
     val admin = testing.treasury("admin-timelock-admin");

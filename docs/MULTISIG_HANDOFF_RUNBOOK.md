@@ -14,7 +14,7 @@
 - `QuasarMaster.ProposeOwner` → `ownerTransferAt = now() + ownerTransferDelay`
   → `AcceptOwner` (только от `pendingOwner`, после задержки).
 - `QuasarDeFi.ProposePoolOwner` → `AcceptPoolOwner` / `CancelPoolOwner`.
-- `QuasarAdminTimelock` — отдельный контракт с `minDelay >= 86400`, allow-list
+- `QuasarAdminTimelock` — отдельный контракт с `minDelay >= 259200 (72 h)`, allow-list
   целей (`master`, `defi`), `QueueAdminCall` → `ExecuteAdminCall`,
   `ProposeAdmin` → `AcceptAdmin` (двухшаговая смена admin).
 
@@ -60,7 +60,7 @@
 
 1. Текущий `admin` отправляет `ProposeAdmin { newAdmin: <multisig address> }`.
 2. `AcceptAdmin {}` — только от `pendingAdmin` и после `adminTransferDelay`.
-3. Проверить `get_admin()`, `get_pending_admin()`, `get_min_delay() >= 86400`.
+3. Проверить `get_admin()`, `get_pending_admin()`, `get_min_delay() >= 259200`.
 
 ## 7. Что зафиксировать в issue #86 (evidence)
 
