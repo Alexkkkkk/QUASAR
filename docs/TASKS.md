@@ -56,6 +56,15 @@
     [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
     [TON Jetton API](https://docs.ton.org/contracts/standard/tokens/jettons/api).
 
+- **Статус 2026-11-29 (проверено на pinned Acton 1.2.1):** оба обработчика
+    (`ToggleMinting`, `AiToggleMinting`) уже присваивают `s.core.mintable`, а не
+    `tradingEnabled`, и getter `get_jetton_data` возвращает именно `mintable`.
+    Регрессия `tolk/tests/quasar-master.test.tolk` («ToggleMinting changes
+    mintability without changing trading») покрывает owner off/on и неизменность
+    trading state; `acton test` на 1.2.1 — 93/93 pass в 8 файлах. Открытый остаток
+    приёмки: отдельный сценарий для `AiToggleMinting` при включённом
+    signed-authority пути, поэтому чекбокс не закрыт.
+
 - [x] **T-24 `InternalTransfer` bounce может повторно зачислить уже принятую fee.**
   - Файл: `tolk/contracts/QuasarWallet.tolk:75-151`; tests:
     `tolk/tests/wallet-jetton.test.tolk`.
