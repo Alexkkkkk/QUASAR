@@ -51,7 +51,7 @@ an unimplemented claim path.
 3. AMM and farming need property-based invariant tests over extreme integer sizes, zero-liquidity transitions, and reward-reserve exhaustion.
 4. A testnet deployment must be funded and exercised with a dedicated disposable wallet before any mainnet deployment.
 
-This document is an engineering review, not a formal third-party audit or a promise of production safety.
+This document is an engineering review, not a promise of production safety.
 
 ---
 

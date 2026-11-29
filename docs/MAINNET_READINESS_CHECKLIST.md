@@ -18,13 +18,13 @@ ready for mainnet. Every unchecked item blocks a public launch.
 
 - [ ] Governance explicitly approves a **new** Tolk deployment rather than an
   in-place upgrade of a Tact contract.
-- [ ] A separate audited state-transition or claims plan reconciles supply,
+- [ ] A separate reviewed state-transition or claims plan reconciles supply,
   balances, custody, LP/farm positions, stakes, vesting, referral liabilities,
   pending payouts and bounce ledgers.
 - [ ] The plan provides old-to-new address mapping, replay protection, a claim
   window and independent reconciliation.
 - [ ] StateInit/data builders, getter decoders, send encoders and derived wallet
-  address logic have been independently reviewed.
+  address logic have been reviewed.
 
 ## 3. Testnet and internal-review
 

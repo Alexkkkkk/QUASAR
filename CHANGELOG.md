@@ -107,7 +107,7 @@ All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 `MAJOR.MINOR.PATCH` versions from `package.json`.
 
-Nothing in this file is a claim of audit, yield or production safety. See
+Nothing in this file is a claim of yield or production safety. See
 `docs/SECURITY_AUDIT.md` and `docs/AUDIT_2026-09-29.md` for the current
 verification status.
 

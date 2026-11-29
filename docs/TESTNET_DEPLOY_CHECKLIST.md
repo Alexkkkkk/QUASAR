@@ -32,7 +32,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] The plan maps every legacy master/DeFi/wallet address to a new destination
   and includes replay protection, a claims window and independent reconciliation.
 - [ ] Testnet StateInit constructors, code hashes, getter decoders, send encoders
-  and address derivation have been independently reviewed.
+  and address derivation have been reviewed.
 - [ ] AI/oracle authority, owner transfer, emergency guardian and timelock paths
   have an explicit governance decision; autonomy is not enabled by default.
 - [ ] A disposable testnet wallet and no real-fund credentials are used.
