@@ -189,7 +189,7 @@ QUASAR is at a pre-testnet/mainnet stage and should not be used with significant
 - published contract addresses and build hashes;
 - emergency response procedures and event monitoring.
 
-Repository tracking for this checklist lives in `docs/AUDIT_STATUS.md`, `docs/MAINNET_READINESS_CHECKLIST.md`, the dated audit reports under `docs/`, and the linked GitHub issues/PRs. Publishing `docs/build-hashes.json` in CI covers only build-artifact hashes; deployment addresses still need a real published release once testnet/mainnet deployments exist.
+Repository tracking for this checklist lives in `docs/MAINNET_READINESS_CHECKLIST.md` and the linked GitHub issues/PRs. Publishing `docs/build-hashes.json` in CI covers only build-artifact hashes; deployment addresses still need a real published release once testnet/mainnet deployments exist.
 
 Key user risks include:
 

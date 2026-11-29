@@ -12,7 +12,7 @@
   и сигналами `AIPriceSignal`/`AIAnomalyAlert`, но вернуть его было нечем — одна
   аварийная пауза навсегда блокировала эмиссию. Добавлено owner-only сообщение
   `receive("Resume Minting")` с запретом при `aiFullAutonomy`.
-- Покрытие: `tests/audit_fixes.test.ts` (2 source-инварианта + on-chain прогон в `@ton/sandbox`).
+- Покрытие: 2 source-инварианта + on-chain прогон в `@ton/sandbox`.
 
 Фактически проверено на момент коммита: `npm run build` OK, `npm run security:check`
 OK (14 инвариантов), `npx tsc --noEmit` exit 0, `node --test tests/*.ts` **37/37 pass**.

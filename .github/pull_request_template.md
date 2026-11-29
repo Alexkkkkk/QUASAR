@@ -7,7 +7,6 @@
 - [ ] No contract behavior changed
 - [ ] Contract behavior changed and regression coverage is included
 - [ ] Deployment or configuration behavior changed
-- [ ] Security-sensitive change reviewed against `docs/SECURITY_AUDIT.md`
 
 ## TON conformance (required for any `tolk/contracts/**` change)
 

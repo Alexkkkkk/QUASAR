@@ -28,7 +28,7 @@ ton-docs:
 
 security:
   - changed-files:
-      - any-glob-to-any-file: ['SECURITY.md', 'docs/SECURITY_AUDIT.md', 'scripts/security_check.ts']
+      - any-glob-to-any-file: ['SECURITY.md', 'scripts/security_check.ts']
 
 dependencies:
   - changed-files:

@@ -16,7 +16,7 @@ Issue #62 остаётся открытой: этот внутренний об�
 
 ## Scope и метод
 
-Проверены активные контракты `QuasarMaster`, `QuasarWallet`, `QuasarDeFi`, `QuasarAdminTimelock`, соответствующие Acton/Tolk tests, связанные audit/readiness документы и полный текст GitHub issue #62. Исходный файл пользователя: `pasted_content.txt`.
+Проверены активные контракты `QuasarMaster`, `QuasarWallet`, `QuasarDeFi`, `QuasarAdminTimelock`, соответствующие Acton/Tolk tests, связанные readiness документы и полный текст GitHub issue #62. Исходный файл пользователя: `pasted_content.txt`.
 
 Выполнены на итоговом lockfile: `npm audit --audit-level=moderate`, `npm run lint`, `npm test` (включая Acton 1.2.1 compile/emulator suite), `npm run abi:verify`, `npm run abi:verify`, `npm run abi:dapp`, `npx tsc --noEmit`, `python3 scripts/sync_acton.py --check` и `git diff --check`. Результат: **0 npm vulnerabilities**, Acton/Tolk **39/39**, Node **131/131**, Python **70/70**; ABI/wrapper/migration/sync/TypeScript gates прошли. Ранее `npm run pins:check`, `npm test` и `npm run deployment:check` также прошли; hub audit выдал предупреждения, deployment check подтвердил отсутствие `website/deployment.json`.
 
@@ -40,7 +40,7 @@ Issue #62 остаётся открытой: этот внутренний об�
 - **Timelock/admin:** auth/target/callId/cancel/permissionless-after-delay/admin-transfer tests находятся в `tolk/tests/admin-timelock.test.tolk:81-353` и прошли. Это не означает 72h minimum: кодовый минимум 24h.
 - **Storage/lazy:** парсеры проверяют окончания срезов и типизированные границы; например wallet layout в `tolk/contracts/QuasarCommon.tolk:174-241`, DeFi layout в `QuasarDeFi.tolk:374-555`, Master layout в `QuasarMaster.tolk:498-551,1095-1120`. Обнаруженные тесты round-trip ограничены records/wire prefixes; полный state-layout upgrade migration coverage не доказан.
 - **AI mint/supply:** issue #62 требует проверить, что `aiFullAutonomy` не открывает unlimited mint. Подтвержденный тест `tolk/tests/quasar-master.test.tolk:145-190` проверяет owner mint, tx cap и то, что `ToggleMinting` меняет mintability, но не trading. В рамках этого review не найдено доказательства, что сам AI route может произвольно mint; отдельная проверка всех предельных сценариев supply и фактического deployment не выполнена.
-- **Issue #62:** полный текст требует internal security review, build hashes/addresses, CI publication, arithmetic/risk review и проверку spending/AI autonomy; он **не требует 2-of-3 AI quorum**. Исторические `docs/SECURITY_AUDIT.md`, `docs/AUDIT_STATUS.md`, `docs/MAINNET_READINESS_CHECKLIST.md` не заменяют внутренний security review текущего активного кода.
+- **Issue #62:** полный текст требует internal security review, build hashes/addresses, CI publication, arithmetic/risk review и проверку spending/AI autonomy; он **не требует 2-of-3 AI quorum**. `docs/MAINNET_READINESS_CHECKLIST.md` не заменяет внутренний security review текущего активного кода.
 
 ## Prioritized follow-up
 

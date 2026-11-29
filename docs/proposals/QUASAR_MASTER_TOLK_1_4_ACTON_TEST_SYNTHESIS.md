@@ -481,7 +481,7 @@ fun test_multisig_never_executes_below_threshold(threshold: uint8, approvals: ui
 
 · .github/workflows/ci.yml — CI-пайплайн (SARIF, JUnit, TythanAI, TasmScan).
 · scripts/deploy.tolk — скрипт деплоя.
-· README.md / AUDIT_STATUS.md / MAINNET_READINESS_CHECKLIST.md — документация.
+· README.md / MAINNET_READINESS_CHECKLIST.md — документация.
 
 Единый .tolk-файл здесь — это контракт целиком, а не проект целиком.
 

@@ -79,7 +79,7 @@ quasar/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                # Полный пайплайн безопасности
-├── AUDIT_STATUS.md               # Текущий статус проверок
+├── REVIEW_STATUS.md              # Текущий статус проверок
 ├── MAINNET_READINESS_CHECKLIST.md # Гейт перед mainnet
 └── README.md                     # Этот файл
 
@@ -378,7 +378,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 
 ---
 
-### 📄 Дополнительно: `AUDIT_STATUS.md`
+### 📄 Дополнительно: `REVIEW_STATUS.md`
 
 ```markdown
 # Review Status
@@ -465,6 +465,6 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 1. Badges: ссылки на actions/workflows/ci.yml активируются автоматически, как только workflow появится в репозитории.
 2. PGP-ключ: добавьте свой SECURITY.md с публичным ключом, чтобы отчёты об уязвимостях приходили в зашифрованном виде.
 3. Лицензия: файл LICENSE (MIT) должен лежать в корне — иначе badge и текст README будут расходиться с реальностью.
-4. Актуальность статуса: AUDIT_STATUS.md и MAINNET_READINESS_CHECKLIST.md нужно обновлять в каждом PR, который закрывает пункт — иначе README начнёт врать.
+4. Актуальность статуса: REVIEW_STATUS.md и MAINNET_READINESS_CHECKLIST.md нужно обновлять в каждом PR, который закрывает пункт — иначе README начнёт врать.
 
 Этот README сразу даёт контрибьютору и инвестору полную картину: что защищено, как проверяется, и где гейт до mainnet.

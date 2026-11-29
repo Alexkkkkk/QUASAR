@@ -431,14 +431,14 @@ testnet rehearsal остаются открытыми; deployment и реаль�
   - Исправление: `JETTON_METADATA_URL` по умолчанию указывает на GitHub Pages
     (`application/json`), `image` — на Pages-asset (`image/png`), а deploy
     preflight теперь отвергает не-JSON content type.
-  - Проверка: `tests/audit_2026_10_02.test.ts`.
+  - Проверка: GitHub Actions CI.
 
 - [x] **T-18 Единый источник версии Node для CI.**
   - Файлы: `.github/workflows/ci.yml`, `.nvmrc`.
   - Проблема: CI собирал на Node 24 при `.nvmrc`=22 — локальный зелёный прогон
     не подтверждал CI, а code hash мог разъехаться.
   - Исправление: CI читает версию из `.nvmrc` (`node-version-file`).
-  - Проверка: `tests/audit_2026_10_02.test.ts`.
+  - Проверка: GitHub Actions CI.
 
 - [x] **T-19 Защищённый ИИ-агент и удаление auto-merge (issue #94).**
   - Файлы: `.github/workflows/ai-fix.yml`, `GROQ.md`,
@@ -447,11 +447,11 @@ testnet rehearsal остаются открытыми; deployment и реаль�
   - Исправление: агент запускается только по метке `ai-fix` от доверенного
     участника, работает в ветке `ai/<issue>-*`, открывает draft PR и не имеет
     доступа к deploy-секретам; авто-merge workflow удалён.
-  - Проверка: `tests/audit_2026_10_02.test.ts`.
+  - Проверка: GitHub Actions CI.
 
 - [x] **T-20 Исправления TON/Tact из спецификации проверок v3.0.**
   - Файлы: `contracts/quasar.tact`, `contracts/quasar_defi.tact`,
-    `tests/audit_h02_m01_l01.test.ts`, `tests/core_functions.test.ts`,
+    `tests/core_functions.test.ts`,
     `tests/security_regression.test.ts`, `tests/v5_governance.test.ts`.
   - Buyback: master принимает callback с запасом на inbound fee (`0.02 TON`);
     DeFi делает его bounceable и при отказе возвращает TON-резерв и fee
@@ -479,7 +479,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
   - Файлы: `contracts/quasar.tact`, `docs/abi/quasar-master.json`,
     `docs/build-hashes.json`, `tests/core_functions.test.ts`,
     `tests/hardening_f34_f38.test.ts`, `tests/security_regression.test.ts`,
-    `tests/v5_governance.test.ts`, `tests/audit_pack_v2_application.test.ts`.
+    `tests/v5_governance.test.ts`.
   - Проблема: имя `ToggleTrading` вводило в заблуждение — `_requireTrading()`
     вызывается ровно из одного места, `receive(msg: Mint)`, то есть флаг гейтит
     только минт, а P2P-переводы между автономными кошельками его не видят.
@@ -497,7 +497,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     быть пересчитаны перед любой публикацией.
 
 - [x] **T-22 Закрытие последних открытых алертов CodeQL (#212, #214, #222).**
-  - Файлы: `tests/audit_2026_10_02.test.ts`, `scripts/ai/swarm/knowledge.mjs`,
+  - Файлы: `scripts/ai/swarm/knowledge.mjs`,
     `scripts/deploy_defi.ts`, `tests/code_scanning_regression.test.ts` (новый).
   - Проблема: после PR #229 на `main` оставались три открытых алерта CodeQL,
     каждый из которых заведён autopilot-ом как отдельный issue:
@@ -506,7 +506,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     `js/file-system-race` (#222, 1 вхождение).
   - Исправление:
     - **#212** — проверка хоста `raw.githubusercontent.com` в
-      `tests/audit_2026_10_02.test.ts` переведена с подстроки
+      `tests/ton_doc_links.test.ts` переведена с подстроки
       `matrix.includes(...)` на якорную проверку по границам токена: строка
       `http://evil-host/raw.githubusercontent.com` больше не проходит проверку.
     - **#214** — `writeDraft()` в `scripts/ai/swarm/knowledge.mjs` пишет не по
