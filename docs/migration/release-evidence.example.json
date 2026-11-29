@@ -1,0 +1,38 @@
+{
+  "snapshot": {
+    "schemaVersion": 1,
+    "domain": "QUASAR-MIGRATION-V1",
+    "network": "testnet",
+    "oldMaster": "<old-master-address>",
+    "snapshotBlock": "<finalized-block-id>",
+    "snapshotHash": "<64-hex-snapshot-hash>",
+    "merkleRoot": "<64-hex-merkle-root>",
+    "totals": {
+      "qsr": { "eligible": "0", "excluded": "0", "records": 0 }
+    }
+  },
+  "approvedRoot": "<64-hex-merkle-root>",
+  "oldDeployment": {
+    "network": "testnet",
+    "master": "<old-master-address>",
+    "snapshotBlock": "<finalized-block-id>"
+  },
+  "newDeployment": {
+    "network": "testnet",
+    "master": "<new-master-address>",
+    "codeHash": "<64-hex-code-hash>",
+    "stateInitHash": "<64-hex-state-init-hash>",
+    "abiHash": "<64-hex-abi-hash>",
+    "releaseCommit": "<release-commit>"
+  },
+  "reconciledTotals": {
+    "qsr": { "eligible": "0", "excluded": "0", "residual": "0" }
+  },
+  "approvals": {
+    "governance": false,
+    "independentSnapshot": false,
+    "securityReview": false,
+    "testnetRehearsal": false,
+    "multisigGo": false
+  }
+}
