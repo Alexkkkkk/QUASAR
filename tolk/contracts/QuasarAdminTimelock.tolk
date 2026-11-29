@@ -128,7 +128,9 @@ fun validateTimelockStorage(storage: QuasarAdminTimelockStorage) {
     // in executable code because Tolk StateInit data is built explicitly.
     assert (storage.admin != zeroAddress()) throw 45350;
     assert (storage.master != zeroAddress()) throw 45351;
-    assert (storage.minDelay >= 86400) throw 45353;
+    assert (
+        storage.minDelay >= 259200
+    ) throw 45353;                                   // 72 hours: mainnet policy per TIMELOCK-BELOW-72H-RECOMMENDATION
 }
 
 fun newQuasarAdminTimelockStorage(

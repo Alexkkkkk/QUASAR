@@ -36,6 +36,10 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] AI/oracle authority, owner transfer, emergency guardian and timelock paths
   have an explicit governance decision; autonomy is not enabled by default.
 - [ ] A disposable testnet wallet and no real-fund credentials are used.
+- [ ] Admin, emergency guardian, treasury and AI-oracle keys have been generated and
+  verified: every on-chain control address matches its documented custodian, key
+  custody is recorded off-repository, and rotation/revocation paths have been
+  rehearsed. No private key material is committed or referenced in the repository.
 
 ## Before publishing any address
 

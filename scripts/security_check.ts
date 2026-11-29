@@ -38,7 +38,7 @@ requireSource(
 );
 requireSource(defi, 'reserveGramsOnBalance(QUASAR_STORAGE_RESERVE, RESERVE_MODE_EXACT_AMOUNT)', 'DeFi deploy reserve guard');
 requireSource(admin, 'validateTimelockStorage', 'timelock storage validation');
-requireSource(admin, 'assert (storage.minDelay >= 86400)', 'timelock minimum delay');
+requireSource(admin, 'storage.minDelay >= 259200', 'timelock minimum delay (72h)');
 requireSource(admin, 'storage.pendingCalls.delete', 'timelock delete-before-send');
 
 for (const key of ['url', 'name', 'iconUrl']) {

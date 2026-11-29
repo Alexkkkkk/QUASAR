@@ -48,3 +48,13 @@ Issue #62 остаётся открытой: этот внутренний об�
 2. Принять документированное решение по AI oracle privilege/trust boundary и timelock ≥72h recommendation; проверить signer custody и будущую deployment configuration.
 3. Расширить тесты storage state-layout migration, DeFi payout bounce interleavings и границ supply/fee arithmetic.
 4. Оставить issue #62 открытой до внутреннего security review, воспроизводимых artifact hashes и надлежащего testnet/deployment evidence. Не публиковать адреса, которых нет.
+
+## Remediation update 2026-11-29
+
+- `TIMELOCK-BELOW-72H-RECOMMENDATION` — remediated in code: `validateTimelockStorage` now
+  enforces `minDelay >= 259200` (72 hours) in `tolk/contracts/QuasarAdminTimelock.tolk`,
+  pinned by `tolk/tests/admin-timelock.test.tolk` (`MIN_DELAY = 259200`) and checked by
+  `scripts/security_check.ts`; `docs/MULTISIG_HANDOFF_RUNBOOK.md` updated accordingly.
+- The two High DeFi bounce/recovery findings and the AI-oracle trust-boundary decision
+  remain open; this document is a dated internal review snapshot and is not rewritten
+  retroactively.
