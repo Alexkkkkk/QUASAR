@@ -1,6 +1,6 @@
 # QUASAR — внутренний предварительный security review
 
-**Ревизия:** `baa441f` (ветка `ai/62-quasar-security-audit`, основана на `origin/main`).  
+**Ревизия:** `baa441f` (ветка `ai/62-security-review`, основана на `origin/main`).  
 **Проверка кода и тестов:** 2026-10-24.  
 **Статус:** внутренний обзор активной Tolk-реализации; не internal security review и не разрешение mainnet.
 

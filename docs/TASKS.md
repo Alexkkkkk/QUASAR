@@ -485,7 +485,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     только минт, а P2P-переводы между автономными кошельками его не видят.
   - Исправление: сообщения переименованы в `ToggleMinting` / `AIToggleMinting`
     с **явным закреплением прежних опкодов** (`0xf1822da1`, `0x0490d605`),
-    как задано паком проверок (`legacy Tact artifactsaudit-pack-v2/contracts/quasar_master_fixes.tact.txt`).
+    как задано паком исправлений (`contracts/quasar_master_fixes.tact.txt`).
     Wire-формат не изменился, поэтому `website/tonconnect.js` и внешние
     интеграции продолжают работать без миграции. Метка в AI-журнале действий
     и строка `OwnerOverride` переведены на новое имя.
@@ -580,7 +580,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 ## P1 — Полная проверка и синхронизация 2026-10-22
 
 - [~] **T-23 Устранение подтверждённых contract, dApp и automation regressions.**
-  - Ветка: `ai/full-audit-sync-2026-10`; исходный commit: `51011ad7e96827a77a167c7812e34e223d5f9d8a`.
+  - Ветка: `ai/full-sync-2026-10`; исходный commit: `51011ad7e96827a77a167c7812e34e223d5f9d8a`.
   - Контракты: outbound Master query IDs получили отдельное tagged namespace и allocator materialization before each send; payout bounce recovery больше не путает caller IDs с ledger IDs; governance vote key использует полный uint64 proposal ID; первый mint и mint-доставки подчиняются лимитам; wallet не потребляет forward payload при проверке mint marker; farm accrual settle-ится перед переключением; неподдерживаемая wallet-code migration закрыта fail-closed.
   - dApp/minter: устранена гонка балансов при смене кошелька; TON Connect UI и `@ton/core` локально vendor/bundle; proxy явно маршрутизирует mainnet/testnet и v2/v3; `image_data` кодируется из base64 в on-chain binary snake form. UI подтверждает только `submitted`, не выдавая принятие wallet за on-chain success.
   - Automation: auto-merge проверяет список файлов PR на protected paths; keygen не печатает приватный материал; scout падает закрыто при ошибках API; оптимизаторы соблюдают заявленный budget.
