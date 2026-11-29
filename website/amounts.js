@@ -7,7 +7,12 @@
     const MAX_COINS = (1n << 120n) - 1n;
 
     function assertDecimals(decimals) {
-        if (typeof decimals !== 'number' || !Number.isSafeInteger(decimals) || decimals < 0 || decimals > 255) {
+        if (
+            typeof decimals !== 'number' ||
+            !Number.isSafeInteger(decimals) ||
+            decimals < 0 ||
+            decimals > 255
+        ) {
             throw new RangeError('Token decimals must be an integer from 0 to 255');
         }
     }
@@ -58,13 +63,20 @@
     function formatNanoAmount(amount, decimals = 9, fractionDigits = 4) {
         assertDecimals(decimals);
         assertCoinRange(amount);
-        if (typeof fractionDigits !== 'number' || !Number.isSafeInteger(fractionDigits) || fractionDigits < 0) {
+        if (
+            typeof fractionDigits !== 'number' ||
+            !Number.isSafeInteger(fractionDigits) ||
+            fractionDigits < 0
+        ) {
             throw new RangeError('Fraction digits must be a non-negative integer');
         }
         const scale = 10n ** BigInt(decimals);
         const whole = amount / scale;
         if (fractionDigits === 0 || decimals === 0) return whole.toString();
-        const fraction = (amount % scale).toString().padStart(decimals, '0').slice(0, fractionDigits);
+        const fraction = (amount % scale)
+            .toString()
+            .padStart(decimals, '0')
+            .slice(0, fractionDigits);
         return `${whole}.${fraction.padEnd(fractionDigits, '0')}`;
     }
 
