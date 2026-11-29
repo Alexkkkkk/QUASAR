@@ -1,0 +1,78 @@
+name: QUASAR Lint
+
+# Style and static-analysis gate for the Python tooling and the TypeScript
+# scripts/tests. The rules live in pyproject.toml (ruff) and .prettierrc.json,
+# so a local `npm run lint:all` and this workflow can never disagree.
+#
+#   python     — ruff check + ruff format --check over scripts/ and tests/
+#   typescript — prettier --check + tsc --noEmit
+#
+# Contract sources under tolk/ are checked by `acton fmt --check` in the shared
+# checks workflow, which owns the Acton toolchain.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep CI on the exact linter version validated in the repository.
+  RUFF_VERSION: "0.17.6"
+
+jobs:
+  lint:
+    name: Lint (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [python, typescript]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: matrix.target == 'typescript'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: matrix.target == 'typescript'
+        run: npm ci
+
+      - name: Install ruff
+        if: matrix.target == 'python'
+        run: python3 -m pip install --quiet "ruff==${RUFF_VERSION}"
+
+      - name: Lint Python with ruff
+        if: matrix.target == 'python'
+        run: |
+          set -euo pipefail
+          ruff --version
+          ruff check --output-format=github scripts tests
+
+      - name: Verify Python formatting with ruff
+        if: matrix.target == 'python'
+        run: ruff format --check --diff scripts tests
+
+      - name: Verify TypeScript formatting with prettier
+        if: matrix.target == 'typescript'
+        run: npm run lint:ts
+
+      - name: Type-check scripts and tests
+        if: matrix.target == 'typescript'
+        run: npm run typecheck

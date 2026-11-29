@@ -45,16 +45,16 @@ const DEPOSIT_FORWARD_TON = 10000000n; // 0.01 TON
 
 // ─── Gas amounts (nanoTON) ───
 const GAS = {
-    STAKE: '50000000',      // 0.05 TON
-    SWAP: '100000000',      // 0.1 TON
+    STAKE: '50000000', // 0.05 TON
+    SWAP: '100000000', // 0.1 TON
     LIQUIDITY: '100000000', // 0.1 TON base
-    CLAIM: '50000000',      // 0.05 TON
+    CLAIM: '50000000', // 0.05 TON
     // QuasarWallet.receive(TokenTransfer) spends two amounts from the SOURCE
     // wallet balance (both with SendPayGasSeparately): 0.02 TON for the
     // internal_transfer leg and 0.05 TON for the FeeTransfer leg = 0.07 TON
     // minimum. A lower attached value makes the second action fail with
     // exit code 37 and the whole transfer is rolled back.
-    DEPOSIT: '90000000',    // 0.09 TON: 0.07 TON contract spend + headroom
+    DEPOSIT: '90000000', // 0.09 TON: 0.07 TON contract spend + headroom
 };
 
 const NANO = 1000000000n;
@@ -80,25 +80,31 @@ function isConfiguredAddress(address) {
 // Every outbound target is normalized to testnet-friendly form before signing.
 export function isQuasarTestnetConfigReady(config) {
     const current = config || (typeof window !== 'undefined' ? window.QUASAR_CONFIG : null) || {};
-    return current.network === 'testnet'
-        && isConfiguredAddress(current.addresses?.master)
-        && isConfiguredAddress(current.addresses?.defi);
+    return (
+        current.network === 'testnet' &&
+        isConfiguredAddress(current.addresses?.master) &&
+        isConfiguredAddress(current.addresses?.defi)
+    );
 }
 
 function sameAddress(first, second) {
     try {
-        return typeof first === 'string'
-            && typeof second === 'string'
-            && Address.parse(first).equals(Address.parse(second));
+        return (
+            typeof first === 'string' &&
+            typeof second === 'string' &&
+            Address.parse(first).equals(Address.parse(second))
+        );
     } catch {
         return false;
     }
 }
 
 function isCurrentWalletSession(address, sessionVersion) {
-    return sessionVersion === walletSessionVersion
-        && Boolean(connectedAddress)
-        && sameAddress(address, connectedAddress);
+    return (
+        sessionVersion === walletSessionVersion &&
+        Boolean(connectedAddress) &&
+        sameAddress(address, connectedAddress)
+    );
 }
 
 function currentWalletPreflight(expectedAddress = connectedAddress) {
@@ -114,7 +120,11 @@ function currentWalletPreflight(expectedAddress = connectedAddress) {
     if (String(account.chain) !== TESTNET_CHAIN) {
         throw new Error('Wallet network does not match the TON testnet deployment');
     }
-    if (!expectedAddress || !sameAddress(account.address, expectedAddress) || !sameAddress(connectedAddress, expectedAddress)) {
+    if (
+        !expectedAddress ||
+        !sameAddress(account.address, expectedAddress) ||
+        !sameAddress(connectedAddress, expectedAddress)
+    ) {
         throw new Error('Connected wallet changed before the transaction was sent');
     }
     return { from: expectedAddress, network: TESTNET_CHAIN };
@@ -138,10 +148,13 @@ function isPositiveCoinAmount(amount) {
 
 function setTransactionControlsPending(pending) {
     if (typeof document === 'undefined') return;
-    const controls = document.querySelectorAll('.defi-section input, .defi-section select, .defi-section button');
-    controls.forEach(control => {
+    const controls = document.querySelectorAll(
+        '.defi-section input, .defi-section select, .defi-section button',
+    );
+    controls.forEach((control) => {
         if (pending) {
-            if (!pendingControlStates.has(control)) pendingControlStates.set(control, control.disabled);
+            if (!pendingControlStates.has(control))
+                pendingControlStates.set(control, control.disabled);
             control.disabled = true;
         } else if (pendingControlStates.has(control)) {
             // Restore exactly the prior state. This cannot enable controls that
@@ -165,7 +178,9 @@ export function initTonConnect() {
 
     const config = window.QUASAR_CONFIG || {};
     if (!isQuasarTestnetConfigReady(config)) {
-        console.error('[QUASAR] Testnet deployment configuration is invalid; wallet controls remain disabled');
+        console.error(
+            '[QUASAR] Testnet deployment configuration is invalid; wallet controls remain disabled',
+        );
         return;
     }
 
@@ -175,7 +190,7 @@ export function initTonConnect() {
         buttonRootId: config.buttonRootId || 'ton-connect',
     });
 
-    tonConnectUI.onStatusChange(wallet => {
+    tonConnectUI.onStatusChange((wallet) => {
         updateWalletUI(wallet);
     });
 
@@ -230,7 +245,8 @@ function stackValue(item) {
 function parseNumber(item) {
     const value = stackValue(item);
     if (value == null) return 0n;
-    if (typeof value === 'object') return BigInt(value.bytes ? BufferFreeBase64ToBigInt(value.bytes) : 0);
+    if (typeof value === 'object')
+        return BigInt(value.bytes ? BufferFreeBase64ToBigInt(value.bytes) : 0);
     return BigInt(value);
 }
 
@@ -256,8 +272,8 @@ function fmt(value, decimals, suffix) {
     const frac = (value % base).toString().padStart(decimals, '0').slice(0, 4);
     return `${whole}.${frac}${suffix ? ' ' + suffix : ''}`;
 }
-const fmtTon = v => fmt(v, 9, 'TON');
-const fmtQsr = v => fmt(v, 9, 'QSR');
+const fmtTon = (v) => fmt(v, 9, 'TON');
+const fmtQsr = (v) => fmt(v, 9, 'QSR');
 
 function setText(id, text) {
     const el = document.getElementById(id);
@@ -288,7 +304,11 @@ function updateWalletUI(wallet) {
 
     const config = window.QUASAR_CONFIG || {};
     const addr = wallet.account?.address;
-    if (!isQuasarTestnetConfigReady(config) || String(wallet.account?.chain) !== TESTNET_CHAIN || !sameAddress(addr, addr)) {
+    if (
+        !isQuasarTestnetConfigReady(config) ||
+        String(wallet.account?.chain) !== TESTNET_CHAIN ||
+        !sameAddress(addr, addr)
+    ) {
         connectedAddress = null;
         window.__qsrOwner = null;
         clearWalletBalances();
@@ -325,7 +345,8 @@ async function loadBalances(address, sessionVersion = walletSessionVersion) {
             // L-8 (issue #181): surface the gas top-up warning right where the
             // balance renders — the wallet is about to fail operations otherwise.
             const gasNote = document.getElementById('gas-warning');
-            if (gasNote) gasNote.style.display = balance < MIN_WALLET_GAS_BALANCE ? 'block' : 'none';
+            if (gasNote)
+                gasNote.style.display = balance < MIN_WALLET_GAS_BALANCE ? 'block' : 'none';
         }
     } catch (e) {
         console.error('[QUASAR] Balance load error:', e);
@@ -416,10 +437,14 @@ function readQsrDepositIntent(key, target, user) {
     try {
         intent = JSON.parse(raw);
     } catch {
-        throw new Error('A saved QSR deposit status is unreadable; refusing to send another deposit');
+        throw new Error(
+            'A saved QSR deposit status is unreadable; refusing to send another deposit',
+        );
     }
     if (intent?.target !== target || !sameAddress(intent?.owner, user)) {
-        throw new Error('A saved QSR deposit status does not match this wallet; refusing to continue');
+        throw new Error(
+            'A saved QSR deposit status does not match this wallet; refusing to continue',
+        );
     }
     let expectedPending;
     try {
@@ -436,12 +461,15 @@ function readQsrDepositIntent(key, target, user) {
 function saveQsrDepositIntent(key, target, user, expectedPending) {
     // Persist before opening the wallet. If storage is blocked or full, fail
     // closed rather than sending a transfer that cannot be safely deduplicated.
-    window.localStorage.setItem(key, JSON.stringify({
-        target,
-        owner: Address.parse(user).toRawString(),
-        expectedPending: expectedPending.toString(),
-        submittedAt: Date.now(),
-    }));
+    window.localStorage.setItem(
+        key,
+        JSON.stringify({
+            target,
+            owner: Address.parse(user).toRawString(),
+            expectedPending: expectedPending.toString(),
+            submittedAt: Date.now(),
+        }),
+    );
 }
 
 function clearQsrDepositIntent(key) {
@@ -454,7 +482,7 @@ async function waitForQsrDeposit(target, user, sessionVersion, expectedPending) 
         if (!isCurrentWalletSession(user, sessionVersion)) return { status: 'wallet-changed' };
         const pending = await pendingDeposit(target, user);
         if (pending >= expectedPending) return { status: 'confirmed', pending };
-        await new Promise(resolve => setTimeout(resolve, QSR_DEPOSIT_POLL_INTERVAL_MS));
+        await new Promise((resolve) => setTimeout(resolve, QSR_DEPOSIT_POLL_INTERVAL_MS));
     }
     return { status: 'timeout' };
 }
@@ -500,7 +528,10 @@ export async function ensureQsrDeposit(target, amountNano) {
             currentWalletPreflight(user);
             let pending = await pendingDeposit(target, user);
             if (!isCurrentWalletSession(user, sessionVersion)) {
-                window.showToast?.('Wallet changed while checking the pending QSR deposit', 'error');
+                window.showToast?.(
+                    'Wallet changed while checking the pending QSR deposit',
+                    'error',
+                );
                 return false;
             }
             let intent = readQsrDepositIntent(key, target, user);
@@ -509,14 +540,28 @@ export async function ensureQsrDeposit(target, amountNano) {
                 return true;
             }
             if (intent) {
-                window.showToast?.('A previous QSR deposit is still being confirmed; no duplicate will be sent.', 'info');
-                const observed = await waitForQsrDeposit(target, user, sessionVersion, intent.expectedPending);
+                window.showToast?.(
+                    'A previous QSR deposit is still being confirmed; no duplicate will be sent.',
+                    'info',
+                );
+                const observed = await waitForQsrDeposit(
+                    target,
+                    user,
+                    sessionVersion,
+                    intent.expectedPending,
+                );
                 if (observed.status === 'wallet-changed') {
-                    window.showToast?.('Wallet changed before the QSR deposit was confirmed', 'error');
+                    window.showToast?.(
+                        'Wallet changed before the QSR deposit was confirmed',
+                        'error',
+                    );
                     return false;
                 }
                 if (observed.status === 'timeout') {
-                    window.showToast?.('QSR deposit is not visible yet. Do not resend it; try the action again later.', 'info');
+                    window.showToast?.(
+                        'QSR deposit is not visible yet. Do not resend it; try the action again later.',
+                        'info',
+                    );
                     return false;
                 }
                 pending = observed.pending;
@@ -538,11 +583,17 @@ export async function ensureQsrDeposit(target, amountNano) {
             try {
                 const observed = await waitForQsrDeposit(target, user, sessionVersion, amount);
                 if (observed.status === 'wallet-changed') {
-                    window.showToast?.('Wallet changed; the submitted QSR deposit remains tracked for the original wallet.', 'error');
+                    window.showToast?.(
+                        'Wallet changed; the submitted QSR deposit remains tracked for the original wallet.',
+                        'error',
+                    );
                     return false;
                 }
                 if (observed.status === 'timeout') {
-                    window.showToast?.('Deposit accepted but not yet visible on-chain. Do not resend it; try the action again later.', 'info');
+                    window.showToast?.(
+                        'Deposit accepted but not yet visible on-chain. Do not resend it; try the action again later.',
+                        'info',
+                    );
                     return false;
                 }
                 clearQsrDepositIntent(key);
@@ -552,7 +603,10 @@ export async function ensureQsrDeposit(target, amountNano) {
             }
         } catch (error) {
             console.warn('[QUASAR] QSR deposit prerequisite error:', error);
-            window.showToast?.(`Could not safely verify the QSR deposit; no dependent transaction was sent. ${error.message || ''}`, 'error');
+            window.showToast?.(
+                `Could not safely verify the QSR deposit; no dependent transaction was sent. ${error.message || ''}`,
+                'error',
+            );
             return false;
         }
     })();
@@ -575,7 +629,7 @@ export async function quoteSwap(direction, amountNano) {
     if (!defi) throw new Error('DeFi address is not configured');
     const [pool, feeStack] = await Promise.all([
         runGetMethod(defi, 'poolInfo'),
-        runGetMethod(defi, 'feeConfig')
+        runGetMethod(defi, 'feeConfig'),
     ]);
     const tonReserve = parseNumber(pool[1]);
     const qsrReserve = parseNumber(pool[2]);
@@ -604,7 +658,12 @@ function formatGuardDeadline(unixSeconds) {
 function describeTonConnectError(error) {
     const message = String(error?.message || error || 'Transaction failed');
     const lower = message.toLowerCase();
-    if (lower.includes('reject') || lower.includes('cancel') || lower.includes('close') || lower.includes('declin')) {
+    if (
+        lower.includes('reject') ||
+        lower.includes('cancel') ||
+        lower.includes('close') ||
+        lower.includes('declin')
+    ) {
         return { kind: 'cancel', message: 'Transaction cancelled in wallet' };
     }
     return { kind: 'error', message: `Transaction failed: ${message}` };
@@ -630,7 +689,13 @@ function buildPayload(op, ...args) {
 }
 
 // ─── Transaction Sender ───
-async function sendTx(address, amount, payload, summary = null, expectedAddress = connectedAddress) {
+async function sendTx(
+    address,
+    amount,
+    payload,
+    summary = null,
+    expectedAddress = connectedAddress,
+) {
     if (transactionInProgress) {
         window.showToast?.('Another transaction signature is already pending', 'error');
         return null;
@@ -660,7 +725,10 @@ async function sendTx(address, amount, payload, summary = null, expectedAddress 
             messages: [{ address: target, amount: requestAmount, payload }],
         });
         const detail = summary ? ` ${summary}` : '';
-        window.showToast?.(`Transaction submitted; waiting for on-chain confirmation.${detail}`, 'info');
+        window.showToast?.(
+            `Transaction submitted; waiting for on-chain confirmation.${detail}`,
+            'info',
+        );
         return { ok: true, submitted: true, tx };
     } catch (e) {
         console.error('[QUASAR] TX error:', e);
@@ -702,7 +770,9 @@ export async function depositQsr(target, amountNano) {
         // Snapshot the account before the asynchronous getter. Never use a later
         // account as the response destination for a transfer built for this one.
         currentWalletPreflight(senderAddress);
-        const stack = await runGetMethod(master, 'get_wallet_address', [addressStackArg(senderAddress)]);
+        const stack = await runGetMethod(master, 'get_wallet_address', [
+            addressStackArg(senderAddress),
+        ]);
         const wallet = parseAddress(stack[0]);
         if (!wallet) throw new Error('jetton wallet not found');
 
@@ -712,16 +782,22 @@ export async function depositQsr(target, amountNano) {
 
         const payload = beginCell()
             .storeUint(JETTON_TRANSFER_OP, 32)
-            .storeUint(0, 64)                       // query_id
-            .storeCoins(amountNano)                 // amount
-            .storeAddress(Address.parse(contract))  // destination = target contract
+            .storeUint(0, 64) // query_id
+            .storeCoins(amountNano) // amount
+            .storeAddress(Address.parse(contract)) // destination = target contract
             .storeAddress(Address.parse(senderAddress)) // response destination
-            .storeBit(0)                            // no custom payload
-            .storeCoins(DEPOSIT_FORWARD_TON)        // forward TON -> TokenNotification
-            .storeBit(0)                            // forward payload: empty, inline
+            .storeBit(0) // no custom payload
+            .storeCoins(DEPOSIT_FORWARD_TON) // forward TON -> TokenNotification
+            .storeBit(0) // forward payload: empty, inline
             .endCell();
 
-        return sendTx(wallet, GAS.DEPOSIT, payload.toBoc().toString('base64'), `Depositing ${fmtQsr(amountNano)} to ${target}`, senderAddress);
+        return sendTx(
+            wallet,
+            GAS.DEPOSIT,
+            payload.toBoc().toString('base64'),
+            `Depositing ${fmtQsr(amountNano)} to ${target}`,
+            senderAddress,
+        );
     } catch (e) {
         console.error('[QUASAR] Deposit error:', e);
         window.showToast?.('Deposit failed: ' + (e.message || e), 'error');
@@ -733,28 +809,50 @@ export async function depositQsr(target, amountNano) {
 
 export async function stakeQsr(amountNano) {
     if (!isPositiveCoinAmount(amountNano)) {
-        window.showToast?.('Enter valid QSR amount', 'error'); return;
+        window.showToast?.('Enter valid QSR amount', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
-    return sendTx(config.addresses?.master, GAS.STAKE, buildPayload(OP.STAKE_QSR, amountNano), `Stake ${fmtQsr(amountNano)}`);
+    return sendTx(
+        config.addresses?.master,
+        GAS.STAKE,
+        buildPayload(OP.STAKE_QSR, amountNano),
+        `Stake ${fmtQsr(amountNano)}`,
+    );
 }
 
 export async function unstakeQsr(amountNano) {
     if (!isPositiveCoinAmount(amountNano)) {
-        window.showToast?.('Enter valid amount', 'error'); return;
+        window.showToast?.('Enter valid amount', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
-    return sendTx(config.addresses?.master, GAS.STAKE, buildPayload(OP.UNSTAKE_QSR, amountNano), `Unstake ${fmtQsr(amountNano)}`);
+    return sendTx(
+        config.addresses?.master,
+        GAS.STAKE,
+        buildPayload(OP.UNSTAKE_QSR, amountNano),
+        `Unstake ${fmtQsr(amountNano)}`,
+    );
 }
 
 export async function claimStakingRewards() {
     const config = window.QUASAR_CONFIG || {};
-    return sendTx(config.addresses?.master, GAS.CLAIM, buildPayload(OP.CLAIM_STAKE), 'Claim staking rewards');
+    return sendTx(
+        config.addresses?.master,
+        GAS.CLAIM,
+        buildPayload(OP.CLAIM_STAKE),
+        'Claim staking rewards',
+    );
 }
 
 export async function addLiquidity(tonAmount, qsrAmount, minLpOut = 1n, validFor = 300) {
-    if (!isPositiveCoinAmount(tonAmount) || !isPositiveCoinAmount(qsrAmount) || !isPositiveCoinAmount(minLpOut)) {
-        window.showToast?.('Enter valid amounts', 'error'); return;
+    if (
+        !isPositiveCoinAmount(tonAmount) ||
+        !isPositiveCoinAmount(qsrAmount) ||
+        !isPositiveCoinAmount(minLpOut)
+    ) {
+        window.showToast?.('Enter valid amounts', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
     const totalAmount = (tonAmount + BigInt(GAS.LIQUIDITY)).toString();
@@ -764,13 +862,18 @@ export async function addLiquidity(tonAmount, qsrAmount, minLpOut = 1n, validFor
         config.addresses?.defi,
         totalAmount,
         buildPayload(OP.ADD_LIQUIDITY, tonAmount, qsrAmount, minLpOut, until),
-        `Min LP ${minLpOut.toString()} · deadline ${formatGuardDeadline(until)}`
+        `Min LP ${minLpOut.toString()} · deadline ${formatGuardDeadline(until)}`,
     );
 }
 
 export async function removeLiquidity(lpAmount, minTonOut = 1n, minQsrOut = 1n, validFor = 300) {
-    if (!isPositiveCoinAmount(lpAmount) || !isPositiveCoinAmount(minTonOut) || !isPositiveCoinAmount(minQsrOut)) {
-        window.showToast?.('Enter valid LP amount', 'error'); return;
+    if (
+        !isPositiveCoinAmount(lpAmount) ||
+        !isPositiveCoinAmount(minTonOut) ||
+        !isPositiveCoinAmount(minQsrOut)
+    ) {
+        window.showToast?.('Enter valid LP amount', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
     const until = deadline(validFor);
@@ -779,13 +882,14 @@ export async function removeLiquidity(lpAmount, minTonOut = 1n, minQsrOut = 1n, 
         config.addresses?.defi,
         GAS.LIQUIDITY,
         buildPayload(OP.REMOVE_LIQUIDITY, lpAmount, minTonOut, minQsrOut, until),
-        `Min ${fmtTon(minTonOut)} / ${fmtQsr(minQsrOut)} · deadline ${formatGuardDeadline(until)}`
+        `Min ${fmtTon(minTonOut)} / ${fmtQsr(minQsrOut)} · deadline ${formatGuardDeadline(until)}`,
     );
 }
 
 export async function swapToTon(qsrAmount, minTonOut = 1n, validFor = 300) {
     if (!isPositiveCoinAmount(qsrAmount) || !isPositiveCoinAmount(minTonOut)) {
-        window.showToast?.('Enter valid QSR amount', 'error'); return;
+        window.showToast?.('Enter valid QSR amount', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
     const until = deadline(validFor);
@@ -794,13 +898,14 @@ export async function swapToTon(qsrAmount, minTonOut = 1n, validFor = 300) {
         config.addresses?.defi,
         GAS.SWAP,
         buildPayload(OP.SWAP_TO_TON, qsrAmount, minTonOut, until),
-        `Min out ${fmtTon(minTonOut)} · deadline ${formatGuardDeadline(until)}`
+        `Min out ${fmtTon(minTonOut)} · deadline ${formatGuardDeadline(until)}`,
     );
 }
 
 export async function swapToQsr(tonAmount, minQsrOut = 1n, validFor = 300) {
     if (!isPositiveCoinAmount(tonAmount) || !isPositiveCoinAmount(minQsrOut)) {
-        window.showToast?.('Enter valid TON amount', 'error'); return;
+        window.showToast?.('Enter valid TON amount', 'error');
+        return;
     }
     const config = window.QUASAR_CONFIG || {};
     const totalAmount = (tonAmount + BigInt(GAS.SWAP)).toString();
@@ -810,18 +915,28 @@ export async function swapToQsr(tonAmount, minQsrOut = 1n, validFor = 300) {
         config.addresses?.defi,
         totalAmount,
         buildPayload(OP.SWAP_TO_QSR, tonAmount, minQsrOut, until),
-        `Min out ${fmtQsr(minQsrOut)} · deadline ${formatGuardDeadline(until)}`
+        `Min out ${fmtQsr(minQsrOut)} · deadline ${formatGuardDeadline(until)}`,
     );
 }
 
 export async function claimFarmRewards() {
     const config = window.QUASAR_CONFIG || {};
-    return sendTx(config.addresses?.defi, GAS.CLAIM, buildPayload(OP.CLAIM_FARM), 'Claim farm rewards');
+    return sendTx(
+        config.addresses?.defi,
+        GAS.CLAIM,
+        buildPayload(OP.CLAIM_FARM),
+        'Claim farm rewards',
+    );
 }
 
 export async function refundPendingQsr() {
     const config = window.QUASAR_CONFIG || {};
-    return sendTx(config.addresses?.defi, GAS.CLAIM, buildPayload(OP.REFUND_PENDING_QSR), 'Refund pending QSR');
+    return sendTx(
+        config.addresses?.defi,
+        GAS.CLAIM,
+        buildPayload(OP.REFUND_PENDING_QSR),
+        'Refund pending QSR',
+    );
 }
 
 // ─── Expose to window ───

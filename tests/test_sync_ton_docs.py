@@ -15,7 +15,6 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPOSITORY_ROOT / "scripts" / "sync_ton_docs.py"
 SPEC = importlib.util.spec_from_file_location("sync_ton_docs_under_test", SCRIPT_PATH)
@@ -47,7 +46,7 @@ class FakeResponse:
         self.headers = FakeHeaders(content_type)
         self.status = status
 
-    def __enter__(self) -> "FakeResponse":
+    def __enter__(self) -> FakeResponse:
         return self
 
     def __exit__(self, *unused: object) -> None:
@@ -113,7 +112,9 @@ class SyncTonDocsTest(unittest.TestCase):
         unavailable = HTTPError(url, 503, "service unavailable", FakeHeaders(), None)
         response = FakeResponse(b"---\ntitle: Offline\n---\n\nActon content\n", final_url=url)
         with (
-            mock.patch.object(sync_ton_docs.DOCS_OPENER, "open", side_effect=[unavailable, response]) as opener,
+            mock.patch.object(
+                sync_ton_docs.DOCS_OPENER, "open", side_effect=[unavailable, response]
+            ) as opener,
             mock.patch.object(sync_ton_docs.time, "sleep") as sleep,
         ):
             actual = sync_ton_docs.fetch_page(source_id, url)
@@ -223,10 +224,7 @@ class SyncTonDocsTest(unittest.TestCase):
             root = Path(temporary_directory)
             with self._patched_paths(root):
                 new_files = sync_ton_docs.desired_files(pages, index)
-                old_files = {
-                    path: f"# Previous content for {path.name}\n"
-                    for path in new_files
-                }
+                old_files = {path: f"# Previous content for {path.name}\n" for path in new_files}
                 for path, content in old_files.items():
                     path.write_text(content, encoding="utf-8")
                 stale_path = sync_ton_docs.DOCS_DIR / "removed-source.md"
@@ -245,10 +243,7 @@ class SyncTonDocsTest(unittest.TestCase):
                         remove_files=(stale_path,),
                     )
 
-                restored_files = {
-                    path: path.read_text(encoding="utf-8")
-                    for path in old_files
-                }
+                restored_files = {path: path.read_text(encoding="utf-8") for path in old_files}
                 restored_stale_content = stale_path.read_text(encoding="utf-8")
                 leftovers = list(sync_ton_docs.DOCS_DIR.glob(".*.tmp")) + list(
                     sync_ton_docs.DOCS_DIR.glob(".*.bak")
@@ -264,10 +259,7 @@ class SyncTonDocsTest(unittest.TestCase):
             root = Path(temporary_directory)
             with self._patched_paths(root):
                 new_files = sync_ton_docs.desired_files(pages, index)
-                old_files = {
-                    path: f"# Previous content for {path.name}\n"
-                    for path in new_files
-                }
+                old_files = {path: f"# Previous content for {path.name}\n" for path in new_files}
                 for path, content in old_files.items():
                     path.write_text(content, encoding="utf-8")
                 failed_target = sorted(
@@ -282,10 +274,7 @@ class SyncTonDocsTest(unittest.TestCase):
                 with self.assertRaises(OSError):
                     sync_ton_docs.atomic_write_files(new_files, fail_during_second_install)
 
-                actual_files = {
-                    path: path.read_text(encoding="utf-8")
-                    for path in old_files
-                }
+                actual_files = {path: path.read_text(encoding="utf-8") for path in old_files}
                 leftovers = list(sync_ton_docs.DOCS_DIR.glob(".*.tmp")) + list(
                     sync_ton_docs.DOCS_DIR.glob(".*.bak")
                 )

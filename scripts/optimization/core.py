@@ -15,16 +15,17 @@
 Целевые функции, согласованные с инвариантами проекта, — в ``objectives.py``,
 эталонные функции для тестов сходимости — в ``benchmarks.py``.
 """
+
 from __future__ import annotations
 
 import math
 import random
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Callable, List, Sequence
 
-Vec = List[float]
+Vec = list[float]
 
-__all__ = ["Problem", "Result", "Optimizer", "Vec"]
+__all__ = ["Optimizer", "Problem", "Result", "Vec"]
 
 
 @dataclass
@@ -39,7 +40,7 @@ class Problem:
     def __post_init__(self) -> None:
         if len(self.lower) != len(self.upper) or not self.lower:
             raise ValueError("lower/upper должны быть одинаковой ненулевой длины")
-        for lo, hi in zip(self.lower, self.upper):
+        for lo, hi in zip(self.lower, self.upper, strict=False):
             if not (math.isfinite(lo) and math.isfinite(hi)) or hi < lo:
                 raise ValueError("границы должны быть конечными и упорядоченными")
 
@@ -63,7 +64,7 @@ class Problem:
         return lo + t * span
 
     def random_point(self, rng: random.Random) -> Vec:
-        return [rng.uniform(lo, hi) for lo, hi in zip(self.lower, self.upper)]
+        return [rng.uniform(lo, hi) for lo, hi in zip(self.lower, self.upper, strict=False)]
 
 
 @dataclass
@@ -75,7 +76,7 @@ class Result:
     best_x: Vec
     best_f: float
     n_evals: int
-    history: List[float] = field(default_factory=list)
+    history: list[float] = field(default_factory=list)
     wall_time: float = 0.0
 
     def summary(self) -> str:

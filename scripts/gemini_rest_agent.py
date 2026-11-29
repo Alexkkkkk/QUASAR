@@ -22,6 +22,7 @@ Contract (fail-closed):
     non-zero with a `::error::` line, so a broken run is never mistaken for a
     successful one.
 """
+
 import json
 import os
 import sys
@@ -59,7 +60,7 @@ def main() -> int:
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": MAX_TOKENS,
     }
-    request = urllib.request.Request(  # noqa: S310 - URL is validated by assert_https
+    request = urllib.request.Request(
         assert_https(ENDPOINT),
         data=json.dumps(payload).encode("utf-8"),
         headers={

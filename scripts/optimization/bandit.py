@@ -8,6 +8,7 @@ lint-typescript, dependency-audit, ...). Для каждого класса ну
 история сохраняется в JSON, чтобы политика была идемпотентной между
 прогонами workflow.
 """
+
 from __future__ import annotations
 
 import json
@@ -15,7 +16,6 @@ import random
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
 
 
 @dataclass
@@ -30,15 +30,13 @@ class ArmState:
 class ThompsonBandit:
     """Бандит Томпсона для Бернулли-наград (успех/провал починки)."""
 
-    def __init__(self, arms: List[str], seed: int = 0) -> None:
+    def __init__(self, arms: list[str], seed: int = 0) -> None:
         self.arms = list(arms)
         self.rng = random.Random(seed)
-        self.state: Dict[str, ArmState] = {a: ArmState() for a in self.arms}
+        self.state: dict[str, ArmState] = {a: ArmState() for a in self.arms}
 
     def choose(self) -> str:
-        samples = {
-            a: self.rng.betavariate(*self.state[a].posterior()) for a in self.arms
-        }
+        samples = {a: self.rng.betavariate(*self.state[a].posterior()) for a in self.arms}
         return max(samples, key=lambda a: samples[a])
 
     def record(self, arm: str, success: bool) -> None:
@@ -48,15 +46,10 @@ class ThompsonBandit:
             st.wins += 1
 
     def best_arm(self) -> str:
-        return max(
-            self.arms, key=lambda a: self.state[a].wins / max(1, self.state[a].pulls)
-        )
+        return max(self.arms, key=lambda a: self.state[a].wins / max(1, self.state[a].pulls))
 
     def to_dict(self) -> dict:
-        return {
-            a: {"wins": self.state[a].wins, "pulls": self.state[a].pulls}
-            for a in self.arms
-        }
+        return {a: {"wins": self.state[a].wins, "pulls": self.state[a].pulls} for a in self.arms}
 
     def load_dict(self, data: dict) -> None:
         for arm, st in data.items():
@@ -78,16 +71,16 @@ class AutofixPolicy:
     )
     SCHEMA_VERSION = 1
 
-    def __init__(self, path: Optional[Path] = None, seed: int = 0) -> None:
+    def __init__(self, path: Path | None = None, seed: int = 0) -> None:
         self.path = Path(path) if path else None
         self.base_seed = seed
-        self.bandits: Dict[str, ThompsonBandit] = {}
+        self.bandits: dict[str, ThompsonBandit] = {}
         if self.path is not None and self.path.exists():
             self._load()
 
     def bandit_for(self, failure_class: str) -> ThompsonBandit:
         if failure_class not in self.bandits:
-            arm_seed = (self.base_seed + zlib.crc32(failure_class.encode())) % (2 ** 31)
+            arm_seed = (self.base_seed + zlib.crc32(failure_class.encode())) % (2**31)
             bandit = ThompsonBandit(list(self.STRATEGIES), seed=arm_seed)
             self.bandits[failure_class] = bandit
         return self.bandits[failure_class]

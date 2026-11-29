@@ -7,12 +7,13 @@
 оптимизация такого типа выигрывает на дорогих целевых функциях (десятки-сотни
 вызовов), поэтому подходит для настройки параметров проекта.
 """
+
 from __future__ import annotations
 
 import math
 import random
 import time
-from typing import List, Sequence, Tuple
+from collections.abc import Sequence
 
 from .core import Optimizer, Problem, Result, Vec
 
@@ -35,8 +36,8 @@ class TPE(Optimizer):
     def optimize(self, problem: Problem, budget: int, seed: int) -> Result:
         rng = random.Random(seed)
         start = time.perf_counter()
-        obs: List[Tuple[float, Vec]] = []
-        history: List[float] = []
+        obs: list[tuple[float, Vec]] = []
+        history: list[float] = []
 
         best_x = problem.random_point(rng)
         best_f = problem.objective(best_x)
@@ -56,7 +57,7 @@ class TPE(Optimizer):
 
         while evals < budget:
             order = sorted(obs, key=lambda t: t[0])
-            n_good = max(1, int(math.ceil(len(order) * self.gamma)))
+            n_good = max(1, math.ceil(len(order) * self.gamma))
             good = [x for _, x in order[:n_good]]
             bad = [x for _, x in order[n_good:]] or good
 
@@ -74,32 +75,31 @@ class TPE(Optimizer):
                 best_f, best_x = f, list(cand)
 
         return Result(
-            self.name, problem.name, best_x, best_f, evals, history,
+            self.name,
+            problem.name,
+            best_x,
+            best_f,
+            evals,
+            history,
             time.perf_counter() - start,
         )
 
     # ------------------------------------------------------------------ #
     def _bw(self, problem: Problem, d: int, k: int) -> float:
         span = problem.upper[d] - problem.lower[d]
-        return max(1e-9, span * self.bandwidth * k ** -0.2)
+        return max(1e-9, span * self.bandwidth * k**-0.2)
 
-    def _draw(self, rng: random.Random, problem: Problem, good: List[Vec]) -> Vec:
+    def _draw(self, rng: random.Random, problem: Problem, good: list[Vec]) -> Vec:
         out: Vec = []
         for d in range(problem.dims):
             if not good or rng.random() < self.prior_weight:
                 out.append(rng.uniform(problem.lower[d], problem.upper[d]))
             else:
                 center = rng.choice(good)[d]
-                out.append(
-                    problem.clamp_dim(
-                        rng.gauss(center, self._bw(problem, d, len(good))), d
-                    )
-                )
+                out.append(problem.clamp_dim(rng.gauss(center, self._bw(problem, d, len(good))), d))
         return out
 
-    def _score(
-        self, problem: Problem, good: List[Vec], bad: List[Vec], x: Vec
-    ) -> float:
+    def _score(self, problem: Problem, good: list[Vec], bad: list[Vec], x: Vec) -> float:
         total = 0.0
         for d in range(problem.dims):
             span = problem.upper[d] - problem.lower[d]
@@ -107,9 +107,7 @@ class TPE(Optimizer):
             l_term = (
                 math.log(self.prior_weight)
                 + prior
-                + self._mixture_logpdf(
-                    [p[d] for p in good], self._bw(problem, d, len(good)), x[d]
-                )
+                + self._mixture_logpdf([p[d] for p in good], self._bw(problem, d, len(good)), x[d])
             )
             g_term = (
                 math.log(1.0 - self.prior_weight)
@@ -126,8 +124,7 @@ class TPE(Optimizer):
         if not points:
             return 0.0
         comps = [
-            -0.5 * ((x - p) / bw) ** 2 - math.log(bw * math.sqrt(2.0 * math.pi))
-            for p in points
+            -0.5 * ((x - p) / bw) ** 2 - math.log(bw * math.sqrt(2.0 * math.pi)) for p in points
         ]
         m = max(comps)
         return m + math.log(sum(math.exp(c - m) for c in comps) / len(points))

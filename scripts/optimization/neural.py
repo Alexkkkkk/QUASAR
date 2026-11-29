@@ -9,14 +9,15 @@
 
 Всё на np.float64: численная проверка градиентов требует точности double.
 """
+
 from __future__ import annotations
 
-from typing import List, Sequence, Tuple
+from collections.abc import Sequence
 
 import numpy as np
 
 Array = np.ndarray
-ParamGrad = Tuple[Array, Array]
+ParamGrad = tuple[Array, Array]
 
 
 # --------------------------------------------------------------------- #
@@ -29,7 +30,7 @@ class Layer:
     def backward(self, grad: Array) -> Array:
         raise NotImplementedError
 
-    def params_and_grads(self) -> List[ParamGrad]:
+    def params_and_grads(self) -> list[ParamGrad]:
         return []
 
 
@@ -61,7 +62,7 @@ class Dense(Layer):
         np.sum(grad, axis=0, out=self.db)
         return grad @ self.W.T
 
-    def params_and_grads(self) -> List[ParamGrad]:
+    def params_and_grads(self) -> list[ParamGrad]:
         return [(self.W, self.dW), (self.b, self.db)]
 
 
@@ -80,7 +81,7 @@ class Tanh(Layer):
         return self._y
 
     def backward(self, grad: Array) -> Array:
-        return grad * (1.0 - self._y ** 2)
+        return grad * (1.0 - self._y**2)
 
 
 class Sigmoid(Layer):
@@ -108,7 +109,7 @@ class Sequential(Layer):
             grad = layer.backward(grad)
         return grad
 
-    def params_and_grads(self) -> List[ParamGrad]:
+    def params_and_grads(self) -> list[ParamGrad]:
         return [pg for layer in self.layers for pg in layer.params_and_grads()]
 
 
@@ -118,7 +119,7 @@ class Sequential(Layer):
 class MSELoss:
     def forward(self, pred: Array, target: Array) -> float:
         self._diff = pred - target
-        return float(np.mean(self._diff ** 2))
+        return float(np.mean(self._diff**2))
 
     def backward(self) -> Array:
         n = self._diff.size
@@ -158,15 +159,13 @@ class SGD:
 
 
 class Momentum(SGD):
-    def __init__(
-        self, params: Sequence[ParamGrad], lr: float = 0.1, momentum: float = 0.9
-    ) -> None:
+    def __init__(self, params: Sequence[ParamGrad], lr: float = 0.1, momentum: float = 0.9) -> None:
         super().__init__(params, lr)
         self.momentum = momentum
         self.vel = [np.zeros_like(p) for p, _ in self.params]
 
     def step(self) -> None:
-        for (p, g), v in zip(self.params, self.vel):
+        for (p, g), v in zip(self.params, self.vel, strict=False):
             v *= self.momentum
             v -= self.lr * g
             p += v
@@ -190,9 +189,9 @@ class Adam:
     def step(self) -> None:
         self.t += 1
         b1, b2 = self.beta1, self.beta2
-        bc1 = 1.0 - b1 ** self.t
-        bc2 = 1.0 - b2 ** self.t
-        for (p, g), m, v in zip(self.params, self.m, self.v):
+        bc1 = 1.0 - b1**self.t
+        bc2 = 1.0 - b2**self.t
+        for (p, g), m, v in zip(self.params, self.m, self.v, strict=False):
             m *= b1
             m += (1.0 - b1) * g
             v *= b2
@@ -216,7 +215,7 @@ def numerical_gradient_check(
     analytic = [g.copy() for _, g in model.params_and_grads()]
 
     max_err = 0.0
-    for (p, _), ag in zip(model.params_and_grads(), analytic):
+    for (p, _), ag in zip(model.params_and_grads(), analytic, strict=False):
         flat = p.reshape(-1)
         aflat = ag.reshape(-1)
         for idx in range(flat.size):
@@ -245,11 +244,11 @@ def train(
     y_val: Array | None = None,
     patience: int = 25,
     verbose: bool = False,
-) -> List[float]:
+) -> list[float]:
     """Мини-батчевое обучение с опциональным early stopping по val-потере."""
     rng = np.random.default_rng(seed)
     n = x.shape[0]
-    history: List[float] = []
+    history: list[float] = []
     best_val = np.inf
     wait = 0
 

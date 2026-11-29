@@ -4,21 +4,22 @@
 No Tact compiler, reference bytecode, deployment, broadcast, or wallet material
 is used.  ``--check`` is read-only and verifies the published generation.
 """
+
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import tomllib
 import uuid
+from contextlib import contextmanager
+from pathlib import Path
 
 from acton_abi import verify
 
@@ -50,7 +51,9 @@ def acton_input_hashes(root: Path) -> dict[str, str]:
     hashes = {state: hashlib.sha256(b"present\n").hexdigest()}
     for path in sorted(stdlib.rglob("*")):
         if path.is_symlink():
-            raise ValueError(f"Acton build input must not be a symbolic link: {path.relative_to(root)}")
+            raise ValueError(
+                f"Acton build input must not be a symbolic link: {path.relative_to(root)}"
+            )
         if path.is_file():
             hashes[path.relative_to(root).as_posix()] = digest(path)
     return hashes
@@ -83,7 +86,9 @@ def artifact_hashes(directory: Path) -> dict[str, str]:
 
 def run(args: list[str], cwd: Path, timeout: int = 600, capture: bool = False) -> str:
     print("+ " + " ".join(args), flush=True)
-    result = subprocess.run(args, cwd=cwd, check=True, timeout=timeout, text=True, capture_output=capture)
+    result = subprocess.run(
+        args, cwd=cwd, check=True, timeout=timeout, text=True, capture_output=capture
+    )
     return result.stdout if capture else ""
 
 
@@ -159,7 +164,9 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
         shutil.copytree(
             project,
             stage,
-            ignore=shutil.ignore_patterns("build", ".acton", "node_modules", "wallets.toml", ".env*"),
+            ignore=shutil.ignore_patterns(
+                "build", ".acton", "node_modules", "wallets.toml", ".env*"
+            ),
         )
         (stage / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         if (project / ".acton").is_dir():
@@ -174,21 +181,35 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
         for contract in summary:
             run(
                 [
-                    "node", "--import", "tsx", str(root / "scripts" / "acton_typescript.mjs"),
+                    "node",
+                    "--import",
+                    "tsx",
+                    str(root / "scripts" / "acton_typescript.mjs"),
                     str(generated / "abi" / f"{contract}.json"),
                     str(generated / "boc" / f"{contract}.boc"),
                     str(wrappers_ts / f"{contract}.gen.ts"),
                 ],
                 stage,
             )
-        run(["node", "--import", "tsx", str(root / "scripts" / "check_acton_wrappers.ts"), str(generated)], root)
+        run(
+            [
+                "node",
+                "--import",
+                "tsx",
+                str(root / "scripts" / "check_acton_wrappers.ts"),
+                str(generated),
+            ],
+            root,
+        )
         run([acton, "check"], stage)
         run([acton, "test"], stage)
         for script in ("local-smoke.tolk", "storage-fee.tolk"):
             arguments = ["3600"] if script == "storage-fee.tolk" else []
             run([acton, "script", "scripts/" + script, *arguments], stage)
         if source_hashes(root) != before:
-            raise ValueError("sources changed during Tolk synchronization; retry after edits finish")
+            raise ValueError(
+                "sources changed during Tolk synchronization; retry after edits finish"
+            )
         manifest = {
             "schemaVersion": SCHEMA,
             "acton": pin,
@@ -196,14 +217,18 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
             "abi": summary,
             "artifacts": artifact_hashes(generated),
         }
-        (generated / "sync-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        (generated / "sync-manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+        )
         publish(root, generated)
     return check(root)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="offline, read-only artifact integrity check")
+    parser.add_argument(
+        "--check", action="store_true", help="offline, read-only artifact integrity check"
+    )
     parser.add_argument("--acton", default="acton", help="path to the pinned Acton executable")
     args = parser.parse_args()
     try:
@@ -212,7 +237,16 @@ def main() -> int:
         else:
             with sync_lock(ROOT / "tolk" / "build"):
                 manifest = synchronize(ROOT, args.acton)
-        print(json.dumps({"acton": manifest["acton"], "contracts": manifest["abi"], "status": "synchronized"}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "acton": manifest["acton"],
+                    "contracts": manifest["abi"],
+                    "status": "synchronized",
+                },
+                indent=2,
+            )
+        )
         return 0
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as error:
         print(f"Tolk synchronization failed: {error}")

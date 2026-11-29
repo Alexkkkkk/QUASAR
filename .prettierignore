@@ -1,0 +1,14 @@
+node_modules/
+package-lock.json
+build/
+dist/
+coverage/
+assets/
+website/vendor/
+website/*.md
+integrations/minter-tasks/
+docs/
+*.md
+*.yml
+*.yaml
+*.tolk

@@ -166,7 +166,9 @@ function main(): void {
   }
 
   atomicReplaceFiles([...writes].map(([path, content]) => ({ path, content })));
-  console.log(`\nRewrote ${files.length} workflow file(s); wrote ${Object.keys(resolved).length} pins to scripts/action_pins.lock.json`);
+  console.log(
+    `\nRewrote ${files.length} workflow file(s); wrote ${Object.keys(resolved).length} pins to scripts/action_pins.lock.json`,
+  );
   if (drift.length > 0) {
     console.log("\nPins that were corrected:");
     for (const item of drift) console.log(`  - ${item}`);

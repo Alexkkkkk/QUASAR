@@ -6,6 +6,7 @@ interface gate for a fresh Tolk deployment generation; it does not claim that
 Tolk storage, code hashes, addresses, gas, or action traces match legacy Tact
 contracts.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,7 +25,9 @@ CONTRACTS = {
 }
 
 
-def type_shape(abi: dict[str, Any], index: int, seen: frozenset[int] = frozenset()) -> dict[str, Any]:
+def type_shape(
+    abi: dict[str, Any], index: int, seen: frozenset[int] = frozenset()
+) -> dict[str, Any]:
     """Return a stable, compiler-neutral representation of a Tolk ABI type."""
     if type(index) is not int or index < 0:
         raise ValueError(f"invalid ABI type index {index}")
@@ -51,12 +54,14 @@ def type_shape(abi: dict[str, Any], index: int, seen: frozenset[int] = frozenset
         return {"type": f"{prefix}{value['n']}", "optional": False}
     if kind == "cellOf":
         return {
-            "type": "cell", "optional": False,
+            "type": "cell",
+            "optional": False,
             "inner": type_shape(abi, value["inner_ty_idx"], seen | {index}),
         }
     if kind == "mapKV":
         return {
-            "type": "map", "optional": False,
+            "type": "map",
+            "optional": False,
             "key": type_shape(abi, value["key_ty_idx"], seen | {index}),
             "value": type_shape(abi, value["value_ty_idx"], seen | {index}),
         }
@@ -64,9 +69,22 @@ def type_shape(abi: dict[str, Any], index: int, seen: frozenset[int] = frozenset
         return {"type": "address", "optional": True}
     if kind == "addressAny":
         return {"type": "any_address", "optional": False}
-    if kind in {"void", "int", "slice", "cell", "builder", "bool", "coins", "address", "remaining", "string"}:
+    if kind in {
+        "void",
+        "int",
+        "slice",
+        "cell",
+        "builder",
+        "bool",
+        "coins",
+        "address",
+        "remaining",
+        "string",
+    }:
         return {"type": kind, "optional": False}
-    raise ValueError(f"unsupported ABI type kind {kind!r}; extend the snapshot codec before accepting it")
+    raise ValueError(
+        f"unsupported ABI type kind {kind!r}; extend the snapshot codec before accepting it"
+    )
 
 
 def declaration_map(abi: dict[str, Any]) -> dict[int, dict[str, Any]]:
@@ -100,10 +118,12 @@ def public_structs(abi: dict[str, Any], shapes: list[dict[str, Any]]) -> dict[st
         if name not in declarations:
             raise ValueError(f"missing ABI struct declaration {name!r}")
         declaration = declarations[name]
-        definition: dict[str, Any] = {"fields": [
-            {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
-            for field in declaration.get("fields", [])
-        ]}
+        definition: dict[str, Any] = {
+            "fields": [
+                {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
+                for field in declaration.get("fields", [])
+            ]
+        }
         if "prefix" in declaration:
             definition["prefix"] = declaration["prefix"]
         if "custom_pack_unpack" in declaration:
@@ -129,25 +149,29 @@ def create_snapshot(abi: dict[str, Any]) -> dict[str, Any]:
         prefix = declaration.get("prefix", {})
         if prefix.get("prefix_len") != 32:
             raise ValueError(f"{declaration['name']}: incoming message must have a 32-bit opcode")
-        messages.append({
-            "name": declaration["name"],
-            "opcode": f"0x{prefix['prefix_num']:08x}",
-            "fields": [
-                {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
-                for field in declaration.get("fields", [])
-            ],
-        })
+        messages.append(
+            {
+                "name": declaration["name"],
+                "opcode": f"0x{prefix['prefix_num']:08x}",
+                "fields": [
+                    {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
+                    for field in declaration.get("fields", [])
+                ],
+            }
+        )
     getters = []
     for getter in abi.get("get_methods", []):
-        getters.append({
-            "name": getter["name"],
-            "methodId": getter["tvm_method_id"],
-            "arguments": [
-                {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
-                for field in getter.get("parameters", [])
-            ],
-            "returns": type_shape(abi, getter["return_ty_idx"]),
-        })
+        getters.append(
+            {
+                "name": getter["name"],
+                "methodId": getter["tvm_method_id"],
+                "arguments": [
+                    {"name": field["name"], "type": type_shape(abi, field["ty_idx"])}
+                    for field in getter.get("parameters", [])
+                ],
+                "returns": type_shape(abi, getter["return_ty_idx"]),
+            }
+        )
     shapes = [field["type"] for message in messages for field in message["fields"]]
     shapes.extend(field["type"] for getter in getters for field in getter["arguments"])
     shapes.extend(getter["returns"] for getter in getters)
@@ -164,7 +188,9 @@ def create_snapshot(abi: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def verify(root: Path = ROOT, abi_dir: Path | None = None, update: bool = False) -> dict[str, dict[str, int]]:
+def verify(
+    root: Path = ROOT, abi_dir: Path | None = None, update: bool = False
+) -> dict[str, dict[str, int]]:
     resolved_abi_dir = abi_dir or root / "tolk" / "build" / "synchronized" / "abi"
     snapshot_dir = root / "docs" / "abi"
     summary: dict[str, dict[str, int]] = {}
@@ -190,7 +216,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--abi-dir", type=Path)
-    parser.add_argument("--update", action="store_true", help="replace reviewed snapshots from Tolk ABI")
+    parser.add_argument(
+        "--update", action="store_true", help="replace reviewed snapshots from Tolk ABI"
+    )
     args = parser.parse_args()
     try:
         print(json.dumps(verify(args.root, args.abi_dir, args.update), indent=2))

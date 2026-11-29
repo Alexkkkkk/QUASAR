@@ -1,12 +1,13 @@
 """Offline regression gates for the compiler-derived Tolk public ABI."""
+
 from __future__ import annotations
 
 import copy
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "quasar_acton_abi", Path(__file__).resolve().parents[1] / "scripts" / "acton_abi.py"
@@ -36,22 +37,30 @@ def fixture() -> dict:
         ],
         "declarations": [
             {
-                "kind": "struct", "name": "Transfer", "ty_idx": 2,
+                "kind": "struct",
+                "name": "Transfer",
+                "ty_idx": 2,
                 "prefix": {"prefix_len": 32, "prefix_num": 0x0F8A7EA5},
                 "fields": [{"name": "queryId", "ty_idx": 0}, {"name": "amount", "ty_idx": 9}],
             },
             {
-                "kind": "struct", "name": "WalletData", "ty_idx": 3,
+                "kind": "struct",
+                "name": "WalletData",
+                "ty_idx": 3,
                 "fields": [{"name": "balance", "ty_idx": 1}, {"name": "owner", "ty_idx": 4}],
             },
             {"kind": "alias", "name": "Balance", "target_ty_idx": 1},
             {"kind": "struct", "name": "PrivateStorage", "ty_idx": 10, "fields": []},
         ],
         "incoming_messages": [{"body_ty_idx": 2}],
-        "get_methods": [{
-            "name": "get_wallet_data", "tvm_method_id": 97026,
-            "parameters": [], "return_ty_idx": 5,
-        }],
+        "get_methods": [
+            {
+                "name": "get_wallet_data",
+                "tvm_method_id": 97026,
+                "parameters": [],
+                "return_ty_idx": 5,
+            }
+        ],
     }
 
 
@@ -59,10 +68,13 @@ class ActonAbiTest(unittest.TestCase):
     def test_public_getter_fields_are_pinned_not_only_struct_names(self) -> None:
         snapshot = abi_codec.create_snapshot(fixture())
         self.assertEqual(snapshot["schemaVersion"], 3)
-        self.assertEqual(snapshot["types"]["WalletData"]["fields"], [
-            {"name": "balance", "type": {"type": "coins", "optional": False}},
-            {"name": "owner", "type": {"type": "address", "optional": False}},
-        ])
+        self.assertEqual(
+            snapshot["types"]["WalletData"]["fields"],
+            [
+                {"name": "balance", "type": {"type": "coins", "optional": False}},
+                {"name": "owner", "type": {"type": "address", "optional": False}},
+            ],
+        )
         self.assertTrue(snapshot["getters"][0]["returns"]["optional"])
         self.assertNotIn("PrivateStorage", snapshot["types"])
 
@@ -112,12 +124,18 @@ class ActonAbiTest(unittest.TestCase):
         abi["declarations"][1]["fields"].append({"name": "next", "ty_idx": 6})
         snapshot = abi_codec.create_snapshot(abi)
         self.assertEqual(len(snapshot["types"]), 1)
-        self.assertEqual(snapshot["types"]["WalletData"]["fields"][-1]["type"]["inner"]["type"], "struct:WalletData")
+        self.assertEqual(
+            snapshot["types"]["WalletData"]["fields"][-1]["type"]["inner"]["type"],
+            "struct:WalletData",
+        )
 
     def test_custom_serializer_presence_and_prefix_are_pinned(self) -> None:
         abi = fixture()
         baseline = abi_codec.create_snapshot(abi)
-        abi["declarations"][1]["custom_pack_unpack"] = {"pack_to_builder": True, "unpack_from_slice": True}
+        abi["declarations"][1]["custom_pack_unpack"] = {
+            "pack_to_builder": True,
+            "unpack_from_slice": True,
+        }
         custom = abi_codec.create_snapshot(abi)
         self.assertNotEqual(baseline, custom)
         self.assertIn("custom_pack_unpack", custom["types"]["WalletData"])
@@ -138,7 +156,10 @@ class ActonAbiTest(unittest.TestCase):
 
     def test_invalid_indexes_and_new_type_kinds_fail_closed(self) -> None:
         for index in (-1, 999, True, "1"):
-            with self.subTest(index=index), self.assertRaisesRegex(ValueError, "invalid ABI type index"):
+            with (
+                self.subTest(index=index),
+                self.assertRaisesRegex(ValueError, "invalid ABI type index"),
+            ):
                 abi_codec.type_shape(fixture(), index)
         abi = fixture()
         abi["unique_types"].append({"kind": "futureComposite", "inner_ty_idx": 1})
@@ -159,7 +180,10 @@ class ActonAbiTest(unittest.TestCase):
         for key, value in (("compiler_name", "tact"), ("abi_schema_version", "2.0")):
             abi = fixture()
             abi[key] = value
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "unsupported compiler ABI"):
+            with (
+                self.subTest(key=key),
+                self.assertRaisesRegex(ValueError, "unsupported compiler ABI"),
+            ):
                 abi_codec.create_snapshot(abi)
         abi = fixture()
         abi["declarations"][0]["prefix"]["prefix_len"] = 16

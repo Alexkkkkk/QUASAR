@@ -241,10 +241,14 @@ function checkLocalSurface(): void {
     if (/actions\/deploy-pages@|^\s*pages:\s*write\s*$|^\s*name:\s*github-pages\s*$/m.test(body)) {
       fail(`${rel}: contains a GitHub Pages deployment capability`);
     }
-    if (/\$\{\{\s*secrets\.(?:WALLET_MNEMONIC|ORACLE_SIGNING_KEY|TONCENTER_API_KEY)\s*\}\}/i.test(raw)) {
+    if (
+      /\$\{\{\s*secrets\.(?:WALLET_MNEMONIC|ORACLE_SIGNING_KEY|TONCENTER_API_KEY)\s*\}\}/i.test(raw)
+    ) {
       fail(`${rel}: on-chain wallet/API secrets are forbidden in workflows`);
     }
-    if (/\b(?:npm\s+run\s+deploy(?::defi)?|npx\s+tsx\s+scripts\/deploy_(?:all|defi)\.ts)\b/i.test(raw)) {
+    if (
+      /\b(?:npm\s+run\s+deploy(?::defi)?|npx\s+tsx\s+scripts\/deploy_(?:all|defi)\.ts)\b/i.test(raw)
+    ) {
       fail(`${rel}: contract deployment commands are forbidden in workflows`);
     }
   }
@@ -260,9 +264,11 @@ function checkLocalSurface(): void {
     if (file === "ai-ollama-agent.yml" && /secrets\.(?!GITHUB_TOKEN)[A-Z_]+/.test(body)) {
       fail(`${file}: the local-model agent must only use the ephemeral GITHUB_TOKEN`);
     }
-    if (!/draft:\s*(true|always-true)/.test(body)) fail(`${file}: the agent must open draft pull requests only`);
+    if (!/draft:\s*(true|always-true)/.test(body))
+      fail(`${file}: the agent must open draft pull requests only`);
     if (/scripts\/deploy/.test(body)) fail(`${file}: the agent must not invoke deploy scripts`);
-    if (!/github\.actor == github\.repository_owner/.test(body)) fail(`${file}: the agent must stay owner-gated`);
+    if (!/github\.actor == github\.repository_owner/.test(body))
+      fail(`${file}: the agent must stay owner-gated`);
     if (failures.length === before) ok(`${file}: draft-only, owner-gated, no deploy scripts`);
   }
 
@@ -273,57 +279,86 @@ function checkLocalSurface(): void {
   }
   const ciWorkflow = readFileSync(join(WORKFLOW_DIR, "ci.yml"), "utf8");
   const checksWorkflow = readFileSync(join(WORKFLOW_DIR, "_checks.yml"), "utf8");
-  if (/validate:\s*\n\s+uses:\s+\.\/\.github\/workflows\/_checks\.yml/.test(ciWorkflow) &&
-      /verify:\s*\n/.test(checksWorkflow)) {
+  if (
+    /validate:\s*\n\s+uses:\s+\.\/\.github\/workflows\/_checks\.yml/.test(ciWorkflow) &&
+    /verify:\s*\n/.test(checksWorkflow)
+  ) {
     known.add("validate / verify");
   }
   const setupScript = readFileSync(join(ROOT, "setup-repo.sh"), "utf8");
-  if (setupScript.includes("docs/ai/ruleset-l3.json")) ok("setup-repo.sh applies the canonical main ruleset JSON");
+  if (setupScript.includes("docs/ai/ruleset-l3.json"))
+    ok("setup-repo.sh applies the canonical main ruleset JSON");
   else fail("setup-repo.sh must apply docs/ai/ruleset-l3.json");
   if (/repos\/\$REPO\/pages|build_type=workflow/.test(setupScript)) {
     fail("setup-repo.sh must not enable or configure GitHub Pages deployment");
   } else ok("setup-repo.sh does not enable GitHub Pages");
-  if (setupScript.includes("branches/main/protection/required_pull_request_reviews") &&
-      /gh api --method PATCH "\$review_endpoint"/.test(setupScript) &&
-      /required_approving_review_count=0/.test(setupScript)) {
+  if (
+    setupScript.includes("branches/main/protection/required_pull_request_reviews") &&
+    /gh api --method PATCH "\$review_endpoint"/.test(setupScript) &&
+    /required_approving_review_count=0/.test(setupScript)
+  ) {
     ok("setup-repo.sh sets classic branch-protection approvals to zero");
   } else fail("setup-repo.sh must set classic branch-protection approvals to zero");
   if (/code-scanning\/default-setup/.test(setupScript)) known.add("CodeQL");
   const testWorkflow = readFileSync(join(WORKFLOW_DIR, "tests.yml"), "utf8");
-  const testPackages = /package:\s*\[([^\]]+)\]/.exec(testWorkflow)?.[1]
-    .split(",").map((item) => item.trim()) ?? [];
+  const testPackages =
+    /package:\s*\[([^\]]+)\]/
+      .exec(testWorkflow)?.[1]
+      .split(",")
+      .map((item) => item.trim()) ?? [];
   if (/name:\s*Tests \(\$\{\{ matrix\.package \}\}\)/.test(testWorkflow)) {
     for (const packageName of testPackages) known.add(`Tests (${packageName})`);
   }
   const reviewWorkflow = readFileSync(join(WORKFLOW_DIR, "dependency-review.yml"), "utf8");
   if (jobNames(reviewWorkflow).includes("review")) known.add("review");
-  const requiredContexts = ["validate / verify", "CodeQL", "Tests (contracts)", "Tests (dapp)", "Tests (python)", "review"];
+  const requiredContexts = [
+    "validate / verify",
+    "CodeQL",
+    "Tests (contracts)",
+    "Tests (dapp)",
+    "Tests (python)",
+    "review",
+  ];
   for (const context of requiredContexts) {
     if (known.has(context)) ok(`required check '${context}' has a workflow source`);
     else fail(`required check '${context}' is not produced by a workflow`);
   }
-  const desiredRuleset = JSON.parse(readFileSync(join(ROOT, "docs/ai/ruleset-l3.json"), "utf8")) as Record<string, any>;
+  const desiredRuleset = JSON.parse(
+    readFileSync(join(ROOT, "docs/ai/ruleset-l3.json"), "utf8"),
+  ) as Record<string, any>;
   if (!(desiredRuleset.rules ?? []).some((rule: { type: string }) => rule.type === "update")) {
     ok("desired main ruleset does not lock out CI auto-merge updates");
   } else fail("desired main ruleset must not restrict updates when bypass_actors is empty");
-  const desiredPullRule = desiredRuleset.rules?.find((rule: { type: string }) => rule.type === "pull_request");
-  const desiredChecksRule = desiredRuleset.rules?.find((rule: { type: string }) => rule.type === "required_status_checks");
+  const desiredPullRule = desiredRuleset.rules?.find(
+    (rule: { type: string }) => rule.type === "pull_request",
+  );
+  const desiredChecksRule = desiredRuleset.rules?.find(
+    (rule: { type: string }) => rule.type === "required_status_checks",
+  );
   const desiredContexts: string[] = (desiredChecksRule?.parameters?.required_status_checks ?? [])
-    .map((entry: { context: string }) => entry.context).sort();
+    .map((entry: { context: string }) => entry.context)
+    .sort();
   if (desiredRuleset.bypass_actors?.length === 0) ok("desired main ruleset has no bypass actors");
   else fail("desired main ruleset must have an empty bypass_actors list");
-  if (desiredPullRule?.parameters?.required_approving_review_count === 0 &&
-      desiredPullRule?.parameters?.required_reviewers?.length === 0 &&
-      desiredPullRule?.parameters?.require_code_owner_review !== true &&
-      desiredPullRule?.parameters?.require_last_push_approval !== true &&
-      desiredPullRule?.parameters?.required_review_thread_resolution !== true &&
-      desiredPullRule?.parameters?.require_extra_approval_for_unattributed_changes !== true) {
+  if (
+    desiredPullRule?.parameters?.required_approving_review_count === 0 &&
+    desiredPullRule?.parameters?.required_reviewers?.length === 0 &&
+    desiredPullRule?.parameters?.require_code_owner_review !== true &&
+    desiredPullRule?.parameters?.require_last_push_approval !== true &&
+    desiredPullRule?.parameters?.required_review_thread_resolution !== true &&
+    desiredPullRule?.parameters?.require_extra_approval_for_unattributed_changes !== true
+  ) {
     ok("desired main ruleset requires zero approving reviews");
   } else fail("desired main ruleset must not require approving reviews");
-  if (desiredChecksRule?.parameters?.strict_required_status_checks_policy === true &&
-      JSON.stringify(desiredContexts) === JSON.stringify([...requiredContexts].sort())) {
+  if (
+    desiredChecksRule?.parameters?.strict_required_status_checks_policy === true &&
+    JSON.stringify(desiredContexts) === JSON.stringify([...requiredContexts].sort())
+  ) {
     ok("desired main ruleset requires exactly the six strict CI contexts");
-  } else fail(`desired main ruleset check contexts or strict policy mismatch: ${desiredContexts.join(", ")}`);
+  } else
+    fail(
+      `desired main ruleset check contexts or strict policy mismatch: ${desiredContexts.join(", ")}`,
+    );
   notes.push(`jobs discovered: ${[...known].sort().join(", ")}`);
 
   console.log("\n[7] Workflow-level permissions stay read-only (write belongs to jobs)");
@@ -360,8 +395,14 @@ function checkLocalSurface(): void {
         ? (onBlock[1].split("\n").find((line) => line.trim() !== "") ?? "").trim()
         : "";
       if (firstLine !== "workflow_call:") {
-        fail(`${name}: a reusable module must open its \`on:\` with workflow_call (found "${firstLine || "no on:"}")`);
-      } else if (/^\s{2}(push|pull_request|pull_request_target|issues|schedule|workflow_dispatch):\s*$/m.test(onBlock![1])) {
+        fail(
+          `${name}: a reusable module must open its \`on:\` with workflow_call (found "${firstLine || "no on:"}")`,
+        );
+      } else if (
+        /^\s{2}(push|pull_request|pull_request_target|issues|schedule|workflow_dispatch):\s*$/m.test(
+          onBlock![1],
+        )
+      ) {
         fail(`${name}: a module must not declare its own event triggers`);
       } else ok(`${name}: workflow_call only`);
     } else if (!eventWorkflows.has(name)) {
@@ -386,10 +427,15 @@ function checkLocalSurface(): void {
     if (name === "quasar.yml") continue;
     const body = readFileSync(path, "utf8");
     for (const cron of ["0 6 * * 1", "0 3 * * *", "0 9 * * *"]) {
-      if (body.includes(cron)) fail(`${name}: duplicates a hub schedule (${cron}) outside the orchestrator`);
+      if (body.includes(cron))
+        fail(`${name}: duplicates a hub schedule (${cron}) outside the orchestrator`);
     }
   }
-  for (const rel of [".github/workflows/quasar.yml", "scripts/router.mjs", "tests/router.test.mjs"]) {
+  for (const rel of [
+    ".github/workflows/quasar.yml",
+    "scripts/router.mjs",
+    "tests/router.test.mjs",
+  ]) {
     if (existsSync(join(ROOT, rel))) ok(`${rel} present`);
     else fail(`missing hub entry point: ${rel}`);
   }
@@ -459,12 +505,19 @@ async function checkLiveSettings(): Promise<void> {
       else warn(`${key} = ${String(repoInfo[key])} (expected ${String(want)})`);
     }
     const analysis = repoInfo.security_and_analysis ?? {};
-    for (const key of ["secret_scanning", "secret_scanning_push_protection", "dependabot_security_updates"]) {
+    for (const key of [
+      "secret_scanning",
+      "secret_scanning_push_protection",
+      "dependabot_security_updates",
+    ]) {
       const status = analysis[key]?.status;
       if (status === "enabled") ok(`${key} enabled`);
       else warn(`${key} = ${String(status)} (expected enabled)`);
     }
-    for (const key of ["secret_scanning_non_provider_patterns", "secret_scanning_validity_checks"]) {
+    for (const key of [
+      "secret_scanning_non_provider_patterns",
+      "secret_scanning_validity_checks",
+    ]) {
       const status = analysis[key]?.status;
       if (status === "enabled") ok(`${key} enabled`);
       else warn(`${key} = ${String(status)} (recommended: enabled - see setup-repo.sh)`);
@@ -481,61 +534,92 @@ async function checkLiveSettings(): Promise<void> {
       ok(`ruleset "${detail.name}" (${detail.target}, ${detail.enforcement})`);
       notes.push(`ruleset "${detail.name}": ${types.join(", ") || "no rules"}`);
       if (detail.target === "branch") {
-        if (detail.enforcement !== "active") fail(`ruleset "${detail.name}": branch protection is not active`);
-        if ((detail.bypass_actors ?? []).length > 0) fail(`ruleset "${detail.name}": bypass actors are forbidden`);
+        if (detail.enforcement !== "active")
+          fail(`ruleset "${detail.name}": branch protection is not active`);
+        if ((detail.bypass_actors ?? []).length > 0)
+          fail(`ruleset "${detail.name}": bypass actors are forbidden`);
         else ok(`ruleset "${detail.name}": no bypass actors`);
-        if (!types.includes("update")) ok(`ruleset "${detail.name}": no update restriction blocking PR auto-merge`);
-        else fail(`ruleset "${detail.name}": update restriction blocks ref updates with no bypass actors`);
-        if (!types.includes("required_linear_history")) warn(`ruleset "${detail.name}": linear history not required`);
-        if (!types.includes("required_signatures")) warn(`ruleset "${detail.name}": commit signatures not required`);
-        const pr = (detail.rules ?? []).find((rule: { type: string }) => rule.type === "pull_request");
+        if (!types.includes("update"))
+          ok(`ruleset "${detail.name}": no update restriction blocking PR auto-merge`);
+        else
+          fail(
+            `ruleset "${detail.name}": update restriction blocks ref updates with no bypass actors`,
+          );
+        if (!types.includes("required_linear_history"))
+          warn(`ruleset "${detail.name}": linear history not required`);
+        if (!types.includes("required_signatures"))
+          warn(`ruleset "${detail.name}": commit signatures not required`);
+        const pr = (detail.rules ?? []).find(
+          (rule: { type: string }) => rule.type === "pull_request",
+        );
         const approvals = pr?.parameters?.required_approving_review_count;
-        if (approvals === 0 && pr?.parameters?.required_reviewers?.length === 0 &&
-            pr?.parameters?.require_code_owner_review !== true &&
-            pr?.parameters?.require_last_push_approval !== true &&
-            pr?.parameters?.required_review_thread_resolution !== true &&
-            pr?.parameters?.require_extra_approval_for_unattributed_changes !== true) {
+        if (
+          approvals === 0 &&
+          pr?.parameters?.required_reviewers?.length === 0 &&
+          pr?.parameters?.require_code_owner_review !== true &&
+          pr?.parameters?.require_last_push_approval !== true &&
+          pr?.parameters?.required_review_thread_resolution !== true &&
+          pr?.parameters?.require_extra_approval_for_unattributed_changes !== true
+        ) {
           ok(`ruleset "${detail.name}": approving reviews disabled`);
-        } else fail(`ruleset "${detail.name}": human approving review gate is enabled or unspecified`);
+        } else
+          fail(`ruleset "${detail.name}": human approving review gate is enabled or unspecified`);
         const checks = (detail.rules ?? []).find(
           (rule: { type: string }) => rule.type === "required_status_checks",
         );
         const contexts: string[] = (checks?.parameters?.required_status_checks ?? []).map(
           (entry: { context: string }) => entry.context,
         );
-        const expectedRuleset = JSON.parse(readFileSync(join(ROOT, "docs/ai/ruleset-l3.json"), "utf8")) as Record<string, any>;
-        const expectedChecks = expectedRuleset.rules?.find((rule: { type: string }) => rule.type === "required_status_checks");
-        const expectedContexts: string[] = (expectedChecks?.parameters?.required_status_checks ?? [])
-          .map((entry: { context: string }) => entry.context).sort();
-        if (contexts.length > 0 && JSON.stringify([...contexts].sort()) === JSON.stringify(expectedContexts) &&
-            checks?.parameters?.strict_required_status_checks_policy === true) {
+        const expectedRuleset = JSON.parse(
+          readFileSync(join(ROOT, "docs/ai/ruleset-l3.json"), "utf8"),
+        ) as Record<string, any>;
+        const expectedChecks = expectedRuleset.rules?.find(
+          (rule: { type: string }) => rule.type === "required_status_checks",
+        );
+        const expectedContexts: string[] = (
+          expectedChecks?.parameters?.required_status_checks ?? []
+        )
+          .map((entry: { context: string }) => entry.context)
+          .sort();
+        if (
+          contexts.length > 0 &&
+          JSON.stringify([...contexts].sort()) === JSON.stringify(expectedContexts) &&
+          checks?.parameters?.strict_required_status_checks_policy === true
+        ) {
           ok(`ruleset "${detail.name}": exact required checks are strict`);
-        } else fail(`ruleset "${detail.name}": required checks are missing, mismatched, or not strict`);
+        } else
+          fail(`ruleset "${detail.name}": required checks are missing, mismatched, or not strict`);
         notes.push(`required checks: ${contexts.join(", ") || "none"}`);
       }
     }
   }
 
   try {
-    const response = await fetch(`https://api.github.com/repos/${repo}/branches/main/protection/required_pull_request_reviews`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "quasar-hub-audit",
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/branches/main/protection/required_pull_request_reviews`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "quasar-hub-audit",
+        },
       },
-    });
+    );
     if (response.status === 404) {
       ok("classic branch protection has no required-review rule");
     } else if (!response.ok) {
       fail(`classic branch-protection review gate could not be verified: HTTP ${response.status}`);
     } else {
-      const classic = await response.json() as Record<string, any>;
+      const classic = (await response.json()) as Record<string, any>;
       const bypass = classic.bypass_pull_request_allowances ?? {};
       const noBypass = ["users", "teams", "apps"].every((key) => (bypass[key] ?? []).length === 0);
-      if (classic.required_approving_review_count === 0 &&
-          classic.require_code_owner_reviews !== true &&
-          classic.require_last_push_approval !== true && noBypass) {
+      if (
+        classic.required_approving_review_count === 0 &&
+        classic.require_code_owner_reviews !== true &&
+        classic.require_last_push_approval !== true &&
+        noBypass
+      ) {
         ok("classic branch protection: no approving reviews or review bypasses");
       } else {
         fail("classic branch protection still requires approval or allows review bypass");
@@ -557,18 +641,33 @@ async function checkLiveSettings(): Promise<void> {
   const labels = (await api(token, repo, "/labels?per_page=100")) as Array<{ name: string }> | null;
   if (Array.isArray(labels)) {
     const names = new Set(labels.map((label) => label.name));
-    for (const wanted of ["stale", "dependencies", "ai-fix", "ai-fix-ollama", "pinned", "ci", "contracts", "dapp", "ton-docs"]) {
+    for (const wanted of [
+      "stale",
+      "dependencies",
+      "ai-fix",
+      "ai-fix-ollama",
+      "pinned",
+      "ci",
+      "contracts",
+      "dapp",
+      "ton-docs",
+    ]) {
       if (names.has(wanted)) ok(`label "${wanted}" exists`);
       else warn(`label "${wanted}" is missing - run setup-repo.sh`);
     }
   }
 
-  const codeScanning = (await api(token, repo, "/code-scanning/default-setup")) as Record<string, any> | null;
+  const codeScanning = (await api(token, repo, "/code-scanning/default-setup")) as Record<
+    string,
+    any
+  > | null;
   if (codeScanning) {
     if (codeScanning.state === "configured") {
       ok(`code scanning default setup: configured (${(codeScanning.languages ?? []).join(", ")})`);
     } else {
-      warn(`code scanning default setup: ${String(codeScanning.state)} - enable it in Settings -> Code security`);
+      warn(
+        `code scanning default setup: ${String(codeScanning.state)} - enable it in Settings -> Code security`,
+      );
     }
   }
 }

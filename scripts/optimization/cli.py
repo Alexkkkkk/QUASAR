@@ -5,14 +5,15 @@
     python3 -m scripts.optimization.cli --algorithm cmaes --objective sphere --dims 2 --budget 400
     python3 -m scripts.optimization.cli --demo-policy
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import random
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import List, Optional, Sequence
 
 from .annealing import SA
 from .bandit import AutofixPolicy
@@ -37,14 +38,15 @@ def demo_policy() -> str:
         }
         policy = AutofixPolicy(path=path, seed=42)
         rng = random.Random(7)
-        lines: List[str] = []
+        lines: list[str] = []
         for failure_class, probs in truth.items():
             for _ in range(60):
                 strategy = policy.choose(failure_class)
                 policy.record(failure_class, strategy, rng.random() < probs.get(strategy, 0.05))
             bandit = policy.bandit_for(failure_class)
             stats = ", ".join(
-                f"{a}: {bandit.state[a].wins}/{bandit.state[a].pulls}" for a in AutofixPolicy.STRATEGIES
+                f"{a}: {bandit.state[a].wins}/{bandit.state[a].pulls}"
+                for a in AutofixPolicy.STRATEGIES
                 if bandit.state[a].pulls
             )
             lines.append(f"  {failure_class}: выбирает «{bandit.best_arm()}» ({stats})")
@@ -53,7 +55,7 @@ def demo_policy() -> str:
         return "\n".join(lines)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 -m scripts.optimization.cli",
         description="Оптимизаторы QUASAR: TPE, CMA-ES, DE, имитация отжига, бандит Томпсона",

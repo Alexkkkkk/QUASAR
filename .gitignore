@@ -39,3 +39,11 @@ tolk/global.libraries.toml
 !docs/ai/knowledge/state/
 docs/ai/knowledge/state/*
 !docs/ai/knowledge/state/revert-scan.json
+
+# Python tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Prettier cache
+.prettier-cache/

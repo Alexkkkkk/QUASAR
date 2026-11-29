@@ -1,4 +1,5 @@
 """Эталонные функции для тестов сходимости оптимизаторов."""
+
 from __future__ import annotations
 
 import math
@@ -17,10 +18,7 @@ def sphere(x: Vec) -> float:
 
 
 def rosenbrock(x: Vec) -> float:
-    return sum(
-        100.0 * (x[i + 1] - x[i] ** 2) ** 2 + (1.0 - x[i]) ** 2
-        for i in range(len(x) - 1)
-    )
+    return sum(100.0 * (x[i + 1] - x[i] ** 2) ** 2 + (1.0 - x[i]) ** 2 for i in range(len(x) - 1))
 
 
 def rastrigin(x: Vec) -> float:

@@ -15,6 +15,10 @@ permissions:
   actions: read
   contents: read
 
+env:
+  # Keep the shared checks on the linter version validated in the repository.
+  RUFF_VERSION: "0.17.6"
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -77,6 +81,21 @@ jobs:
           set -euo pipefail
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color .github/workflows/*.yml
+
+      - name: Install ruff
+        run: python3 -m pip install --quiet "ruff==${RUFF_VERSION}"
+
+      - name: Verify Python style
+        run: |
+          set -euo pipefail
+          ruff --version
+          npm run lint:py
+
+      - name: Verify TypeScript style
+        run: npm run lint:ts
+
+      - name: Verify website script style
+        run: npm run lint:web
 
       - name: Lint Tolk contracts
         run: npm run lint

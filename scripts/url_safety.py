@@ -1,9 +1,9 @@
 """Safe URL opening helpers for scripts that consume untrusted URL components."""
+
 from __future__ import annotations
 
 from urllib.parse import urlparse
-from urllib.request import HTTPSHandler, HTTPErrorProcessor, OpenerDirector, Request
-
+from urllib.request import HTTPErrorProcessor, HTTPSHandler, OpenerDirector, Request
 
 _HTTPS_OPENER = OpenerDirector()
 _HTTPS_OPENER.add_handler(HTTPSHandler())

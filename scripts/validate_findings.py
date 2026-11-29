@@ -4,7 +4,10 @@
 Rejects anything the fixer must never touch: path traversal and the
 repository's red lines (workflows, contracts, deploy/security/hub scripts).
 """
-import json, re, sys
+
+import json
+import re
+import sys
 from pathlib import Path
 
 KINDS = {"bug", "dead", "test", "doc", "sec"}
@@ -88,11 +91,16 @@ def main() -> int:
             return 1  # traversal
         if is_redline(path):
             return 1  # red lines
-        clean.append({
-            "file": file[:200], "kind": f["kind"], "severity": sev,
-            "line": int(f.get("line", 0)), "why": str(f.get("why", ""))[:500],
-            "fix_hint": str(f.get("fix_hint", ""))[:500],
-        })
+        clean.append(
+            {
+                "file": file[:200],
+                "kind": f["kind"],
+                "severity": sev,
+                "line": int(f.get("line", 0)),
+                "why": str(f.get("why", ""))[:500],
+                "fix_hint": str(f.get("fix_hint", ""))[:500],
+            }
+        )
     json.dump({"findings": clean}, sys.stdout)
     return 0
 

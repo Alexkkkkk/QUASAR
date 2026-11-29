@@ -11,14 +11,14 @@ const QUASAR_CONFIG = {
     buttonRootId: 'ton-connect',
     toncenter: {
         mainnet: 'https://toncenter.com/api/v2/jsonRPC',
-        testnet: 'https://testnet.toncenter.com/api/v2/jsonRPC'
+        testnet: 'https://testnet.toncenter.com/api/v2/jsonRPC',
     },
     decimals: 9,
     symbol: 'QSR',
     addresses: {
         master: null,
-        defi: null
-    }
+        defi: null,
+    },
 };
 
 async function loadDeploymentConfig() {
