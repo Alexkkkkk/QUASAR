@@ -1,5 +1,7 @@
 # QUASAR
 
+**Русский** · [English](README.en.md)
+
 **Предзапусковой прототип Jetton и DeFi для TON.** Канонические smart contracts проекта написаны на **Tolk** и собираются закреплённым **Acton 1.2.1**. Версия пакета — `3.0.0`.
 
 [![QUASAR CI](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml)
@@ -121,6 +123,38 @@ QUASAR/
 ```
 
 `docs/proposals/` не является источником активных контрактов. Draft-код из этого каталога нельзя подключать к Acton build без отдельного port, compilation, ABI review и regression suite. `examples/` — самостоятельные учебные проекты на Acton 1.2.1, они не входят в сборку, ABI и адреса QUASAR. `integrations/minter-tasks/` — отдельное приложение со своим `package.json` и lock-файлом.
+
+### Примеры и интеграции
+
+`examples/` и `integrations/` лежат в этом репозитории, но **не входят** в сборку QUASAR: это отдельные Acton/Node-проекты со своими тестами, не связанные с ABI, адресами и deployment QUASAR.
+
+| Каталог | Что это | Стек и пины | Чем проверяется |
+| --- | --- | --- | --- |
+| `examples/counter/` | Минимальный учебный Counter: владелец, счётчик, границы `uint32`, отказные пути и неизвестные сообщения | Tolk, Acton `1.2.1` (`examples/counter/Acton.toml`), контракт `Counter` | `tests/test_counter_example.py`: `acton init --stdlib-only`, `fmt --check`, `build`, `wrapper`, `check`, `test` |
+| `examples/ai-agent-wallet/` | Назначаемый владельцем агент-кошелёк: выдача, ротация и отзыв агента, строгий `seqno`, bounce policy `Only256BitsOfBody`, `SEND_MODE_PAY_FEES_SEPARATELY` | Tolk, Acton `1.2.1`, контракт `AgentWallet` | `tests/test_ai_agent_wallet_example.py` — тот же pipeline |
+| `integrations/minter-tasks/` | Отдельный Jetton minter web app (React 18 + Vite + TON Connect) с локальным планировщиком задач на `/tasks` | Свой `package.json` (`web@0.1.1`), свой lock-файл, сборка в `build/` | `integrations/minter-tasks/scripts/vitest-compat.mjs`; CI кеширует его lock-файл |
+
+Запуск примеров (нужен Acton):
+
+```sh
+cd examples/counter
+acton init --stdlib-only
+acton fmt --check
+acton build
+acton wrapper Counter --output-dir wrappers
+acton check
+acton test
+```
+
+```sh
+cd integrations/minter-tasks
+npm install
+npm start          # Vite dev server
+npm run build      # tsc --noEmit + vite build → build/
+npm test           # scripts/vitest-compat.mjs
+```
+
+Границы: регрессии примеров помечены `skipUnless` и выполняются только там, где установлен Acton (job `contracts`); без Acton они пропускаются, а не падают. `integrations/minter-tasks/` — проект, производный от `ton-blockchain/minter`, со своей лицензией MIT, своим README и своим `TASKS.md`; он не подключён к QUASAR TON Connect manifest, не публикуется Pages-workflow этого репозитория и не связан с контрактами в `tolk/contracts/`.
 
 ## Быстрый старт
 
