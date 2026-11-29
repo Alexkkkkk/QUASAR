@@ -28,7 +28,7 @@
     "react-qr-code": "^2.0.7",
     "react-router-dom": "7.18.7",
     "recoil": "^0.7.7",
-    "recoil-persist": "^4.2.0",
+    "recoil-persist": "^5.1.0",
     "ton": "^12.1.5",
     "web-vitals": "2.1.4"
   },
