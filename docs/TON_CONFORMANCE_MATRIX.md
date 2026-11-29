@@ -11,6 +11,22 @@
 - [TON security best practices](https://docs.ton.org/contract-dev/techniques/security)
 - [Tolk](https://docs.ton.org/tolk/overview) — active QUASAR contract language through Acton 1.2.1.
 
+## Settlement v3 — 2026-11-29, issue #300 / T-34
+Escrow-схема выплат QSR заменяет прямую пересылку из кошелька пула и снимает
+глобальный lock. Матрица обязанностей:
+
+| Обязанность | Кошелёк пула (TEP-74) | DeFi | Master |
+| --- | --- | --- | --- |
+| Приём выплаты | `PoolPayout` списывает баланс в escrow и атомарно отвечает `PayoutEscrowed`; при невозможности ответа транзакция откатывается и `PoolPayout` bounce'ится в DeFi | `PayoutEscrowed` — единственный терминальный успех QSR-ноги; `PayoutFailed` возвращает резерв и переводит swap в status 2 | — |
+| Доставка | `ClaimPoolPayout` (beneficiary или permissionless на beneficiary), `TokenExcesses` подтверждает доставку и удаляет escrow, bounce сохраняет escrow и сбрасывает только маркер попытки | — | — |
+| Наблюдаемость | `QueryPoolPayout` → `PoolPayoutState` (0 нет, 1 escrow, 2 claim в полёте) | `ResolveQsrSwap` после `QSR_SWAP_TIMEOUT` опрашивает escrow и не двигает стоимость | — |
+| Buyback | — | `TokenNotification` всегда кредитует резерв; исполнимый buyback → `BuybackTon`, неисполнимый → `heldBuybacks` + `BuybackHeld`; `ExecuteHeldBuyback` | `BuybackHeld` терминально очищает `buybackSwapPending` без кредита пула; `BuybackTon` при `pending == 0` принимает proceeds исполненного held-buyback и отправляет их в treasury |
+
+Ссылки: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+[internal messages](https://docs.ton.org/foundations/messages/internal),
+[bounce handling](https://docs.ton.org/tolk/features/message-handling),
+[security techniques](https://docs.ton.org/contracts/techniques/security).
+
 ## Актуальные Tolk-регрессии — 2026-10-23, #293
 
 `docs/abi/` schema 3 фиксирует порядок и типы полей публичных getter-структур,
