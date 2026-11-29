@@ -4,7 +4,6 @@
     "project": "Tolk/Acton",
     "acton": "1.2.1"
   },
-  "generatedAt": "2026-10-25T14:20:15.712Z",
   "note": "Hashes identify reproducible fresh-deployment Tolk artifacts. They do not establish state or address compatibility with legacy Tact deployments.",
   "artifacts": [
     {
@@ -25,7 +24,7 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
-      "sha256": "32e7191914508cdda7eba8ad5a89289c2b0e9ac9cdd3ac2b3d55edaa47dac0fa"
+      "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
@@ -39,5 +38,6 @@
       "file": "tolk/build/synchronized/boc/QuasarWallet.boc",
       "sha256": "7ac1d75d031fcca980ebdaeab954b4fb0c39e578ce75cebe7df40c475ab01722"
     }
-  ]
+  ],
+  "generatedAt": "2026-11-29T13:54:35.525Z"
 }
