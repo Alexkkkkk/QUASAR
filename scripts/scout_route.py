@@ -6,7 +6,12 @@ Stdin: сырой ответ модели. Выход: план (для лого
   иначе если target_issue -> комментарий с планом
   иначе -> молча пропустить.
 """
-import json, re, subprocess, sys
+
+import json
+import re
+import subprocess
+import sys
+
 
 def gh(*args):
     result = subprocess.run(["gh", *args], capture_output=True, text=True)
@@ -14,6 +19,7 @@ def gh(*args):
         detail = (result.stderr or result.stdout or "gh command failed").strip()[:400]
         raise RuntimeError(f"gh {args[0]} failed: {detail}")
     return result
+
 
 def main() -> int:
     raw = sys.stdin.read()
@@ -39,28 +45,28 @@ def main() -> int:
         except (TypeError, ValueError):
             continue
 
-        body = (f"🔍 **Scout solution**\n\nRoot cause (hypothesis): {cause}\n\n"
-                f"Plan:\n" + "".join(f"- {p}\n" for p in plan) +
-                f"\nConfidence: {conf:.2f}")
+        body = (
+            f"🔍 **Scout solution**\n\nRoot cause (hypothesis): {cause}\n\n"
+            f"Plan:\n" + "".join(f"- {p}\n" for p in plan) + f"\nConfidence: {conf:.2f}"
+        )
 
         if auto and conf >= 0.7:
             title = f"Scout: {cause[:80]}"
-            dup = gh("issue", "list", "--label", "ai-fix", "--state", "open",
-                     "--json", "title")
+            dup = gh("issue", "list", "--label", "ai-fix", "--state", "open", "--json", "title")
             try:
                 existing_titles = {item.get("title") for item in json.loads(dup.stdout)}
             except (json.JSONDecodeError, AttributeError, TypeError) as exc:
                 raise RuntimeError("gh issue list returned invalid JSON") from exc
             if title in existing_titles:
-                continue                       # уже есть такая задача
-            gh("issue", "create", "--title", title,
-               "--label", "ai-fix,scout", "--body", body)
+                continue  # уже есть такая задача
+            gh("issue", "create", "--title", title, "--label", "ai-fix,scout", "--body", body)
             opened += 1
         elif target:
             gh("issue", "comment", str(target), "--body", body)
 
     print(json.dumps({"created": opened}, ensure_ascii=False))
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

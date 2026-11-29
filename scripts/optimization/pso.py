@@ -6,11 +6,11 @@
 убывает от w_start к w_end — балансировка исследования и доэксплуатации.
 Хорошо работает на мультимодальных ландшафтах и дополняет DE/SA пакета.
 """
+
 from __future__ import annotations
 
 import random
 import time
-from typing import List
 
 from .core import Optimizer, Problem, Result, Vec
 
@@ -43,13 +43,9 @@ class PSO(Optimizer):
         S = min(max(1, self.swarm_size), budget)
 
         pos = [problem.random_point(rng) for _ in range(S)]
-        span = [
-            problem.upper[d] - problem.lower[d] for d in range(n)
-        ]
+        span = [problem.upper[d] - problem.lower[d] for d in range(n)]
         v_max = [self.v_max_frac * span[d] for d in range(n)]
-        vel = [
-            [rng.uniform(-v_max[d], v_max[d]) for d in range(n)] for _ in range(S)
-        ]
+        vel = [[rng.uniform(-v_max[d], v_max[d]) for d in range(n)] for _ in range(S)]
         fit = [problem.objective(x) for x in pos]
         evals = S
         history = list(fit)
@@ -65,7 +61,7 @@ class PSO(Optimizer):
             for i in range(S):
                 if evals >= budget:
                     break
-                new_v: List[float] = []
+                new_v: list[float] = []
                 new_x: Vec = []
                 for d in range(n):
                     r1, r2 = rng.random(), rng.random()
@@ -91,6 +87,11 @@ class PSO(Optimizer):
                 break
 
         return Result(
-            self.name, problem.name, gbest_x, gbest_f, evals, history,
+            self.name,
+            problem.name,
+            gbest_x,
+            gbest_f,
+            evals,
+            history,
             time.perf_counter() - start,
         )

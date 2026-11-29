@@ -4,6 +4,7 @@
 (например, Rosenbrock): гауссово возмущение с шагом, сжимающимся как
 sqrt(T), критерий Метрополиса, геометрическое охлаждение T -> t_min.
 """
+
 from __future__ import annotations
 
 import math
@@ -36,7 +37,7 @@ class SA(Optimizer):
         alpha = (self.t_min / self.t0) ** (1.0 / max(iterations, 1))
 
         for step in range(iterations):
-            T = self.t0 * alpha ** step
+            T = self.t0 * alpha**step
             scale = self.step_frac * span * math.sqrt(T)
             cand = [problem.clamp_dim(x[d] + rng.gauss(0.0, scale), d) for d in range(problem.dims)]
             fc = problem.objective(cand)
@@ -48,6 +49,11 @@ class SA(Optimizer):
                     best_f, best_x = f, list(x)
 
         return Result(
-            self.name, problem.name, best_x, best_f, len(history), history,
+            self.name,
+            problem.name,
+            best_x,
+            best_f,
+            len(history),
+            history,
             time.perf_counter() - start,
         )

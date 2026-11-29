@@ -5,6 +5,7 @@
 жадная замена родителя. Джиттер F делает поиск устойчивым к неудачному
 масштабу задачи.
 """
+
 from __future__ import annotations
 
 import random
@@ -16,9 +17,7 @@ from .core import Optimizer, Problem, Result, Vec
 class DE(Optimizer):
     name = "de"
 
-    def __init__(
-        self, pop_size: int | None = None, F: float = 0.7, CR: float = 0.9
-    ) -> None:
+    def __init__(self, pop_size: int | None = None, F: float = 0.7, CR: float = 0.9) -> None:
         self.pop_size = pop_size
         self.F = F
         self.CR = CR
@@ -65,6 +64,11 @@ class DE(Optimizer):
                         best_f, best_x = ft, list(trial)
 
         return Result(
-            self.name, problem.name, best_x, best_f, evals, history,
+            self.name,
+            problem.name,
+            best_x,
+            best_f,
+            evals,
+            history,
             time.perf_counter() - start,
         )

@@ -6,13 +6,14 @@ import subprocess
 import unittest
 from pathlib import Path
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 COUNTER_PROJECT = REPOSITORY_ROOT / "examples" / "counter"
 
 
 class CounterExamplePipelineTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("acton"), "Acton CLI is installed only in the contract CI job")
+    @unittest.skipUnless(
+        shutil.which("acton"), "Acton CLI is installed only in the contract CI job"
+    )
     def test_pinned_acton_pipeline(self) -> None:
         acton = shutil.which("acton")
         self.assertIsNotNone(acton, "Acton CLI must be installed to run repository tests")

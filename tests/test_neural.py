@@ -1,4 +1,5 @@
 """Тесты нейромодуля QUASAR: градиентная проверка и обучение."""
+
 from __future__ import annotations
 
 import sys
@@ -10,14 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.optimization.neural import (  # noqa: E402
+from scripts.optimization.neural import (
+    SGD,
     Adam,
     Dense,
-    MSELoss,
     Momentum,
+    MSELoss,
     ReLU,
     Sequential,
-    SGD,
     SoftmaxCrossEntropy,
     Tanh,
     numerical_gradient_check,

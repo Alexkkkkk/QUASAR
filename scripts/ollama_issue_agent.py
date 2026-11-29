@@ -50,13 +50,43 @@ PROTECTED_PATTERNS = (
     re.compile(r"^scripts/(deploy[^/]*|security_check\.ts|check_deployment\.ts)$"),
     re.compile(r"(^|/)(deployment\.json|build-hashes\.json)$"),
     re.compile(r"(^|/)\.env($|\.)"),
-    re.compile(r"(^|/)(seed([_-]?phrase)?|mnemonic|private[-_]?key|wallet[-_]?credentials?)(/|\.|$)"),
+    re.compile(
+        r"(^|/)(seed([_-]?phrase)?|mnemonic|private[-_]?key|wallet[-_]?credentials?)(/|\.|$)"
+    ),
 )
 STOP_WORDS = {
-    "about", "after", "also", "and", "any", "are", "can", "change", "code",
-    "does", "each", "fix", "for", "from", "have", "into", "issue", "make",
-    "more", "need", "only", "please", "should", "that", "the", "their",
-    "then", "this", "through", "with", "would", "your",
+    "about",
+    "after",
+    "also",
+    "and",
+    "any",
+    "are",
+    "can",
+    "change",
+    "code",
+    "does",
+    "each",
+    "fix",
+    "for",
+    "from",
+    "have",
+    "into",
+    "issue",
+    "make",
+    "more",
+    "need",
+    "only",
+    "please",
+    "should",
+    "that",
+    "the",
+    "their",
+    "then",
+    "this",
+    "through",
+    "with",
+    "would",
+    "your",
 }
 TOKEN_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9_-]{2,}")
 DIFF_HEADER_RE = re.compile(r"^diff --git a/(.+) b/(.+)$", re.MULTILINE)
@@ -67,11 +97,7 @@ class AgentError(RuntimeError):
 
 
 def tokenize(text: str) -> set[str]:
-    return {
-        token.lower()
-        for token in TOKEN_RE.findall(text)
-        if token.lower() not in STOP_WORDS
-    }
+    return {token.lower() for token in TOKEN_RE.findall(text) if token.lower() not in STOP_WORDS}
 
 
 def is_protected_path(path: str) -> bool:
@@ -184,9 +210,7 @@ def collect_ton_docs_context(docs_dir: Path, issue_text: str) -> str:
     """Retrieve the best-matching pages from the checked-in TON Docs snapshot."""
     index_path = docs_dir / "index.json"
     if not index_path.is_file():
-        raise AgentError(
-            "TON Docs snapshot is missing; run `npm run ton:docs:sync` first"
-        )
+        raise AgentError("TON Docs snapshot is missing; run `npm run ton:docs:sync` first")
     try:
         index = json.loads(index_path.read_text(encoding="utf-8"))
         sources = index["sources"]
@@ -227,10 +251,7 @@ def collect_ton_docs_context(docs_dir: Path, issue_text: str) -> str:
         excerpt = content[:remaining]
         if len(content) > len(excerpt):
             excerpt += "\n[page excerpt truncated]\n"
-        sections.append(
-            f"### TON Docs: {source_id} ({source_url})\n"
-            f"```markdown\n{excerpt}\n```"
-        )
+        sections.append(f"### TON Docs: {source_id} ({source_url})\n```markdown\n{excerpt}\n```")
         total += len(excerpt)
     return "\n\n".join(sections) or "(No TON Docs pages matched this issue.)"
 
@@ -317,7 +338,7 @@ def call_ollama(
         "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 8192},
     }
     url = host.rstrip("/") + "/api/chat"
-    request = Request(  # noqa: S310 - URL is validated by assert_https
+    request = Request(
         assert_https(url),
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "Accept": "application/json"},

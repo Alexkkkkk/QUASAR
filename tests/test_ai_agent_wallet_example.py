@@ -13,7 +13,9 @@ PROJECT = REPOSITORY_ROOT / "examples" / "ai-agent-wallet"
 class AiAgentWalletPipelineTests(unittest.TestCase):
     """Run the educational example only where the contract CI installed Acton."""
 
-    @unittest.skipUnless(shutil.which("acton"), "Acton CLI is installed only in the contract CI job")
+    @unittest.skipUnless(
+        shutil.which("acton"), "Acton CLI is installed only in the contract CI job"
+    )
     def test_pinned_acton_pipeline(self) -> None:
         acton = shutil.which("acton")
         self.assertIsNotNone(acton)

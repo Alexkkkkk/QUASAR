@@ -8,6 +8,7 @@ QUASAR_WALLET_FEE_BPS (0.30% = 30 bps), политика кошелька «ис
 предложения владельцу через owner-governed управление (SetFeeConfig) — модуль
 не выполняет никаких on-chain действий.
 """
+
 from __future__ import annotations
 
 import math

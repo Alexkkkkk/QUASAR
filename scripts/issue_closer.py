@@ -38,11 +38,14 @@ class CloserError(RuntimeError):
 
 
 def api_request(url: str, token: str) -> tuple[Any, Any]:
-    request = Request(assert_https(url), headers={  # noqa: S310 - URL is validated by assert_https
-        "Authorization": f"token {token}",
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "quasar-issue-closer",
-    })
+    request = Request(
+        assert_https(url),
+        headers={
+            "Authorization": f"token {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "quasar-issue-closer",
+        },
+    )
     try:
         with open_url(request, timeout=30) as response:
             return json.loads(response.read().decode("utf-8")), response.headers
@@ -64,9 +67,7 @@ def collect_commit_messages(repo: str, pr_number: int, token: str) -> list[str]:
         batch, headers = api_request(url, token)
         if not isinstance(batch, list):
             raise CloserError("unexpected commits payload")
-        messages.extend(
-            commit.get("commit", {}).get("message", "") for commit in batch
-        )
+        messages.extend(commit.get("commit", {}).get("message", "") for commit in batch)
         link = headers.get("Link", "") or ""
         if 'rel="next"' not in link or not batch:
             break
@@ -75,9 +76,7 @@ def collect_commit_messages(repo: str, pr_number: int, token: str) -> list[str]:
 
 
 def collect_pr_text(repo: str, pr_number: int, token: str) -> str:
-    pr, _ = api_request(
-        f"https://api.github.com/repos/{repo}/pulls/{pr_number}", token
-    )
+    pr, _ = api_request(f"https://api.github.com/repos/{repo}/pulls/{pr_number}", token)
     return f"{pr.get('title', '')}\n{pr.get('body') or ''}"
 
 
@@ -102,12 +101,14 @@ def issue_state(repo: str, number: int, token: str) -> str:
 
 def close_issue(repo: str, number: int, token: str, pr_number: int) -> bool:
     url = f"https://api.github.com/repos/{repo}/issues/{number}"
-    payload = json.dumps({
-        "state": "closed",
-        "state_reason": "completed",
-        "body": None,
-    }).encode("utf-8")
-    request = Request(  # noqa: S310 - URL is validated by assert_https
+    payload = json.dumps(
+        {
+            "state": "closed",
+            "state_reason": "completed",
+            "body": None,
+        }
+    ).encode("utf-8")
+    request = Request(
         assert_https(f"{url}?close_comment=1"),
         data=payload,
         method="PATCH",
@@ -124,7 +125,7 @@ def close_issue(repo: str, number: int, token: str, pr_number: int) -> bool:
             f"найден в смёрженном PR #{pr_number}."
         )
     }
-    request_comment = Request(  # noqa: S310 - URL is validated by assert_https
+    request_comment = Request(
         assert_https(f"{url}/comments"),
         data=json.dumps(comment).encode("utf-8"),
         method="POST",
@@ -163,7 +164,9 @@ def main() -> int:
     closed = []
     for number in sorted(numbers):
         state = issue_state(args.repo, number, args.token)
-        if state == "open" and (args.dry_run or close_issue(args.repo, number, args.token, args.pr)):
+        if state == "open" and (
+            args.dry_run or close_issue(args.repo, number, args.token, args.pr)
+        ):
             closed.append(number)
             print(f"Closed #{number}")
         else:

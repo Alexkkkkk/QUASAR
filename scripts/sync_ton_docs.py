@@ -122,9 +122,7 @@ class RejectRedirectHandler(HTTPRedirectHandler):
         headers: object,
         newurl: str,
     ) -> None:
-        raise DocsSyncError(
-            "refusing HTTP redirects; update the reviewed documentation source URL"
-        )
+        raise DocsSyncError("refusing HTTP redirects; update the reviewed documentation source URL")
 
 
 DOCS_OPENER = OpenerDirector()
@@ -200,7 +198,7 @@ def _looks_like_markdown(markdown: str) -> bool:
 
 
 def _fetch_page_once(source_id: str, url: str) -> str:
-    request = Request(  # noqa: S310 - URL is validated by assert_https
+    request = Request(
         assert_https(url),
         headers={
             "Accept": "text/markdown, text/plain;q=0.9",
@@ -214,9 +212,7 @@ def _fetch_page_once(source_id: str, url: str) -> str:
         validate_source_url(response.geturl())
         content_type = _response_content_type(response)
         if content_type not in {"text/markdown", "text/plain"}:
-            raise DocsSyncError(
-                f"{source_id}: expected Markdown, received {content_type}"
-            )
+            raise DocsSyncError(f"{source_id}: expected Markdown, received {content_type}")
         raw = response.read(MAX_PAGE_BYTES + 1)
 
     if len(raw) > MAX_PAGE_BYTES:
@@ -250,10 +246,7 @@ def fetch_page(source_id: str, url: str) -> str:
 
 
 def _expected_entries() -> list[dict[str, str]]:
-    return [
-        {"id": source_id, "path": f"{source_id}.md", "url": url}
-        for source_id, url in SOURCES
-    ]
+    return [{"id": source_id, "path": f"{source_id}.md", "url": url} for source_id, url in SOURCES]
 
 
 def validate_snapshot(pages: dict[str, str], index: dict[str, object]) -> None:
@@ -373,10 +366,7 @@ def atomic_write_files(
     staged: list[StagedFile] = []
     token = f"{os.getpid()}-{uuid.uuid4().hex}"
     removals = tuple(sorted(set(remove_files)))
-    if any(
-        path.parent != DOCS_DIR or path.suffix != ".md" or path in files
-        for path in removals
-    ):
+    if any(path.parent != DOCS_DIR or path.suffix != ".md" or path in files for path in removals):
         raise DocsSyncError("refusing to remove a path outside the managed Markdown corpus")
     try:
         for target, content in _ordered_files(files):
@@ -406,9 +396,7 @@ def atomic_write_files(
                     target=target,
                     temporary=temporary,
                     backup=(
-                        target.with_name(f".{target.name}.{token}.bak")
-                        if target.exists()
-                        else None
+                        target.with_name(f".{target.name}.{token}.bak") if target.exists() else None
                     ),
                 )
             )
@@ -509,8 +497,7 @@ def sync(check_only: bool = False) -> int:
         # the prior complete snapshot if any replacement fails.
         atomic_write_files(files, remove_files=tuple(stale_markdown_paths(files)))
         print(
-            f"TON Docs sync complete: {len(pages)} official pages, "
-            f"{len(problems)} file(s) changed."
+            f"TON Docs sync complete: {len(pages)} official pages, {len(problems)} file(s) changed."
         )
         return 0
 

@@ -3,6 +3,7 @@
 Сходимость каждого алгоритма проверяется на эталонных функциях при
 фиксированных seed: тесты детерминированы и выполняются за секунды.
 """
+
 from __future__ import annotations
 
 import sys
@@ -12,16 +13,16 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.optimization import (  # noqa: E402
+from scripts.optimization import (
+    CMAES,
+    DE,
     SA,
     TPE,
     AutofixPolicy,
-    CMAES,
-    DE,
     ThompsonBandit,
 )
-from scripts.optimization.benchmarks import make_problem  # noqa: E402
-from scripts.optimization.objectives import (  # noqa: E402
+from scripts.optimization.benchmarks import make_problem
+from scripts.optimization.objectives import (
     decode_fee_profile,
     fee_profile_objective,
     fee_profile_problem,
@@ -83,8 +84,8 @@ def test_fee_profile_respects_contract_policy() -> None:
 
 import unittest
 
-from scripts.optimization.annealing import SA as SimulatedAnnealing  # noqa: E402
-from scripts.optimization.pso import PSO  # noqa: E402
+from scripts.optimization.annealing import SA as SimulatedAnnealing
+from scripts.optimization.pso import PSO
 
 
 class EvaluationBudgetTests(unittest.TestCase):

@@ -26,7 +26,10 @@ type StagedUpdate = FileUpdate & {
  * If a filesystem operation fails, restore every original file before throwing.
  * Each staged file and backup is kept beside its target so rename stays on one filesystem.
  */
-export function atomicReplaceFiles(updates: FileUpdate[], renameFile: RenameFile = renameSync): void {
+export function atomicReplaceFiles(
+  updates: FileUpdate[],
+  renameFile: RenameFile = renameSync,
+): void {
   if (updates.length === 0) return;
   const seen = new Set<string>();
   const staged: StagedUpdate[] = [];
@@ -85,7 +88,10 @@ export function atomicReplaceFiles(updates: FileUpdate[], renameFile: RenameFile
       }
     }
     if (rollbackErrors.length > 0) {
-      throw new AggregateError([error, ...rollbackErrors], `atomic file update failed and rollback was incomplete (directory: ${dirname(staged[0].path)})`);
+      throw new AggregateError(
+        [error, ...rollbackErrors],
+        `atomic file update failed and rollback was incomplete (directory: ${dirname(staged[0].path)})`,
+      );
     }
     throw error;
   }

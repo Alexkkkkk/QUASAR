@@ -119,7 +119,7 @@ def call_groq(
         ],
         "max_completion_tokens": MAX_RESPONSE_TOKENS,
     }
-    request = Request(  # noqa: S310 - URL is validated by assert_https
+    request = Request(
         assert_https(api_url),
         data=json.dumps(payload).encode("utf-8"),
         headers={

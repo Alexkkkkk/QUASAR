@@ -1,13 +1,14 @@
 """Offline tests of the canonical Tolk build publication boundary."""
+
 from __future__ import annotations
 
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -32,8 +33,13 @@ def project(root: Path) -> Path:
     (root / "tolk" / "Acton.toml").write_text('[toolchain]\nacton = "1.2.1"\n')
     (root / "tolk" / ".acton").mkdir()
     (root / "tolk" / ".acton" / "stdlib.tolk").write_text("fixture standard library\n")
-    (root / "package-lock.json").write_text('{}\n')
-    for filename in ("acton_abi.py", "acton_typescript.mjs", "check_acton_wrappers.ts", "sync_acton.py"):
+    (root / "package-lock.json").write_text("{}\n")
+    for filename in (
+        "acton_abi.py",
+        "acton_typescript.mjs",
+        "check_acton_wrappers.ts",
+        "sync_acton.py",
+    ):
         (root / "scripts" / filename).write_text("fixture\n")
     (root / "tolk" / "contracts" / "Contract.tolk").write_text("fixture contract\n")
     generated = root / "staged"
@@ -44,8 +50,11 @@ def project(root: Path) -> Path:
 
 def manifest(root: Path, generated: Path) -> dict:
     data = {
-        "schemaVersion": sync.SCHEMA, "acton": "1.2.1", "abi": {},
-        "sources": sync.source_hashes(root), "artifacts": sync.artifact_hashes(generated),
+        "schemaVersion": sync.SCHEMA,
+        "acton": "1.2.1",
+        "abi": {},
+        "sources": sync.source_hashes(root),
+        "artifacts": sync.artifact_hashes(generated),
     }
     (generated / "sync-manifest.json").write_text(json.dumps(data))
     return data
@@ -67,7 +76,9 @@ class SyncActonTest(unittest.TestCase):
         data = self.publish()
         directory = self.root / "tolk" / sync.OUTPUT
         before = {p.name: p.read_bytes() for p in directory.iterdir()}
-        with mock.patch.object(sync, "run", side_effect=AssertionError("offline check must not execute tools")):
+        with mock.patch.object(
+            sync, "run", side_effect=AssertionError("offline check must not execute tools")
+        ):
             self.assertEqual(sync.check(self.root), data)
         self.assertEqual(before, {p.name: p.read_bytes() for p in directory.iterdir()})
         self.assertTrue(directory.is_symlink())
@@ -118,10 +129,13 @@ class SyncActonTest(unittest.TestCase):
         for path in (self.root / "package-lock.json", self.root / "scripts" / "acton_abi.py"):
             original = path.read_bytes()
             path.write_bytes(b"changed")
-            with self.subTest(path=path.name), self.assertRaisesRegex(ValueError, "sources or ABI snapshots changed"):
+            with (
+                self.subTest(path=path.name),
+                self.assertRaisesRegex(ValueError, "sources or ABI snapshots changed"),
+            ):
                 sync.check(self.root)
             path.write_bytes(original)
-        (self.root / "docs" / "abi" / "quasar-wallet.json").write_text('{}')
+        (self.root / "docs" / "abi" / "quasar-wallet.json").write_text("{}")
         with self.assertRaisesRegex(ValueError, "sources or ABI snapshots changed"):
             sync.check(self.root)
 
@@ -169,7 +183,9 @@ class SyncActonTest(unittest.TestCase):
         with mock.patch.object(sync.os, "replace", side_effect=OSError("injected commit failure")):
             with self.assertRaisesRegex(OSError, "injected commit failure"):
                 sync.publish(self.root, self.generated)
-        self.assertTrue(directory.is_dir(), "failed publication must not remove the previous directory")
+        self.assertTrue(
+            directory.is_dir(), "failed publication must not remove the previous directory"
+        )
         self.assertFalse(directory.is_symlink())
         self.assertEqual(sync.check(self.root), data)
 
@@ -203,6 +219,7 @@ class SyncActonTest(unittest.TestCase):
         data = self.publish()
         summary = {"Contract": {"messages": 1, "getters": 1}}
         for failing_stage in ("fmt", "build", "wrapper", "check", "test", "script", "node"):
+
             def fake_run(
                 args: list[str],
                 cwd: Path,
@@ -217,6 +234,7 @@ class SyncActonTest(unittest.TestCase):
                 if second == _stage or args[0] == _stage:
                     raise subprocess.CalledProcessError(1, args)
                 return ""
+
             with (
                 self.subTest(stage=failing_stage),
                 mock.patch.object(sync, "run", side_effect=fake_run),

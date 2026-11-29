@@ -6,17 +6,18 @@ CSA-адаптация шага. Полезна там, где целевая ф
 сильно скоррелированы (например, связанные между собой ограничения профиля
 комиссий).
 """
+
 from __future__ import annotations
 
 import math
 import random
 import time
-from typing import List, Sequence
+from collections.abc import Sequence
 
 from .core import Optimizer, Problem, Result, Vec
 
 
-def _cholesky(a: List[List[float]]) -> List[List[float]]:
+def _cholesky(a: list[list[float]]) -> list[list[float]]:
     n = len(a)
     L = [[0.0] * n for _ in range(n)]
     for i in range(n):
@@ -29,7 +30,7 @@ def _cholesky(a: List[List[float]]) -> List[List[float]]:
     return L
 
 
-def _forward_solve(L: List[List[float]], b: Sequence[float]) -> List[float]:
+def _forward_solve(L: list[list[float]], b: Sequence[float]) -> list[float]:
     """Решает L @ u = b; u = C^{-1/2} b при C = L L^T."""
     n = len(L)
     u = [0.0] * n
@@ -59,14 +60,19 @@ class CMAES(Optimizer):
         if budget == 1:
             best_f = problem.objective(xmean)
             return Result(
-                self.name, problem.name, list(xmean), best_f, 1, [best_f],
+                self.name,
+                problem.name,
+                list(xmean),
+                best_f,
+                1,
+                [best_f],
                 time.perf_counter() - start,
             )
         mu = lam // 2
         w_raw = [math.log(lam * 0.5 + 0.5) - math.log(i + 1) for i in range(mu)]
         w_sum = sum(w_raw)
         w = [v / w_sum for v in w_raw]
-        mueff = w_sum ** 2 / sum(v * v for v in w_raw)
+        mueff = w_sum**2 / sum(v * v for v in w_raw)
         cc = (4.0 + mueff / n) / (n + 4.0 + 2.0 * mueff / n)
         cs = (mueff + 2.0) / (n + mueff + 5.0)
         c1 = 2.0 / ((n + 1.3) ** 2 + mueff)
@@ -80,22 +86,19 @@ class CMAES(Optimizer):
 
         gen = 0
         evals = 0
-        history: List[float] = []
+        history: list[float] = []
         best_f = math.inf
         best_x = list(xmean)
 
         while evals < budget:
             gen += 1
             L = _cholesky(C)
-            pop_x: List[Vec] = []
-            pop_f: List[float] = []
+            pop_x: list[Vec] = []
+            pop_f: list[float] = []
             for _ in range(lam):
                 z = [rng.gauss(0.0, 1.0) for _ in range(n)]
                 x = problem.clamp(
-                    [
-                        xmean[d] + sigma * sum(L[d][k] * z[k] for k in range(n))
-                        for d in range(n)
-                    ]
+                    [xmean[d] + sigma * sum(L[d][k] * z[k] for k in range(n)) for d in range(n)]
                 )
                 f = problem.objective(x)
                 pop_x.append(x)
@@ -112,10 +115,7 @@ class CMAES(Optimizer):
             order = sorted(range(len(pop_x)), key=lambda i: pop_f[i])
             xw = [sum(w[i] * pop_x[order[i]][d] for i in range(mu)) for d in range(n)]
             yw = [(xw[d] - xmean[d]) / sigma for d in range(n)]
-            y_sel = [
-                [(pop_x[order[i]][d] - xmean[d]) / sigma for d in range(n)]
-                for i in range(mu)
-            ]
+            y_sel = [[(pop_x[order[i]][d] - xmean[d]) / sigma for d in range(n)] for i in range(mu)]
 
             cinv_yw = _forward_solve(L, yw)
             ps = [
@@ -123,20 +123,17 @@ class CMAES(Optimizer):
                 for d in range(n)
             ]
             ps_norm = math.sqrt(sum(v * v for v in ps))
-            hsig = ps_norm / math.sqrt(1.0 - (1.0 - cs) ** (2 * gen)) < (
-                1.4 + 2.0 / (n + 1)
-            ) * chi_n
+            hsig = (
+                ps_norm / math.sqrt(1.0 - (1.0 - cs) ** (2 * gen)) < (1.4 + 2.0 / (n + 1)) * chi_n
+            )
             pc = [
-                (1.0 - cc) * pc[d]
-                + (math.sqrt(cc * (2.0 - cc) * mueff) if hsig else 0.0) * yw[d]
+                (1.0 - cc) * pc[d] + (math.sqrt(cc * (2.0 - cc) * mueff) if hsig else 0.0) * yw[d]
                 for d in range(n)
             ]
             C = [
                 [
                     (1.0 - c1 - cmu) * C[d][e]
-                    + c1 * (
-                        pc[d] * pc[e] + (0.0 if hsig else cc * (2.0 - cc) * C[d][e])
-                    )
+                    + c1 * (pc[d] * pc[e] + (0.0 if hsig else cc * (2.0 - cc) * C[d][e]))
                     + cmu * sum(w[i] * y_sel[i][d] * y_sel[i][e] for i in range(mu))
                     for e in range(n)
                 ]
@@ -149,6 +146,11 @@ class CMAES(Optimizer):
             xmean = xw
 
         return Result(
-            self.name, problem.name, best_x, best_f, evals, history,
+            self.name,
+            problem.name,
+            best_x,
+            best_f,
+            evals,
+            history,
             time.perf_counter() - start,
         )
