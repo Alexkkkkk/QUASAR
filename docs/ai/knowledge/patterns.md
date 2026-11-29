@@ -12,5 +12,5 @@ file via `cli.mjs query` before proposing fixes — do not duplicate rules.
 ## Restore originating liability on bounced payouts
 - Rule: On bounced Master/DeFi payouts, restore the exact stake/vesting/referral
   liability, never just the aggregate counter.
-- Why: Aggregate-only rollback silently burns user entitlements (audit M-01 class).
+- Why: Aggregate-only rollback silently burns user entitlements (review M-01 class).
 - Applies to: QuasarMaster payouts, QuasarDeFi RemoveLiquidity / SwapToTON.

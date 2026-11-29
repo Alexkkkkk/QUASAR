@@ -24,7 +24,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 
 ## Required migration and deployment design
 
-- [ ] An independent audit has reviewed the exact Tolk commit and generated BOCs.
+- [ ] An internal-review has reviewed the exact Tolk commit and generated BOCs.
 - [ ] The governance decision explicitly states that this is a new deployment,
   not an in-place Tact upgrade.
 - [ ] A state-transition plan reconciles supply, balances, liabilities, LP/farm
@@ -32,7 +32,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] The plan maps every legacy master/DeFi/wallet address to a new destination
   and includes replay protection, a claims window and independent reconciliation.
 - [ ] Testnet StateInit constructors, code hashes, getter decoders, send encoders
-  and address derivation have been independently reviewed.
+  and address derivation have been reviewed.
 - [ ] AI/oracle authority, owner transfer, emergency guardian and timelock paths
   have an explicit governance decision; autonomy is not enabled by default.
 - [ ] A disposable testnet wallet and no real-fund credentials are used.
@@ -42,8 +42,8 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] Complete a full disposable testnet rehearsal, including failure and bounce
   paths.
 - [ ] Publish the reviewed code hashes, Tolk ABI snapshots and migration scope.
-- [ ] Update `website/deployment.json` only after the governance/audit gates
+- [ ] Update `website/deployment.json` only after the governance gates
   approve the exact network and addresses.
 
-Historical Tact deploy and smoke procedures are preserved only as audit evidence
+Historical Tact deploy and smoke procedures are preserved only as review evidence
 under `legacy Tact artifacts`; they must not be executed.

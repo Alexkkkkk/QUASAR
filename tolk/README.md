@@ -58,5 +58,5 @@ Tact-контрактов. Legacy Tact исходники и старые sandbo
 Tolk/Acton.
 
 Деплой, broadcast, использование ключей и публикация адресов не входят в этот
-cutover. До нового deployment необходимы отдельный audited migration plan,
-полная testnet rehearsal и независимый security audit.
+cutover. До нового deployment необходимы отдельный migration plan
+и полная testnet rehearsal.

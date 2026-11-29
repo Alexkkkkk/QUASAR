@@ -1,6 +1,6 @@
 # QUASAR security technical specification
 
-This document records the security contract that must be true before testnet or mainnet deployment. It describes the current source behavior; it is not an audit certificate.
+This document records the security contract that must be true before testnet or mainnet deployment. It describes the current source behavior; it is not a review certificate.
 
 ## Components and trust boundaries
 
@@ -26,8 +26,8 @@ This document records the security contract that must be true before testnet or 
 - Run all Acton-emulated contract tests, including TEP-74 conformance, mint-bounce, DeFi reserve, farm, staking, and AI rollback regressions.
 - Run the static security checker and inspect the generated artifact hashes.
 - Execute the full testnet scenario with real Jetton wallet discovery, bounced transfers, excesses, buyback success and buyback bounce, pool refund, farm claim, and owner timelock.
-- Do not call the system mainnet-ready until an independent TON/Tolk audit covers message authorization, action-phase value modes, bounce paths, and reserve reconciliation. The Tolk cutover is a fresh deployment boundary, not an in-place upgrade.
+- Do not call the system mainnet-ready until an internal security review covers message authorization, action-phase value modes, bounce paths, and reserve reconciliation. The Tolk cutover is a fresh deployment boundary, not an in-place upgrade.
 
 ## Explicit non-goals
 
-The current source does not claim multisig ownership, a community veto, audited yield, or an enforced wallet-size limit. These must not be advertised as live guarantees without a separate implementation and regression suite.
+The current source does not claim multisig ownership, a community veto, verified yield, or an enforced wallet-size limit. These must not be advertised as live guarantees without a separate implementation and regression suite.

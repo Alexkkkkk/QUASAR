@@ -20,7 +20,7 @@ bundle, версию `esbuild`, набор аргументов и версию 
 
 Без `website/deployment.json` интерфейс остаётся fail-closed: адреса пусты,
 TON Connect скрыт, а contract controls disabled. Даже корректный testnet
-artifact не делает проект audited или готовым к mainnet.
+artifact не делает проект готовым к mainnet.
 
 ## Проверка release candidate
 
@@ -57,4 +57,4 @@ runtime на mutable CDN URL.
 После отдельно одобренной публикации Pages выполняется только read-only
 `npm run tonconnect:smoke`. Он проверяет origin и публичные статические URLs,
 но не создаёт адреса, не подтверждает контрактный deployment и не заменяет
-rehearsal, audit или governance release decision.
+rehearsal или governance release decision.

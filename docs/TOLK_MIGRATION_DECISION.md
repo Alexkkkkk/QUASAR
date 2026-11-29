@@ -7,7 +7,7 @@
 
 Предыдущие Tact-исходники, конфигурация, sandbox suites и deployment scripts
 перенесены в `legacy Tact artifacts`. Это read-only evidence для
-аудита миграции. Они не компилируются, не typecheck-ятся, не запускаются в CI и
+проверки миграции. Они не компилируются, не typecheck-ятся, не запускаются в CI и
 не входят в release artifacts.
 
 ## Совместимость и release boundary
@@ -21,11 +21,11 @@ code hash и новый StateInit; Tact Master, DeFi, Timelock и wallet storage
 
 Master и DeFi сохраняют rent reserve при `Deploy`; Timelock валидирует nonzero
 admin/master и минимальную задержку независимо от того, каким первым сообщением
-прикреплён StateInit. Эти проверки не заменяют полный behavioral audit.
+прикреплён StateInit. Эти проверки не заменяют полный behavioral review.
 
 Миграция compiler/source path завершена, но это не означает автоматическую
 миграцию уже развёрнутого состояния. Перед любым deployment всё ещё необходимы:
 differential traces success/reject/bounce paths, проверка non-empty storage
 dictionaries и границ cell, отдельный state-transition/claim plan, testnet
-rehearsal, reproducible code-hash review и независимый security audit. Никакие
+rehearsal, reproducible code-hash review и internal security review. Никакие
 секреты, реальные транзакции или адреса не публикуются этим изменением.

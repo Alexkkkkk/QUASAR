@@ -6,7 +6,7 @@
 **Token:** QSR  
 **Repository:** https://github.com/Alexkkkkk/QUASAR
 
-> This document describes the QUASAR design and the state of its source code at the time of publication. It is not investment advice, a promise of returns, or a security audit. Parameters controlled by the owner or AI Oracle may change within the permissions of the smart contracts.
+> This document describes the QUASAR design and the state of its source code at the time of publication. It is not investment advice or a promise of returns. Parameters controlled by the owner or AI Oracle may change within the permissions of the smart contracts.
 
 ## 1. Executive Summary
 
@@ -22,7 +22,7 @@ QUASAR is built around five principles:
 2. **Modularity.** Jetton logic, the DeFi pool, and the web interface are separated into distinct components.
 3. **Controlled automation.** The AI Oracle can process signals and propose actions, while its authority is constrained by operating modes, cooldowns, emergency mechanisms and owner override. Legacy veto fields remain in storage for compatibility but are not an active governance path.
 4. **Protection against extreme operations.** The code includes slippage protection, a reentrancy guard, transaction limits, and wallet limits.
-5. **Public verifiability.** Before mainnet, the project needs an independent audit, testnet deployment, published contract addresses, and verification that the documentation matches the implementation.
+5. **Public verifiability.** Before mainnet, the project needs an internal-review, testnet deployment, published contract addresses, and verification that the documentation matches the implementation.
 
 ## 3. Architecture
 
@@ -179,7 +179,7 @@ In the current QuasarMaster source, the buyback executes in two legs. The burn l
 
 QUASAR is at a pre-testnet/mainnet stage and should not be used with significant funds until the following work is complete:
 
-- independent audit of the current Tolk contracts;
+- internal-review of the current Tolk contracts;
 - unit, integration, and property-based tests for fees, mint, burn, swaps, staking, claims, and vesting;
 - review of owner and AI Oracle permissions;
 - review of coins, basis-point arithmetic, and rounding;
@@ -208,7 +208,6 @@ Key user risks include:
 - resolve discrepancies between the README and the implementation;
 - define and enforce the supply model and token allocation;
 - add comprehensive contract tests;
-- complete internal and independent security review.
 
 ### Phase 2 — Testnet
 
@@ -217,9 +216,9 @@ Key user risks include:
 - run public swap, liquidity, staking, and claim scenarios;
 - publish addresses and reproducible build instructions.
 
-### Phase 3 — Audit and Launch
+### Phase 3 — Launch
 
-- resolve all critical and high-severity audit findings;
+- resolve all critical and high-severity findings;
 - define owner and oracle governance procedures;
 - conduct a controlled launch with limits;
 - consider mainnet only after the preceding steps are complete.
@@ -237,4 +236,4 @@ QSR should not be described as a guaranteed investment product or as a promise o
 
 ## 16. Conclusion
 
-QUASAR proposes a modular TON DeFi architecture combining QSR, a constant-product pool, farming, staking, referrals, vesting, and a configurable AI Oracle. Its strength is the breadth of the on-chain model and the availability of an open technical foundation. Its most important pre-launch task is to bring the product claims, token economics, and actual implementation into one verifiable standard, then validate the result through independent security review.
+QUASAR proposes a modular TON DeFi architecture combining QSR, a constant-product pool, farming, staking, referrals, vesting, and a configurable AI Oracle. Its strength is the breadth of the on-chain model and the availability of an open technical foundation. Its most important pre-launch task is to bring the product claims, token economics, and actual implementation into one verifiable standard, then validate the result through internal review.

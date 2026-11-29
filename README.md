@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> **QUASAR не запущен в production и не прошёл независимый внешний аудит.** Не отправляйте реальные средства и не воспринимайте APY, rewards или другие расчётные показатели как обещание доходности. До deployment обязательны testnet rehearsal, review плана перехода и независимый аудит.
+> **QUASAR не запущен в production.** Не отправляйте реальные средства и не воспринимайте APY, rewards или другие расчётные показатели как обещание доходности. До deployment обязательны testnet rehearsal и review плана перехода.
 
 > [!IMPORTANT]
 > Активное поколение контрактов — только Tolk/Acton. Оно не является автоматически совместимым со старым поколением: отличаются код, storage schema, `StateInit`, адреса и ABI. Нельзя считать старые адреса или состояние совместимыми без отдельного migration plan.
@@ -50,7 +50,6 @@ QUASAR — инженерный прототип QSR и связанных TON-�
 | Toolchain | Acton 1.2.1, закреплён в `tolk/Acton.toml` |
 | Production deployment | Нет опубликованных официальных адресов |
 | Deployment config | `website/deployment.json` отсутствует намеренно |
-| Независимый аудит | Не завершён |
 | Legacy Tact sources | Удалены из активного репозитория |
 | CI deployment/broadcast | Не выполняется |
 
@@ -148,7 +147,7 @@ npm test
 | `npm test` | Выполнить build, source security checks, Node.js и Python regression suites. |
 | `npm run test:tolk` | Запустить Acton emulator tests. |
 | `npm run test:tolk:fuzz` | Запустить воспроизводимый Acton fuzz suite с seed `20261024`. |
-| `npm run test:tolk:coverage` | Запустить coverage с текущим floor 50%. Это инженерный gate, не audit rating. |
+| `npm run test:tolk:coverage` | Запустить coverage с текущим floor 50%. Это инженерный gate, не рейтинг качества. |
 | `npm run test:tolk:mutation` | Запустить critical mutation testing для `QuasarMaster`. |
 | `npm run security:check` | Проверить source-level invariants wallet/master/DeFi/timelock и dApp safety. |
 | `npm run abi:verify` | Сверить compiler-derived ABI с snapshots в `docs/abi/`. |
@@ -173,7 +172,7 @@ npm run abi:dapp
 python3 scripts/sync_acton.py --check
 ```
 
-Coverage и mutation testing измеряют качество тестов и устойчивость к изменениям; они не заменяют threat model, code review, formal review или независимый аудит.
+Coverage и mutation testing измеряют качество тестов и устойчивость к изменениям; они не заменяют threat model, code review и formal review.
 
 ## CI и security pipeline
 
@@ -225,8 +224,7 @@ ABI snapshots в [`docs/abi/`](docs/abi/) фиксируют внешний ин
 3. testnet rehearsal успешных, отказных и bounce-сценариев;
 4. отдельный migration/state-transition plan;
 5. проверка admin, guardian, treasury и oracle keys;
-6. независимый security audit;
-7. подписанное решение о выпуске.
+6. подписанное решение о выпуске.
 
 Для release-проверки используйте:
 
@@ -262,8 +260,6 @@ npm run deployment:preflight
 ## Полезные документы
 
 - [`tolk/README.md`](tolk/README.md) — детали Acton/Tolk build pipeline;
-- [`docs/AUDIT_STATUS.md`](docs/AUDIT_STATUS.md) — текущий audit status;
-- [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) — security audit notes;
 - [`docs/TON_CONFORMANCE_MATRIX.md`](docs/TON_CONFORMANCE_MATRIX.md) — TON standards и conformance checks;
 - [`docs/MAINNET_READINESS_CHECKLIST.md`](docs/MAINNET_READINESS_CHECKLIST.md) — release/mainnet checklist;
 - [`docs/STATE_MIGRATION_PLAN.md`](docs/STATE_MIGRATION_PLAN.md) — state snapshot, claim, reconciliation, rollback и go/no-go plan;

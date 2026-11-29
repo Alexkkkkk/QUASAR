@@ -82,7 +82,7 @@ async function maybePolish(text) {
 // of entering the draft.
 async function adversarialAttack(rule) {
   const out = await llm(
-    'You are a hostile senior auditor. Attack the coding rule below. '
+    'You are a hostile senior reviewer. Attack the coding rule below. '
       + 'If you can construct ONE concrete, realistic scenario where following '
       + 'this rule causes a bug, security hole or gas exhaustion, reply exactly '
       + 'with "COUNTEREXAMPLE: <one line>". Otherwise reply exactly "SOLID".',

@@ -75,7 +75,7 @@ Tolk: **36 passed** в восьми файлах. Node: **130 passed**. Python u
 **69 passed**, включая 23 новых offline-теста codec/publication и две новые
 регрессии узкого parity allowlist. Дополнительный запуск Python через pytest,
 как в GitHub CI: **81 passed, 86 subtests passed**. Root dependency audit:
-**0 уязвимостей**. Hub audit: **0 ошибок**, 17 предупреждений существующего
+**0 уязвимостей**. Hub-проверка: **0 ошибок**, 17 предупреждений существующего
 automation inventory. Deployment check не подтверждает live deployment:
 deployment artifact не опубликован и эта проверка штатно пропущена.
 
@@ -88,10 +88,10 @@ GitHub CI выполняется отдельно на опубликованн�
 ## Ограничения выпуска
 
 Изменение не доказывает полную поведенческую эквивалентность историческим
-Tact-тестам и не является независимым аудитом. Tolk остаётся отдельным
+Tact-тестам и не является внутренним security review. Tolk остаётся отдельным
 поколением со своей storage schema и адресами; старое Tact-состояние нельзя
 считать пригодным для загрузки в новый bytecode. Testnet rehearsal,
-state-transition plan и независимый аудит остаются отдельными release gates.
+state-transition plan и внутренний security review остаются отдельными release gates.
 
 Секреты не читались. Merge, deployment, broadcast, mint/burn/переводы в реальной
 сети и публикация адресов не выполнялись. Проверки контрактов запускались только

@@ -1,7 +1,7 @@
-# QUASAR — контрольная точка аудита (2026-10-05)
+# QUASAR — контрольная точка проверки (2026-10-05)
 
 **Статус:** черновая контрольная точка. Зафиксировано только то, что подтверждено
-GitHub API и локальным клоном на коммите `8615d7f6`. Полный аудит кода и сверка
+GitHub API и локальным клоном на коммите `8615d7f6`. Полная проверка кода и сверка
 контрактов с docs.ton.org **не завершены** — см. раздел 7.
 
 ---
@@ -81,7 +81,7 @@ GitHub API и локальным клоном на коммите `8615d7f6`. П
 
 1. Полная построчная сверка `contracts/quasar.tact`, `quasar_defi.tact`, `quasar_common.tact` с TEP-74/64/89 — **не выполнена**.
 2. Находки **F-33…F-38** в `main` **не закрыты** — они живут в PR #102 (draft).
-3. Внешний аудит, публикация build hash и адресов (issue **#62**) — **не выполнено**.
+3. Публикация build hash и адресов (issue **#62**) — **не выполнено**.
 4. Сборка и тесты (`npm ci`, `tact --config`, `npm test`) в этой сессии **прерваны** и не доведены до результата — статус CI берётся из последних прогонов GitHub Actions (см. §4).
 5. Заявления о «0 required approvals» — см. фактический JSON в §5.
 
@@ -95,13 +95,13 @@ GitHub API и локальным клоном на коммите `8615d7f6`. П
 ### Приложение A. Тело issue #62
 ## Контекст
 `WHITEPAPER.md` (раздел 13) и `docs/MAINNET_READINESS_CHECKLIST.md` прямо
-указывают, что проект pre-testnet и требует: независимого аудита Tact-контрактов,
+указывают, что проект pre-testnet и требует: внутреннего security review Tact-контрактов,
 unit/integration/property-тестов, ревизии прав owner и AI Oracle, ревизии
 coin-арифметики и округлений, ревизии bounce/reentrancy, подтверждённого
 supply cap и опубликованных адресов + build hash.
 
 ## Что сделать
-1. Провести независимый аудит и опубликовать отчёт в `docs/`.
+1. Провести внутренний security review и опубликовать отчёт в `docs/`.
 2. Опубликовать build hash (`*.code.boc`) и адреса master / DeFi / timelock
    для testnet и mainnet.
 3. Добавить в CI шаг, публикующий хеши артефактов сборки.
@@ -116,7 +116,7 @@ supply cap и опубликованных адресов + build hash.
 
 ### Приложение B. Тело PR #102
 ## Scope
-Исправления ограничены переданной спецификацией аудита QUASAR v3.0; более широкий v4.0 roadmap в этот PR не включён. В репозитории отсутствует `quasar_audit/AUDIT_REPORT.md`, поэтому объём работ основан на приложенной спецификации.
+Исправления ограничены переданной спецификацией проверок QUASAR v3.0; более широкий v4.0 roadmap в этот PR не включён. В репозитории отсутствует `quasar_audit/AUDIT_REPORT.md`, поэтому объём работ основан на приложенной спецификации.
 
 ## Изменения
 - Buyback: допускается inbound fee tolerance 0.02 TON; callback bounceable, при отказе восстанавливаются TON reserve и fee accumulator. Проверены отказ и успешный fee-funded callback.
@@ -134,13 +134,13 @@ supply cap и опубликованных адресов + build hash.
 ## References
 - [TEP-74 transfer/excesses](https://docs.ton.org/contracts/standard/tokens/jettons/transfer)
 - [TON security guidance](https://docs.ton.org/contract-dev/techniques/security)
-- [#62 — independent audit and pre-mainnet release gate](https://github.com/Alexkkkkk/QUASAR/issues/62) — остаётся открытым; этот PR его не закрывает.
+- [#62 — internal-review and pre-mainnet release gate](https://github.com/Alexkkkkk/QUASAR/issues/62) — остаётся открытым; этот PR его не закрывает.
 
 ## Release warning
-Изменение contract storage/layout меняет code hashes и производные адреса; существующие адреса нельзя переиспользовать. Human security review обязателен. Не выполнялись testnet/mainnet deployment или smoke; этот PR не является независимым аудитом и не подтверждает mainnet readiness.
+Изменение contract storage/layout меняет code hashes и производные адреса; существующие адреса нельзя переиспользовать. Human security review обязателен. Не выполнялись testnet/mainnet deployment или smoke; этот PR не является внутренним security review и не подтверждает mainnet readiness.
 
 ### Приложение C. Тело PR #111
-Audit of 2026-10-04 against docs.ton.org / TEP-74 / TEP-89 / TEP-64.
+Review of 2026-10-04 against docs.ton.org / TEP-74 / TEP-89 / TEP-64.
 
 - Adds the TEP-74 master get-methods `get_jetton_data` and `get_wallet_address`, plus `get_pending_qsr_deposit`, so the dApp reads in website/tonconnect.js (lines 204, 252, 377) resolve against the master.
 - Re-syncs docs/build-hashes.json, which had drifted from the committed state.

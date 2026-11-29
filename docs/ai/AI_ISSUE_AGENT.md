@@ -28,4 +28,4 @@ Workflow сам не делает merge: draft PR проверяет GitHub CI, 
 
 Синхронизируются только выбранные первичные страницы TON Docs из `docs/ton/index.json`, а не весь сайт. Это retrieval-augmented generation (RAG), не fine-tuning/обучение модели. QUASAR contracts are implemented in Tolk under `tolk/contracts/` and built with Acton. Archived Tact files under `legacy Tact artifacts` are historical evidence, not active source code.
 
-Автоматические проверки не являются независимым аудитом и не подтверждают готовность контрактов к testnet/mainnet. Контрактные изменения допускаются только по прямому запросу владельца и после обязательных контрактных checks; approving review не является gate. Независимый аудит по-прежнему обязателен до заявлений о безопасности или готовности к mainnet.
+Автоматические проверки не являются внутренним security review и не подтверждают готовность контрактов к testnet/mainnet. Контрактные изменения допускаются только по прямому запросу владельца и после обязательных контрактных checks; approving review не является gate. Внутренний security review по-прежнему обязателен до заявлений о безопасности или готовности к mainnet.

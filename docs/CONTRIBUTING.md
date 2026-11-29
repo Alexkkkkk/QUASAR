@@ -47,4 +47,4 @@ and an update to `docs/SECURITY_AUDIT.md`.
 
 Report a security vulnerability through the repository's private security
 channel rather than a public issue. QUASAR is a pre-launch prototype and is not
-independently audited.
+internally reviewed.

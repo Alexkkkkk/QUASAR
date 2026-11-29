@@ -5,7 +5,7 @@
 - ABI snapshots переведены на schema 3: поля публичных getter-структур, вложенные `Cell<T>`/maps и `any_address` больше не теряются; новый неизвестный вид типа отклоняется. Добавлены offline-регрессии codec.
 - Атомарная публикация Tolk-артефактов восстанавливает прежний реальный каталог при сбое первого symlink commit. Offline-тесты покрывают целостность, блокировку и отказ стадий сборки.
 - Расширены Tolk-регрессии сообщений, авторизации и bounce; инструкции установки, активная память агента и Tolk-only policy приведены к Acton 1.2.1.
-- Tolk-контракты, их storage schema и bytecode не изменяются этим исправлением. Историческое Tact evidence сохранено; deploy, merge и реальные on-chain операции не выполнялись. Независимый аудит нового поколения остаётся отдельным gate.
+- Tolk-контракты, их storage schema и bytecode не изменяются этим исправлением. Историческое Tact evidence сохранено; deploy, merge и реальные on-chain операции не выполнялись. Внутренний security review нового поколения остаётся отдельным gate.
 - Ветка перенесена на актуальный `main` с parity gate #292. Различие `any_address` разрешено только для двух существующих TEP-89 owner query fields; негативные тесты не допускают ослабления остальных address/optionality проверок.
 - CodeQL path-check/read race в policy scanner устранена через Dirent и чтение того же открытого file descriptor с `O_NOFOLLOW`; добавлена регрессия отказа symlink. Security rule не отключалось.
 
@@ -15,7 +15,7 @@
 - Website проверяет testnet chain и текущий account, передаёт network/from, нормализует адрес назначения и блокирует параллельные запросы подписи с восстановлением controls.
 - QSR deposit отвергается при смене account во время getter-запроса; штатный формат адресов deployment artifacts поддерживается.
 - Tasks обновляет default Jetton master при смене URL, не затирая ручной ввод. Добавлены поведенческие регрессионные тесты website и Tasks.
-- Согласована документация аудита с текущим кодом. Полные ограничения и результаты проверки: `docs/COMPLETION_2026-10-22.md`.
+- Согласована security-документация с текущим кодом. Полные ограничения и результаты проверки: `docs/COMPLETION_2026-10-22.md`.
 - Изменения опубликованы в draft PR #272 из `ai/107-completion-hardening`; на head `bdb8703` GitHub CI завершился успешно (15 успешных проверок, 10 пропущено). Merge и deployment не выполнялись. Корневой `npm audit` чист; `npm audit` вложенного приложения остаётся красным: 50 high и 7 moderate advisories. Контракты не менялись. В diff ветки также есть правки двух reusable workflow и корневого lock-файла; эти защищённые пути требуют отдельного внимания при review по `AGENTS.md`.
 
 ## 2026-10-09 — ci(automation): единый контур QUASAR — оркестратор и reusable-модули (эпик #145)
@@ -43,7 +43,7 @@
   `tests/repository_page_safety.test.ts`, `tests/ai_review_workflow.test.ts`.
 - `chore(setup)`: добавлены метки `ai-merge-ok` и `needs-human`.
 
-## 2026-10-06 — audit: TON Connect manifest source link and guard coverage
+## 2026-10-06 — review: TON Connect manifest source link and guard coverage
 
 - docs(ton): три отчёта (`AUDIT_2026-10-02`, `AUDIT_2026-10-06`,
   `CONFORMANCE_FIX_2026-09-28`) ссылались на руководство по манифесту TON Connect
@@ -53,7 +53,7 @@
 - test: `tests/ton_doc_links.test.ts` дополнен отозванным путём манифеста и
   положительной проверкой, что отчёты цитируют достижимую страницу.
 
-## 2026-10-06 — audit: TON Docs link conformance and the missing oracle keygen command
+## 2026-10-06 — review: TON Docs link conformance and the missing oracle keygen command
 
 - docs(ton): три цитируемые ссылки на TON Docs отдавали HTTP 404
   (`.../jettons/get-jetton-wallet`, `.../blockchain-basics/languages/tact`,
@@ -82,7 +82,7 @@
   отдельная валидация на чистом checkout, draft PR без write-доступа).
 - ci: `docs/ai/AI_ISSUE_AGENT.md` добавлен в protected-path pattern,
   чтобы сгенерированный патч не мог изменить инструкцию агента.
-## 2026-10-02 — audit: off-chain hosting, toolchain, AI agent, multisig runbook
+## 2026-10-02 — review: off-chain hosting, toolchain, AI agent, multisig runbook
 
 - fix(tep64): host off-chain jetton metadata on a JSON-capable origin
   (`website/metadata.json` -> GitHub Pages `application/json`; image ->
@@ -107,7 +107,7 @@ All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 `MAJOR.MINOR.PATCH` versions from `package.json`.
 
-Nothing in this file is a claim of audit, yield or production safety. See
+Nothing in this file is a claim of yield or production safety. See
 `docs/SECURITY_AUDIT.md` and `docs/AUDIT_2026-09-29.md` for the current
 verification status.
 

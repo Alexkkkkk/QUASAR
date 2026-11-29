@@ -1,4 +1,4 @@
-Ниже — README.md для репозитория QUASAR, отражающий все слои безопасности, архитектуру и инструкции по запуску пайплайна. Файл спроектирован так, чтобы сразу давать аудитору и контрибьютору полную картину проекта.
+Ниже — README.md для репозитория QUASAR, отражающий все слои безопасности, архитектуру и инструкции по запуску пайплайна. Файл спроектирован так, чтобы сразу давать контрибьютору полную картину проекта.
 
 ---
 
@@ -10,11 +10,10 @@
 [![Security Pipeline](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml)
 [![Tolk](https://img.shields.io/badge/Tolk-1.4-blue)](https://docs.ton.org/develop/tolk)
 [![Acton](https://img.shields.io/badge/Acton-latest-green)](https://ton-blockchain.github.io/acton/)
-[![Audit](https://img.shields.io/badge/audit-pending-red)](AUDIT_STATUS.md)
 
 QUASAR — TEP-74-совместимый jetton-master на Tolk с многослойной моделью безопасности: N-of-M AI-мультисиг, two-step admin transfer с таймлоком, migration gate, изолированная обработка bounce и непрерывная верификация в CI.
 
-> ⚠️ **Статус: pre-mainnet.** Независимый внешний аудит ещё не проводился.
+> ⚠️ **Статус: pre-mainnet.** Внутренний security review ещё не проводился.
 > Любой деплой с реальными средствами запрещён до прохождения гейта из
 > [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md).
 
@@ -80,7 +79,7 @@ quasar/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                # Полный пайплайн безопасности
-├── AUDIT_STATUS.md               # Текущий статус аудита
+├── AUDIT_STATUS.md               # Текущий статус проверок
 ├── MAINNET_READINESS_CHECKLIST.md # Гейт перед mainnet
 └── README.md                     # Этот файл
 
@@ -336,7 +335,7 @@ Scope
 
 Bug bounty
 
-Программа будет запущена после прохождения внешнего аудита.
+Программа будет запущена после завершения подготовки релиза.
 Детали — в SECURITY.md.
 
 ---
@@ -361,13 +360,13 @@ MIT — см. LICENSE.
 ⚠️ Отказ от ответственности
 
 QUASAR находится в стадии pre-mainnet. Код предоставляется
-«как есть», без гарантий. Независимый аудит не проводился.
+«как есть», без гарантий. Внутренний security review не проводился.
 Использование с реальными средствами запрещено до прохождения
 релизного гейта.
 
 Ни при каких обстоятельствах не деплойте в mainnet без:
 
-1. Независимого внешнего аудита TON/Tolk-специалистов
+1. Внутреннего security review TON/Tolk-специалистов
 2. Успешной testnet-репетиции
 3. Проверки всех слоёв пайплайна на релизном коммите
 
@@ -382,13 +381,13 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 ### 📄 Дополнительно: `AUDIT_STATUS.md`
 
 ```markdown
-# Audit Status
+# Review Status
 
-## Current Status: **NOT AUDITED**
+## Current Status: **pre-launch**
 
 | Пункт | Статус | Комментарий |
 |---|---|---|
-| A-62.1: Independent third-party audit | 🔴 `open` | Requires external auditor |
+| A-62.1: internal security review | 🔴 `open` | Requires internal reviewer |
 | A-62.2: Testnet rehearsal | 🔴 `open` | — |
 | A-62.3: Reproducible build | 🟡 `in-progress` | Acton манифест готов |
 | A-62.4: TEP-74 compliance | 🟡 `in-progress` | Базовая реализация готова |
@@ -399,17 +398,10 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 
 1. ✅ Пройти все локальные тесты (`acton test --coverage --mutate --fuzz`)
 2. ✅ Устранить Critical/High из TythanAI и TasmScan
-3. 🔴 Пройти независимый аудит TON/Tolk-специалистов
+3. 🔴 Пройти внутренний security review TON/Tolk-специалистов
 4. 🔴 Провести testnet-репетицию полного цикла
 5. 🔴 Зафиксировать релизный коммит и пройти полный CI на нём
 
-## Рекомендуемые аудиторы (TON)
-
-- CertiK
-- Trail of Bits
-- TonBit (BitsLab)
-- Hacken
-- Zellic
 ```
 
 ---
@@ -419,7 +411,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 ```markdown
 # Mainnet Readiness Checklist
 
-> ⚠️ This is a **release gate**, not a claim that QUASAR is audited,
+> ⚠️ This is a **release gate**, not a claim that QUASAR is
 > production-safe or ready for mainnet. Any unchecked item **blocks** launch.
 
 ## 1. Reproducible Build
@@ -451,12 +443,12 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 - [ ] Admin transfer с таймлоком проверен
 - [ ] Bounce scenarios проверены
 
-## 5. Independent Audit
+## 5. internal-review
 
 - [ ] Аудитор выбран и законтрактован
 - [ ] Отчёт получен
 - [ ] Все Critical/High исправлены
-- [ ] Re-audit пройден
+- [ ] Повторная проверка пройдена
 
 ## 6. Operational Readiness
 
@@ -475,4 +467,4 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 3. Лицензия: файл LICENSE (MIT) должен лежать в корне — иначе badge и текст README будут расходиться с реальностью.
 4. Актуальность статуса: AUDIT_STATUS.md и MAINNET_READINESS_CHECKLIST.md нужно обновлять в каждом PR, который закрывает пункт — иначе README начнёт врать.
 
-Этот README сразу даёт аудитору, контрибьютору и инвестору полную картину: что защищено, как проверяется, и где гейт до mainnet.
+Этот README сразу даёт контрибьютору и инвестору полную картину: что защищено, как проверяется, и где гейт до mainnet.

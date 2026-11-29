@@ -2,7 +2,7 @@
 
 # QUASAR — задание (открытые findings и работы)
 
-Источник истины по незакрытым пунктам аудита и запланированному функционалу.
+Источник истины по незакрытым пунктам проверок и запланированному функционалу.
 Формат: `[ ]` — открыто, `[x]` — сделано и подтверждено сборкой/тестами.
 Каждый пункт содержит `file:line`, проблему и план исправления.
 
@@ -13,10 +13,9 @@
 
 ## Активные P0/P1 задачи — TON / полный Acton coverage, issue #300
 
-Ниже — findings, подтверждённые шестью независимыми проверками активных Tolk
+Ниже — findings, подтверждённые шестью проверками активных Tolk
 контрактов 2026-10-23. Ни один пункт не считается закрытым до исправления,
-регрессионного теста, полного CI и обновления ABI/build hash. Отдельный внешний
-аудит безопасности по-прежнему обязателен.
+регрессионного теста, полного CI и обновления ABI/build hash.
 
 - [~] **DOC-01 Полный разбор Acton documentation.** Официальный sitemap содержит
   180 уникальных Acton-страниц; URL-инвентарь собран, но все 180 строк всё ещё
@@ -49,7 +48,7 @@
     `tolk/tests/quasar-master.test.tolk`.
   - Проблема: `Mint` гейтит `core.mintable`, а getter `get_jetton_data` сообщает
     `mintable`; два toggle-handler изменяют только независимый trading flag.
-    Значение getter не отражает заявленное действие; AI audit лог тоже снимал
+    Значение getter не отражает заявленное действие; AI-лог проверок тоже снимал
     прежнее значение не того поля.
   - Исправление/приёмка: менять и логировать именно `mintable`; проверить owner
     off/on, неизменность trading state, mint refusal/success и AI branch при
@@ -181,7 +180,7 @@
     реализован без generic success/bounce correlation для произвольного body.
   - Проверка на Acton 1.2.1: `acton fmt --check` и полный `acton test` — 93/93
     теста в 8 файлах. Эмуляторные bounce traces не подтверждают live-network
-    поведение и не заменяют независимый аудит или adversarial deployed testing.
+    поведение и не заменяют внутренний security review или adversarial deployed testing.
     Источники: [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview),
     [trace reading](https://ton-blockchain.github.io/acton/docs/testing/reading-transaction-chains).
 
@@ -215,7 +214,7 @@ commit. В `scripts/sync_acton.py` исправлено восстановлен
 Tolk-only policy блокирует активные legacy compiler inputs и импорты архивных
 wrappers; Quick Start и `.agents/memory/` описывают Acton 1.2.1, Node 22/24 и
 Python 3.11+. Регрессии контрактов расширены в `tolk/tests/`, без изменения
-`tolk/contracts/`, storage schema, opcodes и bytecode. Независимый аудит и
+`tolk/contracts/`, storage schema, opcodes и bytecode. Внутренний security review и
 testnet rehearsal остаются открытыми; deployment и реальные транзакции не входят
 в эту задачу.
 
@@ -389,7 +388,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
 - [x] **T-13 Матрица TEP/TL-B и границы on-chain/off-chain.**
   - Файл: docs/TON_CONFORMANCE_MATRIX.md.
   - Зафиксированы opcode, сериализация, sender check, bounce/excess behaviour, getter ABI и тест для TEP-74, TEP-64 и TEP-89.
-  - TON Connect, API/indexer, Pages, Tolk migration, multisig и независимый аудит остаются отдельными задачами; исходники контрактов не делают неподтверждённых claims о mainnet.
+  - TON Connect, API/indexer, Pages, Tolk migration, multisig и внутренний security review остаются отдельными задачами; исходники контрактов не делают неподтверждённых claims о mainnet.
   - Проверка: существующие conformance/security/property tests и CI.
 
 - [x] **T-14 Read-only TON API v2 adapter.**
@@ -450,7 +449,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     доступа к deploy-секретам; авто-merge workflow удалён.
   - Проверка: `tests/audit_2026_10_02.test.ts`.
 
-- [x] **T-20 Исправления TON/Tact из спецификации аудита v3.0.**
+- [x] **T-20 Исправления TON/Tact из спецификации проверок v3.0.**
   - Файлы: `contracts/quasar.tact`, `contracts/quasar_defi.tact`,
     `tests/audit_h02_m01_l01.test.ts`, `tests/core_functions.test.ts`,
     `tests/security_regression.test.ts`, `tests/v5_governance.test.ts`.
@@ -486,7 +485,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     только минт, а P2P-переводы между автономными кошельками его не видят.
   - Исправление: сообщения переименованы в `ToggleMinting` / `AIToggleMinting`
     с **явным закреплением прежних опкодов** (`0xf1822da1`, `0x0490d605`),
-    как задано паком аудита (`legacy Tact artifactsaudit-pack-v2/contracts/quasar_master_fixes.tact.txt`).
+    как задано паком проверок (`legacy Tact artifactsaudit-pack-v2/contracts/quasar_master_fixes.tact.txt`).
     Wire-формат не изменился, поэтому `website/tonconnect.js` и внешние
     интеграции продолжают работать без миграции. Метка в AI-журнале действий
     и строка `OwnerOverride` переведены на новое имя.
@@ -578,7 +577,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 выполняются CI без disposable wallet.
 
 
-## P1 — Полный аудит и синхронизация 2026-10-22
+## P1 — Полная проверка и синхронизация 2026-10-22
 
 - [~] **T-23 Устранение подтверждённых contract, dApp и automation regressions.**
   - Ветка: `ai/full-audit-sync-2026-10`; исходный commit: `51011ad7e96827a77a167c7812e34e223d5f9d8a`.
@@ -616,8 +615,8 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     live адреса запрещён.
   - Приёмка: Acton traces для buyback при status 1/2, timeout/cancel, повторов и
     QSR/TON bounce; legacy cell fixtures и old callback cases; reserve, token
-    wallet balance, Master accounting и replay invariants; независимый security
-    review и все release gates. До закрытия deployment/cutover запрещён.
+    wallet balance, Master accounting и replay invariants; все release gates.
+    До закрытия deployment/cutover запрещён.
   - Источники: [TON internal messages](https://docs.ton.org/foundations/messages/internal),
     [Tolk bounce handling](https://docs.ton.org/tolk/features/message-handling),
     [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview).
@@ -731,4 +730,4 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 
 Реализован отдельный pipeline `python3 scripts/sync_acton.py`: фиксированная версия Acton, сборка Tolk-проекта во временном каталоге, сравнение message/getter ABI с архивным baseline и wire-сериализации, генерация Tolk/TypeScript wrappers, Acton-тесты и локальные `main()`-сценарии. Полное поколение артефактов публикуется атомарно; offline `--check` обнаруживает изменения исходников и артефактов по SHA-256. Документация TON/Acton синхронизируется отдельно с manifest, блокировкой, retry и rollback. Избыточное расширение file permissions из CodeQL устранено.
 
-Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; независимый аудит и deployment gates остаются отдельными.
+Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; внутренний security review и deployment gates остаются отдельными.

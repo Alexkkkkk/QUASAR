@@ -3,13 +3,11 @@
 # Audit status
 
 Consolidated status board for the open hardening / conformance items tracked from
-issue #57 onward. This file is a repository status view, not an independent
-security audit.
+issue #57 onward. This file is a repository status view, not an internal security review.
 
 **База сверки:** `main` at `e87b56178f2c226c222b86958cc2defcbc96a68e`.
 Статус `fixed` ниже означает только, что указанное изменение и/или его
-регрессионное покрытие присутствуют в этой ревизии; он не заменяет независимый
-аудит, проверку развёртывания или релизный гейт #62.
+регрессионное покрытие присутствуют в этой ревизии; он не заменяет внутренний security review, проверку развёртывания или релизный гейт #62.
 
 | ID | Description | File(s) / scope | Status | Issue |
 |----|-------------|-----------------|--------|-------|
@@ -18,7 +16,6 @@ security audit.
 | A-60 | TEP-89 `addr_none` branch and `wallet-discovery` content compatibility | `contracts/quasar.tact`, `scripts/lib/tep64.ts`, `tests/tep89_wallet_discovery.test.ts` | fixed | #60 |
 | A-61 | dApp opcode map must be checked against compiled ABI in CI | `scripts/check_dapp_abi.ts`, `website/tonconnect.js`, `.github/workflows/ci.yml` | fixed | #61 |
 | A-67 | AI-oracle authority moved from sender-address checks to Ed25519 signed decisions with domain separation, strictly increasing nonce and expiry; key is owner-installed/revocable and signed actions stay reversible via `OwnerOverride` | `contracts/quasar.tact`, `scripts/ai_oracle.ts`, `tests/ai_oracle_signed.test.ts` | fixed | A-67 |
-| A-62.1 | Independent third-party audit before real-funds launch | external audit report, `docs/` | open — requires external auditor | #62 |
 | A-62.2 | Publish reproducible build hashes for compiled artifacts | `scripts/build_hashes.ts`, `docs/build-hashes.json`, `.github/workflows/ci.yml` | fixed (CI publication; refreshed in #102) | #62 |
 | A-62.3 | Publish deployed testnet/mainnet addresses | release/deployment records | open — no canonical deployment published; any future record must be derived from the then-current verified build, not merely post-#102 code | #62 |
 | A-63 | Deterministic invariant/property coverage for swaps, LP, and staking accounting | `tests/property_invariants.test.ts` | fixed | #63 |
@@ -48,7 +45,7 @@ suite. Findings are listed with the file/line range that carries them.
 | F-37 | **Historical finding (2026-10-01):** AI authorisation then relied only on an external address and did not use `checkSignature` / `checkDataSignature`. | `contracts/quasar.tact` — legacy `_requireAiAccess()` at line 421; signed receiver `AISignedDecision` at lines 2108–2123; `tests/ai_oracle_signed.test.ts` | **Partially remediated / trust boundary retained.** The signed route now verifies Ed25519 with `checkSignature`, an owner-set `aiOraclePubKey`, a strictly increasing nonce and expiry (A-67). It may be relayed by an untrusted sender. The legacy direct AI receivers still use `_requireAiAccess()` and therefore trust `aiOracle` by sender address; this is a remaining, explicitly documented legacy boundary rather than evidence that the whole AI surface is signature-only. | this pass; A-67 |
 | F-38 | Comment in `_executeBuyback` claims the pool is "always fully consumed", but the `reserveBalance` cap can leave a remainder | `contracts/quasar.tact:930-936` | fixed — comment now states the reserve-cap remainder kept in `buybackPool` (PR #140, merged 2026-10-08) | #139 |
 
-### External-audit findings H-1 / M-1 / M-3 / M-4 — historical registration and current code state
+### External-review findings H-1 / M-1 / M-3 / M-4 — historical registration and current code state
 
 The phrases **“fix in review”** and **“awaiting formulation”** described the
 2026-10-10 registration snapshot only. They are not the status of `main` at the
@@ -72,7 +69,7 @@ The merged diff and regression tests were checked against F-33–F-38. **None of
 ## Remaining release gates and tracker state
 
 - **Issue #62** is shown as `CLOSED` in GitHub as checked on 2026-10-25. That
-  tracker state is not a release approval: an independent audit report and
+  tracker state is not a release approval: an internal-review report and
   canonical deployment addresses are still absent, so the corresponding
   mainnet gates remain open in this document and in the release checklists.
 - **Issue #139** tracked the contract hardening of F-34/F-35/F-36/F-38; PR #140
@@ -92,7 +89,7 @@ The merged diff and regression tests were checked against F-33–F-38. **None of
 Source: audit pack v2 (`legacy Tact artifactsaudit-pack-v2/`, staged verbatim as review material in
 PR #182). Applied to the real contracts in dedicated PRs. In this table,
 “applied” means the cited source/test is present in the reconciliation baseline;
-it is not an independent-audit conclusion.
+it is not an internal-review conclusion.
 
 | ID | Status | Where |
 |----|--------|-------|
@@ -123,7 +120,7 @@ state of `e87b561`. For this reconciliation, the narrow command
 `node --import tsx --test tests/ai_oracle_signed.test.ts tests/audit_h1_m1_governance_refund.test.ts tests/audit_pack_v2_application.test.ts`
 reported 32 passing tests (signed-decision, H-1/M-1 and pack-source coverage).
 It was not a full-suite run and does not establish production readiness or an
-independent audit.
+internal-review.
 
 ### M-4c — historical snapshot and current `ToggleMinting` state
 

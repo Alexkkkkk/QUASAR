@@ -13,4 +13,4 @@ Before any part of this reference becomes active, require:
 3. ABI diff review for every changed message/getter/StateInit;
 4. tests for migration, TEP-74, bounce, replay, authorization and max-signer invariants;
 5. coverage and mutation reports with explicit, non-zero meaningful thresholds;
-6. testnet rehearsal and independent TON/Tolk audit.
+6. testnet rehearsal and internal security review.

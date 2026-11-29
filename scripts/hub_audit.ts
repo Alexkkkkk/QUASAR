@@ -442,7 +442,7 @@ async function checkLiveSettings(): Promise<void> {
     return;
   }
   if (!token) {
-    warn("no token in GITHUB_TOKEN/GH_TOKEN - live settings not audited");
+    warn("no token in GITHUB_TOKEN/GH_TOKEN - live settings pre-launch");
     return;
   }
 
