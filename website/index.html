@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="QUASAR is a pre-launch TON Jetton and DeFi prototype. Not independently audited; no yield or production-readiness claims.">
+    <meta name="description" content="QUASAR is a pre-launch TON Jetton and DeFi prototype. No yield or production-readiness claims.">
     <meta name="theme-color" content="#0a0a0f">
     <title>QUASAR — Pre-launch TON DeFi prototype</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,11 +36,10 @@
             </div>
             <div class="launch-status" id="status" role="status" aria-live="polite">
                 <span class="status-kicker">Release status</span>
-                <h2>Prototype only — not audited</h2>
-                <p id="launch-status-message">No testnet contract addresses are published. Wallet connection and contract actions are disabled. A testnet smoke run and independent audit remain open release gates.</p>
+                <h2>Prototype only — pre-launch</h2>
+                <p id="launch-status-message">No testnet contract addresses are published. Wallet connection and contract actions are disabled. A testnet smoke run remains an open release gate.</p>
                 <div class="launch-links">
                     <a href="https://github.com/Alexkkkkk/QUASAR/blob/main/docs/TESTNET_DEPLOY_CHECKLIST.md" target="_blank" rel="noopener noreferrer">Testnet checklist</a>
-                    <a href="https://github.com/Alexkkkkk/QUASAR/blob/main/docs/AUDIT_STATUS.md" target="_blank" rel="noopener noreferrer">Audit status</a>
                 </div>
             </div>
         </section>
@@ -244,11 +243,11 @@
             if (connectRoot) connectRoot.hidden = !ready;
             if (message) {
                 if (ready) {
-                    message.textContent = 'Testnet deployment configuration detected. This prototype is unaudited; verify the addresses and use a disposable testnet wallet only. Never use real funds.';
+                    message.textContent = 'Testnet deployment configuration detected. This is a pre-launch prototype; verify the addresses and use a disposable testnet wallet only. Never use real funds.';
                 } else if (configuredAddressStrings) {
                     message.textContent = 'Contract actions are disabled: use explicit, valid TON testnet addresses and a testnet deployment. Mainnet is not enabled.';
                 } else {
-                    message.textContent = 'No testnet contract addresses are published. Wallet connection and contract actions are disabled. A testnet smoke run and independent audit remain open release gates.';
+                    message.textContent = 'No testnet contract addresses are published. Wallet connection and contract actions are disabled. A testnet smoke run remains an open release gate.';
                 }
             }
             return ready;

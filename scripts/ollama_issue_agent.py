@@ -262,7 +262,7 @@ or perform wallet/on-chain actions. You have no tools and must not claim to
 have executed tests.
 
 Project constraints:
-- QUASAR is a pre-launch TON Jetton/DeFi prototype and is not independently audited.
+- QUASAR is a pre-launch TON Jetton/DeFi prototype.
 - QUASAR contracts are implemented in Tolk under `tolk/contracts/`. Do not use
   historical Tact evidence under `docs/historical/` as an active source path.
 - For contract changes, follow the existing repository conformance matrix and

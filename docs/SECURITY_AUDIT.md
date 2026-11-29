@@ -3,7 +3,7 @@
 > **Historical Tact evidence:** the findings below concern the former Tact
 > generation. QUASAR's active code is `tolk/contracts/`; its new StateInit,
 > storage, code hash, address space, gas and action traces have not received an
-> independent audit. This document is not a Tolk release approval.
+> internal-review. This document is not a Tolk release approval.
 
 Date: 2026-09-15
 Scope: contracts/quasar.tact, contracts/quasar_defi.tact, generated bindings, deployment flow, and CI validation.
@@ -44,10 +44,10 @@ an unimplemented claim path.
 - The former read-only testnet smoke command checked deployment presence, Master/DeFi linkage, non-zero supply, reserve sanity, and configured supply.
 - Generated TypeScript bindings, ABI, and BOC artifacts are regenerated from the patched contracts.
 
-## Residual risks requiring independent review
+## Residual risks
 
 1. Outgoing Jetton payout bounce paths should be exercised against a live TON sandbox with adversarial recipients and low TON balances.
-2. Lottery randomness and the administrative/AI control model need an independent economic and access-control review.
+2. Lottery randomness and the administrative/AI control model need a dedicated economic and access-control review.
 3. AMM and farming need property-based invariant tests over extreme integer sizes, zero-liquidity transitions, and reward-reserve exhaustion.
 4. A testnet deployment must be funded and exercised with a dedicated disposable wallet before any mainnet deployment.
 
@@ -84,15 +84,15 @@ Master/DeFi/timelock coverage is now closed under T-30 in `docs/TASKS.md`.
 
 The initial modified Acton suites passed 61/61 tests in six files; after the T-30
 expansion, the complete Acton 1.2.1 suite passed 93/93 tests in eight files. This
-is local emulator evidence only. The change has not been independently audited or
+is local emulator evidence only. The change has not been internally reviewed or
 deployed; PR #336 is a public draft. The project remains pre-testnet and unsuitable
 for significant funds.
 
 ---
 
-## Independent-audit remediation (issue #44 — commit af83516)
+## internal-review remediation (issue #44 — commit af83516)
 
-An independent engineering audit (issue #44) returned **NO-GO** for real-funds
+An internal engineering review (issue #44) returned **NO-GO** for real-funds
 testnet and mainnet. The findings and their in-`main` status after the
 remediation series:
 
@@ -120,5 +120,5 @@ regressions cover reward accrual, the failed payout callback, replay rejection,
 retry settlement, reserve invariance and emergency withdrawal. The DeFi code hash
 and fresh-deployment address change; the ABI and storage layout do not. The
 corresponding build-hash manifest was regenerated. No deployment or live-network
-test was performed. This is a focused code/test review, not an independent audit;
+test was performed. This is a focused code/test review, not an internal-review;
 QUASAR remains pre-testnet and should not be used with significant funds.

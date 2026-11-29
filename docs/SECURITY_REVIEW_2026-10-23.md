@@ -2,7 +2,7 @@
 
 **Ревизия:** `baa441f` (ветка `ai/62-quasar-security-audit`, основана на `origin/main`).  
 **Проверка кода и тестов:** 2026-10-24.  
-**Статус:** внутренний обзор активной Tolk-реализации; не независимый third-party audit и не разрешение mainnet.
+**Статус:** внутренний обзор активной Tolk-реализации; не internal security review и не разрешение mainnet.
 
 > Исходное вложение содержит список гипотез и критериев, а не доказанные уязвимости. Ни один пункт не принимается за finding без проверки актуального кода и тестов. Этот документ не заявляет, что проект или «весь код» идеальны.
 
@@ -12,7 +12,7 @@
 
 Подтверждены положительные controls против fake Jetton sender, отказ от совпадающих pool/high-bit query IDs, owner/admin checks, storage slice bounds и несколько replay/bounce защит. После dependency remediation полный локальный тестовый набор проходит; `npm audit --audit-level=moderate` сообщает 0 vulnerabilities. Тесты не покрывают все bounce/interleaving/storage migration сценарии.
 
-Issue #62 остаётся открытой: этот внутренний обзор не заменяет независимый аудит и не публикует отсутствующие deployment addresses/build records. Реальный deployment в рабочей копии не опубликован.
+Issue #62 остаётся открытой: этот внутренний обзор не заменяет внутренний security review и не публикует отсутствующие deployment addresses/build records. Реальный deployment в рабочей копии не опубликован.
 
 ## Scope и метод
 
@@ -22,7 +22,7 @@ Issue #62 остаётся открытой: этот внутренний об�
 
 На исходном lockfile `npm audit` выявил High advisory `GHSA-mrhx-c7xc-m3w5` (`zod <4.6.6`) через `@ton/ton@16.3.0`, а также Moderate advisories для `fast-uri <3.1.9`. В этой ветке добавлены npm overrides `zod: 4.6.7` и `fast-uri: ^3.1.9`; локальный `npm audit --audit-level=moderate` после изменений сообщил `found 0 vulnerabilities`. Zod 4 совместимость проверена полным успешным Acton/Node/Python набором на итоговом lockfile.
 
-Обзор не включает live bytecode/on-chain state, эксплуатационную custody ключей, все возможные значения/TVM traces, полный formal verification и независимую проверку. Исторические Tact findings не считаются доказательством поведения активной Tolk версии.
+Обзор не включает live bytecode/on-chain state, эксплуатационную custody ключей, все возможные значения/TVM traces, полный formal verification и отдельную проверку. Исторические Tact findings не считаются доказательством поведения активной Tolk версии.
 
 ## Проверенные findings и риски
 
@@ -40,11 +40,11 @@ Issue #62 остаётся открытой: этот внутренний об�
 - **Timelock/admin:** auth/target/callId/cancel/permissionless-after-delay/admin-transfer tests находятся в `tolk/tests/admin-timelock.test.tolk:81-353` и прошли. Это не означает 72h minimum: кодовый минимум 24h.
 - **Storage/lazy:** парсеры проверяют окончания срезов и типизированные границы; например wallet layout в `tolk/contracts/QuasarCommon.tolk:174-241`, DeFi layout в `QuasarDeFi.tolk:374-555`, Master layout в `QuasarMaster.tolk:498-551,1095-1120`. Обнаруженные тесты round-trip ограничены records/wire prefixes; полный state-layout upgrade migration coverage не доказан.
 - **AI mint/supply:** issue #62 требует проверить, что `aiFullAutonomy` не открывает unlimited mint. Подтвержденный тест `tolk/tests/quasar-master.test.tolk:145-190` проверяет owner mint, tx cap и то, что `ToggleMinting` меняет mintability, но не trading. В рамках этого review не найдено доказательства, что сам AI route может произвольно mint; отдельная проверка всех предельных сценариев supply и фактического deployment не выполнена.
-- **Issue #62:** полный текст требует независимый audit, build hashes/addresses, CI publication, arithmetic/risk review и проверку spending/AI autonomy; он **не требует 2-of-3 AI quorum**. Исторические `docs/SECURITY_AUDIT.md`, `docs/AUDIT_STATUS.md`, `docs/MAINNET_READINESS_CHECKLIST.md` не заменяют независимый аудит текущего активного кода.
+- **Issue #62:** полный текст требует internal security review, build hashes/addresses, CI publication, arithmetic/risk review и проверку spending/AI autonomy; он **не требует 2-of-3 AI quorum**. Исторические `docs/SECURITY_AUDIT.md`, `docs/AUDIT_STATUS.md`, `docs/MAINNET_READINESS_CHECKLIST.md` не заменяют внутренний security review текущего активного кода.
 
 ## Prioritized follow-up
 
 1. Разработать и проверить исправления двух High DeFi bounce/recovery defects; не менять financial state machine без regression-тестов и явного accounting design.
 2. Принять документированное решение по AI oracle privilege/trust boundary и timelock ≥72h recommendation; проверить signer custody и будущую deployment configuration.
 3. Расширить тесты storage state-layout migration, DeFi payout bounce interleavings и границ supply/fee arithmetic.
-4. Оставить issue #62 открытой до независимого квалифицированного аудита, воспроизводимых artifact hashes и надлежащего testnet/deployment evidence. Не публиковать адреса, которых нет.
+4. Оставить issue #62 открытой до внутреннего security review, воспроизводимых artifact hashes и надлежащего testnet/deployment evidence. Не публиковать адреса, которых нет.

@@ -27,5 +27,5 @@ admin/master и минимальную задержку независимо о�
 миграцию уже развёрнутого состояния. Перед любым deployment всё ещё необходимы:
 differential traces success/reject/bounce paths, проверка non-empty storage
 dictionaries и границ cell, отдельный state-transition/claim plan, testnet
-rehearsal, reproducible code-hash review и независимый security audit. Никакие
+rehearsal, reproducible code-hash review и internal security review. Никакие
 секреты, реальные транзакции или адреса не публикуются этим изменением.

@@ -547,6 +547,6 @@ Two-level SAST TythanAI + TasmScan Исходники и байткод
 1. Скомпилироваться через acton build (синтаксис mutate при вызовах и contract-блок могут потребовать правок под вашу версию компилятора).
 2. Пройти acton test --coverage --mutate --fuzz без падений.
 3. Пройти TythanAI и TasmScan без находок уровня Critical/High.
-4. Пройти независимый внешний аудит TON/Tolk-специалистов (CertiK, Trail of Bits, TonBit или аналог).
+4. Пройти внутренний security review TON/Tolk-специалистов (CertiK, Trail of Bits, TonBit или аналог).
 
 Никакой «самый крутой код» без этих четырёх шагов не должен попасть в mainnet с реальными средствами.

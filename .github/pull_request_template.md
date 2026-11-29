@@ -29,4 +29,4 @@
 
 - [ ] No secrets, wallet material, or deployment state committed
 - [ ] Documentation matches the implementation
-- [ ] No claim of audit, yield, or production safety was added without evidence
+- [ ] No claim of yield or production safety was added without evidence

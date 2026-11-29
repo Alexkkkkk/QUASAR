@@ -14,4 +14,4 @@ acton check
 acton test
 ```
 
-В примере нет mnemonic/private keys, сетевых endpoint'ов, deploy/broadcast-скриптов, адресов или on-chain действий. Он **не проходил независимый аудит** и не предназначен для хранения средств или production-использования. Любая адаптация реального кошелька требует отдельного threat model и независимого аудита.
+В примере нет mnemonic/private keys, сетевых endpoint'ов, deploy/broadcast-скриптов, адресов или on-chain действий. Он **не проходил внутренний security review** и не предназначен для хранения средств или production-использования. Любая адаптация реального кошелька требует отдельного threat model и внутреннего security review.

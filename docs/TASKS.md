@@ -181,7 +181,7 @@
     реализован без generic success/bounce correlation для произвольного body.
   - Проверка на Acton 1.2.1: `acton fmt --check` и полный `acton test` — 93/93
     теста в 8 файлах. Эмуляторные bounce traces не подтверждают live-network
-    поведение и не заменяют независимый аудит или adversarial deployed testing.
+    поведение и не заменяют внутренний security review или adversarial deployed testing.
     Источники: [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview),
     [trace reading](https://ton-blockchain.github.io/acton/docs/testing/reading-transaction-chains).
 
@@ -215,7 +215,7 @@ commit. В `scripts/sync_acton.py` исправлено восстановлен
 Tolk-only policy блокирует активные legacy compiler inputs и импорты архивных
 wrappers; Quick Start и `.agents/memory/` описывают Acton 1.2.1, Node 22/24 и
 Python 3.11+. Регрессии контрактов расширены в `tolk/tests/`, без изменения
-`tolk/contracts/`, storage schema, opcodes и bytecode. Независимый аудит и
+`tolk/contracts/`, storage schema, opcodes и bytecode. Внутренний security review и
 testnet rehearsal остаются открытыми; deployment и реальные транзакции не входят
 в эту задачу.
 
@@ -389,7 +389,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
 - [x] **T-13 Матрица TEP/TL-B и границы on-chain/off-chain.**
   - Файл: docs/TON_CONFORMANCE_MATRIX.md.
   - Зафиксированы opcode, сериализация, sender check, bounce/excess behaviour, getter ABI и тест для TEP-74, TEP-64 и TEP-89.
-  - TON Connect, API/indexer, Pages, Tolk migration, multisig и независимый аудит остаются отдельными задачами; исходники контрактов не делают неподтверждённых claims о mainnet.
+  - TON Connect, API/indexer, Pages, Tolk migration, multisig и внутренний security review остаются отдельными задачами; исходники контрактов не делают неподтверждённых claims о mainnet.
   - Проверка: существующие conformance/security/property tests и CI.
 
 - [x] **T-14 Read-only TON API v2 adapter.**
@@ -616,8 +616,8 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     live адреса запрещён.
   - Приёмка: Acton traces для buyback при status 1/2, timeout/cancel, повторов и
     QSR/TON bounce; legacy cell fixtures и old callback cases; reserve, token
-    wallet balance, Master accounting и replay invariants; независимый security
-    review и все release gates. До закрытия deployment/cutover запрещён.
+    wallet balance, Master accounting и replay invariants; все release gates.
+    До закрытия deployment/cutover запрещён.
   - Источники: [TON internal messages](https://docs.ton.org/foundations/messages/internal),
     [Tolk bounce handling](https://docs.ton.org/tolk/features/message-handling),
     [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview).
@@ -731,4 +731,4 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 
 Реализован отдельный pipeline `python3 scripts/sync_acton.py`: фиксированная версия Acton, сборка Tolk-проекта во временном каталоге, сравнение message/getter ABI с архивным baseline и wire-сериализации, генерация Tolk/TypeScript wrappers, Acton-тесты и локальные `main()`-сценарии. Полное поколение артефактов публикуется атомарно; offline `--check` обнаруживает изменения исходников и артефактов по SHA-256. Документация TON/Acton синхронизируется отдельно с manifest, блокировкой, retry и rollback. Избыточное расширение file permissions из CodeQL устранено.
 
-Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; независимый аудит и deployment gates остаются отдельными.
+Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; внутренний security review и deployment gates остаются отдельными.

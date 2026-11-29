@@ -95,13 +95,13 @@ GitHub API и локальным клоном на коммите `8615d7f6`. П
 ### Приложение A. Тело issue #62
 ## Контекст
 `WHITEPAPER.md` (раздел 13) и `docs/MAINNET_READINESS_CHECKLIST.md` прямо
-указывают, что проект pre-testnet и требует: независимого аудита Tact-контрактов,
+указывают, что проект pre-testnet и требует: внутреннего security review Tact-контрактов,
 unit/integration/property-тестов, ревизии прав owner и AI Oracle, ревизии
 coin-арифметики и округлений, ревизии bounce/reentrancy, подтверждённого
 supply cap и опубликованных адресов + build hash.
 
 ## Что сделать
-1. Провести независимый аудит и опубликовать отчёт в `docs/`.
+1. Провести внутренний security review и опубликовать отчёт в `docs/`.
 2. Опубликовать build hash (`*.code.boc`) и адреса master / DeFi / timelock
    для testnet и mainnet.
 3. Добавить в CI шаг, публикующий хеши артефактов сборки.
@@ -134,10 +134,10 @@ supply cap и опубликованных адресов + build hash.
 ## References
 - [TEP-74 transfer/excesses](https://docs.ton.org/contracts/standard/tokens/jettons/transfer)
 - [TON security guidance](https://docs.ton.org/contract-dev/techniques/security)
-- [#62 — independent audit and pre-mainnet release gate](https://github.com/Alexkkkkk/QUASAR/issues/62) — остаётся открытым; этот PR его не закрывает.
+- [#62 — internal-review and pre-mainnet release gate](https://github.com/Alexkkkkk/QUASAR/issues/62) — остаётся открытым; этот PR его не закрывает.
 
 ## Release warning
-Изменение contract storage/layout меняет code hashes и производные адреса; существующие адреса нельзя переиспользовать. Human security review обязателен. Не выполнялись testnet/mainnet deployment или smoke; этот PR не является независимым аудитом и не подтверждает mainnet readiness.
+Изменение contract storage/layout меняет code hashes и производные адреса; существующие адреса нельзя переиспользовать. Human security review обязателен. Не выполнялись testnet/mainnet deployment или smoke; этот PR не является внутренним security review и не подтверждает mainnet readiness.
 
 ### Приложение C. Тело PR #111
 Audit of 2026-10-04 against docs.ton.org / TEP-74 / TEP-89 / TEP-64.

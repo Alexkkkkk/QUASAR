@@ -24,7 +24,7 @@
 `tolk/tests/wallet-regression.test.tolk` проверяет отказ повторного pending
 queryId, wallet-side TEP-89 с минимальным gas budget и marker-first pool payout
 bounce с восстановлением баланса и `PayoutFailed`. Это дополнительные
-эмуляционные регрессии, а не независимый аудит всех исторических findings.
+эмуляционные регрессии, а не внутренний security review всех исторических findings.
 
 `tests/test_sync_acton.py` проверяет offline integrity, блокировку одновременных
 build, отказ стадий валидации и сохранность прежнего поколения при ошибках
@@ -102,7 +102,7 @@ These are not missing Jetton features and must not be encoded into QuasarMaster 
 - API v2/v3, indexer reads, pagination and off-chain price adapters.
 - GitHub Pages deployment discovery and deployment.json generation.
 - Blueprint/SDK integration, reproducible deployment orchestration and testnet smoke operations.
-- multisig signature aggregation and independent third-party audit. Tolk
+- multisig signature aggregation and internal security review. Tolk
   migration is complete for the active compiler/source path; archived Tact
   parity evidence remains a compatibility gate, not an active implementation.
 - NFT/SBT contracts: they require separate ownership, metadata and lifecycle specifications.
@@ -111,7 +111,7 @@ Tracking: [#74](https://github.com/Alexkkkkk/QUASAR/issues/74), [#77](https://gi
 
 ## Release boundary
 
-This matrix is a source/test conformance record, not an audit or deployment proof. Testnet/mainnet addresses, build hashes, live Pages checks and an independent audit remain release-gate evidence and are not claimed by this document.
+This matrix is a source/test conformance record, not an audit or deployment proof. Testnet/mainnet addresses, build hashes, live Pages checks and an internal-review remain release-gate evidence and are not claimed by this document.
 
 
 ## Nodes, APIs, and application boundary (2026-10-22)
@@ -150,7 +150,7 @@ action-pin check, `hub:audit` (0 failures;
 подтвердил отсутствие deployment artifact; никаких адресов/транзакций не
 публиковалось.
 
-Это локальные build/emulator results, а не deployment proof. Независимый audit
+Это локальные build/emulator results, а не deployment proof. Internal security review
 нашёл открытые cross-protocol риски: master buyback notification может прийти
 при `pendingQsrSwap` и остаться неучтённым после отказа DeFi; legacy in-flight
 `PendingTonPayout` callbacks не совместимы автоматически с новыми attempt IDs.
@@ -159,7 +159,7 @@ action-pin check, `hub:audit` (0 failures;
 официальной документации и незакрытые классификации перечислены в
 [`docs/TASKS.md`](TASKS.md), [`Acton URL inventory`](ACTON_DOCS_COVERAGE_2026-10-23.md)
 и [`TON Docs URL inventory`](TON_DOCS_COVERAGE_2026-10-23.md). Ни один результат
-не является независимым security audit, upgrade или deployment.
+не является internal security review, upgrade или deployment.
 
 ## Post-bounce accounting and regression evidence (2026-10-25)
 
@@ -202,7 +202,7 @@ The DeFi bounce-handler change modifies the fresh-deployment code hash and deriv
 address; `docs/build-hashes.json` is regenerated. Public ABI and storage layout are
 unchanged. No deployment, live transaction, or address publication was performed.
 These constructed-bounce emulator tests are local conformance evidence only; they
-do not establish live-network behavior or replace an independent audit.
+do not establish live-network behavior or replace an internal-review.
 
 The active TEP-74/Tolk wire suite also checks 128-byte `AiActionLog.actionType`
 and `reason` snake strings across cell references, plus malformed

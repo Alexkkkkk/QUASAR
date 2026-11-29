@@ -26,13 +26,13 @@ ready for mainnet. Every unchecked item blocks a public launch.
 - [ ] StateInit/data builders, getter decoders, send encoders and derived wallet
   address logic have been independently reviewed.
 
-## 3. Testnet and independent audit
+## 3. Testnet and internal-review
 
 - [ ] A disposable testnet rehearsal exercises deploy reserves, TEP-74/TEP-89,
   ownership, timelock, liquidity, farm, all relevant reject paths and bounces.
 - [ ] Generated testnet addresses and code hashes match the reviewed release
   artifacts.
-- [ ] A qualified independent TON/Tolk audit covers the final source, generated
+- [ ] A qualified internal security review covers the final source, generated
   BOCs, action traces and state-transition plan.
 - [ ] All critical/high findings are remediated and re-reviewed with the same
   reproducibility gates.

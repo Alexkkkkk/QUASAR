@@ -492,6 +492,6 @@ fun test_multisig_never_executes_below_threshold(threshold: uint8, approvals: ui
 1. acton build — проверить компиляцию (синтаксис mutate — первое, что может потребовать правок).
 2. acton test --coverage --mutate --fuzz — без падений.
 3. TythanAI + TasmScan — без Critical/High.
-4. Независимый внешний аудит TON/Tolk-специалистов.
+4. Внутренний security review TON/Tolk-специалистов.
 
 Без этих шагов любой деплой с реальными средствами — это ставка на недоказанный код.

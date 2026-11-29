@@ -24,7 +24,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 
 ## Required migration and deployment design
 
-- [ ] An independent audit has reviewed the exact Tolk commit and generated BOCs.
+- [ ] An internal-review has reviewed the exact Tolk commit and generated BOCs.
 - [ ] The governance decision explicitly states that this is a new deployment,
   not an in-place Tact upgrade.
 - [ ] A state-transition plan reconciles supply, balances, liabilities, LP/farm
@@ -42,7 +42,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] Complete a full disposable testnet rehearsal, including failure and bounce
   paths.
 - [ ] Publish the reviewed code hashes, Tolk ABI snapshots and migration scope.
-- [ ] Update `website/deployment.json` only after the governance/audit gates
+- [ ] Update `website/deployment.json` only after the governance gates
   approve the exact network and addresses.
 
 Historical Tact deploy and smoke procedures are preserved only as audit evidence

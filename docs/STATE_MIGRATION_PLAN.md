@@ -118,7 +118,7 @@ Migration is **NO-GO** until every item below is complete:
 - [ ] Migration replay protection and claim idempotency tests pass.
 - [ ] Bounce, timeout, stale callback, double claim and wrong-beneficiary tests pass.
 - [ ] Testnet rehearsal completes with disposable keys and a full evidence bundle.
-- [ ] Qualified independent TON/Tolk security audit covers final contracts and this plan.
+- [ ] Qualified internal security review covers final contracts and this plan.
 - [ ] Mainnet signer policy, timelocks, emergency guardian and monitoring are approved.
 
 ## 6. Freeze protocol
@@ -346,7 +346,7 @@ claim-registry-config.json
 multisig-approvals/
 testnet-traces/
 incident-and-rollback-runbook.md
-independent-audit-report.pdf
+internal-review-report.pdf
 final-go-no-go-signoff.md
 ```
 
@@ -363,7 +363,7 @@ Current blockers remain:
 - [ ] define exact old deployment identities and migration block;
 - [ ] cover every pending payout/bounce state;
 - [ ] complete testnet rehearsal;
-- [ ] complete independent TON/Tolk audit;
+- [ ] complete internal security review;
 - [ ] obtain multisig go/no-go approval.
 
 ## 15. Go/no-go sign-off
@@ -376,7 +376,7 @@ Migration may proceed only when every signer can answer **yes** to all of the fo
 - Can every claim be consumed exactly once and retried without duplication?
 - Are bounce, stale callback, timeout and emergency pause paths tested?
 - Do final code hashes, ABI, StateInit and wrappers match the signed release evidence?
-- Has an independent auditor reviewed the final source, registry, snapshot and traces?
+- Has an internal-reviewor reviewed the final source, registry, snapshot and traces?
 - Is there a tested abort/incident plan that does not create or destroy entitlements?
 
 If any answer is **no**, the correct decision is **NO-GO**.

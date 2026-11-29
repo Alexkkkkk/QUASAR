@@ -8,7 +8,7 @@
 - До пофайлового сопоставления с исходниками статус: **review pending**. После проверки каждая страница будет отнесена к одному из исходов: `implemented` с repo/test evidence; `task: ID`; `version-gated` относительно закреплённого Acton 1.2.1; `not applicable/deferred` с обоснованием.
 - Полный feature inventory не означает механическое включение каждого CLI/tool feature в контракты. Нельзя выполнять real-wallet/key, broadcast, deploy, verification/payment, publishing, validator/network operations. Такие функции анализируются как gated/non-applicable, а не запускаются.
 - TON standards coverage дополнительно ведётся в [`TON_CONFORMANCE_MATRIX.md`](TON_CONFORMANCE_MATRIX.md); этот документ охватывает именно домен `ton-blockchain.github.io/acton`.
-- Tracking issue/задачи: [`TASKS.md`](TASKS.md). Независимый аудит остаётся отдельным release gate.
+- Tracking issue/задачи: [`TASKS.md`](TASKS.md). Внутренний security review остаётся отдельным release gate.
 
 ## Полный постраничный инвентарь
 

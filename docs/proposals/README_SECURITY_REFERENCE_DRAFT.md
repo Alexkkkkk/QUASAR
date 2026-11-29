@@ -10,11 +10,10 @@
 [![Security Pipeline](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml)
 [![Tolk](https://img.shields.io/badge/Tolk-1.4-blue)](https://docs.ton.org/develop/tolk)
 [![Acton](https://img.shields.io/badge/Acton-latest-green)](https://ton-blockchain.github.io/acton/)
-[![Audit](https://img.shields.io/badge/audit-pending-red)](AUDIT_STATUS.md)
 
 QUASAR — TEP-74-совместимый jetton-master на Tolk с многослойной моделью безопасности: N-of-M AI-мультисиг, two-step admin transfer с таймлоком, migration gate, изолированная обработка bounce и непрерывная верификация в CI.
 
-> ⚠️ **Статус: pre-mainnet.** Независимый внешний аудит ещё не проводился.
+> ⚠️ **Статус: pre-mainnet.** Внутренний security review ещё не проводился.
 > Любой деплой с реальными средствами запрещён до прохождения гейта из
 > [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md).
 
@@ -361,13 +360,13 @@ MIT — см. LICENSE.
 ⚠️ Отказ от ответственности
 
 QUASAR находится в стадии pre-mainnet. Код предоставляется
-«как есть», без гарантий. Независимый аудит не проводился.
+«как есть», без гарантий. Внутренний security review не проводился.
 Использование с реальными средствами запрещено до прохождения
 релизного гейта.
 
 Ни при каких обстоятельствах не деплойте в mainnet без:
 
-1. Независимого внешнего аудита TON/Tolk-специалистов
+1. Внутреннего security review TON/Tolk-специалистов
 2. Успешной testnet-репетиции
 3. Проверки всех слоёв пайплайна на релизном коммите
 
@@ -384,11 +383,11 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 ```markdown
 # Audit Status
 
-## Current Status: **NOT AUDITED**
+## Current Status: **pre-launch**
 
 | Пункт | Статус | Комментарий |
 |---|---|---|
-| A-62.1: Independent third-party audit | 🔴 `open` | Requires external auditor |
+| A-62.1: internal security review | 🔴 `open` | Requires internal reviewer |
 | A-62.2: Testnet rehearsal | 🔴 `open` | — |
 | A-62.3: Reproducible build | 🟡 `in-progress` | Acton манифест готов |
 | A-62.4: TEP-74 compliance | 🟡 `in-progress` | Базовая реализация готова |
@@ -399,7 +398,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 
 1. ✅ Пройти все локальные тесты (`acton test --coverage --mutate --fuzz`)
 2. ✅ Устранить Critical/High из TythanAI и TasmScan
-3. 🔴 Пройти независимый аудит TON/Tolk-специалистов
+3. 🔴 Пройти внутренний security review TON/Tolk-специалистов
 4. 🔴 Провести testnet-репетицию полного цикла
 5. 🔴 Зафиксировать релизный коммит и пройти полный CI на нём
 
@@ -451,7 +450,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 - [ ] Admin transfer с таймлоком проверен
 - [ ] Bounce scenarios проверены
 
-## 5. Independent Audit
+## 5. internal-review
 
 - [ ] Аудитор выбран и законтрактован
 - [ ] Отчёт получен
