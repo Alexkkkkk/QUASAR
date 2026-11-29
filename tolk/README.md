@@ -24,6 +24,10 @@ python3 -m pip install -r requirements.txt
 
 ## Локальная проверка
 
+Настройка редактора/LSP, project-scoped Acton skills, игнорируемое локальное
+состояние и правила запуска `acton doctor` / `acton verify` описаны в
+[`docs/ACTON_DEV_WORKSPACE.md`](../docs/ACTON_DEV_WORKSPACE.md).
+
 Из корня репозитория выполните:
 
 ```sh

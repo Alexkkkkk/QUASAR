@@ -1,5 +1,11 @@
 # Contributing to QUASAR
 
+## Local workspace
+
+Editor/LSP setup, project-scoped Acton agent skills, the machine-local state that
+must never be committed, and why `acton doctor` / `acton verify` are gated are
+described in [ACTON_DEV_WORKSPACE.md](ACTON_DEV_WORKSPACE.md).
+
 ## Before opening a pull request
 
 Install the locked Node dependencies and the pinned Acton `1.2.1` toolchain.
