@@ -9,7 +9,7 @@ Known failure modes. Every agent checks this list before shipping a patch.
 
 ## Unauthenticated wallet cleanup
 - Rule: Wallet-internal messages must be authenticated as coming from their parent contract.
-- Why: Unauthenticated cleanup lets anyone burn/redirect another user's wallet state (audit H-01 class).
+- Why: Unauthenticated cleanup lets anyone burn/redirect another user's wallet state (review H-01 class).
 - Applies to: QuasarWallet internal messages.
 
 ## Double-counting rewards on bounce

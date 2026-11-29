@@ -21,7 +21,7 @@ code hash и новый StateInit; Tact Master, DeFi, Timelock и wallet storage
 
 Master и DeFi сохраняют rent reserve при `Deploy`; Timelock валидирует nonzero
 admin/master и минимальную задержку независимо от того, каким первым сообщением
-прикреплён StateInit. Эти проверки не заменяют полный behavioral audit.
+прикреплён StateInit. Эти проверки не заменяют полный behavioral review.
 
 Миграция compiler/source path завершена, но это не означает автоматическую
 миграцию уже развёрнутого состояния. Перед любым deployment всё ещё необходимы:

@@ -1,6 +1,6 @@
 # QUASAR security technical specification
 
-This document records the security contract that must be true before testnet or mainnet deployment. It describes the current source behavior; it is not an audit certificate.
+This document records the security contract that must be true before testnet or mainnet deployment. It describes the current source behavior; it is not a review certificate.
 
 ## Components and trust boundaries
 
@@ -30,4 +30,4 @@ This document records the security contract that must be true before testnet or 
 
 ## Explicit non-goals
 
-The current source does not claim multisig ownership, a community veto, audited yield, or an enforced wallet-size limit. These must not be advertised as live guarantees without a separate implementation and regression suite.
+The current source does not claim multisig ownership, a community veto, verified yield, or an enforced wallet-size limit. These must not be advertised as live guarantees without a separate implementation and regression suite.

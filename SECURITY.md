@@ -1,7 +1,7 @@
 # Security policy
 
 QUASAR is pre-testnet software and has not received a formal third-party
-audit. Do not use it with significant funds.
+review. Do not use it with significant funds.
 
 ## Reporting a vulnerability
 
