@@ -34,6 +34,29 @@ updates:
     labels: [dependencies, dapp]
     commit-message:
       prefix: "chore(deps-dapp)"
+    # The dApp runs React 18 + MUI v5. React 19 requires MUI v9, and MUI v9
+    # removes the Box system props and the deep `@mui/icons-material/*`
+    # import paths this dApp still uses, so a major bump can never be a
+    # mechanical lock-file change: it needs a reviewed code migration.
+    # Majors stay parked here until that migration lands, otherwise Dependabot
+    # keeps reopening PRs that cannot pass `Tests (dapp)`.
+    ignore:
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@mui/material"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@mui/icons-material"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@mui/lab"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: notistack
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
