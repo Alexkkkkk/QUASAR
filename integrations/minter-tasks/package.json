@@ -10,7 +10,7 @@
     "@mui/icons-material": "^5.8.2",
     "@mui/lab": "^5.0.0-alpha.85",
     "@mui/material": "^5.8.2",
-    "@tonconnect/sdk": "3.0.6",
+    "@tonconnect/sdk": "5.0.2",
     "@tonconnect/ui-react": "^2.0.11",
     "bignumber.js": "^11.1.5",
     "buffer": "^6.0.3",
@@ -51,7 +51,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "gh-pages": "6.1.1",
     "jsdom": "^29.0.0",
-    "prettier": "^3.9.9",
+    "prettier": "^3.10.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"
