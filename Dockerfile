@@ -14,8 +14,10 @@ RUN npm ci --no-audit --no-fund
 
 COPY . .
 
-# Install the Acton CLI pinned in tolk/Acton.toml, refresh the stdlib,
-# then build and verify the Tolk contracts.
+# Install the Acton CLI pinned in tolk/Acton.toml (setup-toolchain.sh prints
+# a hint to source ~/.acton/bin/env, so we export PATH explicitly), refresh
+# the stdlib, then build and verify the Tolk contracts.
+ENV PATH="/root/.acton/bin:${PATH}"
 RUN ./scripts/setup-toolchain.sh \
     && npm run build \
     && npm run deployment:check
