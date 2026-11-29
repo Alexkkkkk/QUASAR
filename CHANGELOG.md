@@ -43,7 +43,7 @@
   `tests/repository_page_safety.test.ts`, `tests/ai_review_workflow.test.ts`.
 - `chore(setup)`: добавлены метки `ai-merge-ok` и `needs-human`.
 
-## 2026-10-06 — audit: TON Connect manifest source link and guard coverage
+## 2026-10-06 — review: TON Connect manifest source link and guard coverage
 
 - docs(ton): три отчёта (`AUDIT_2026-10-02`, `AUDIT_2026-10-06`,
   `CONFORMANCE_FIX_2026-09-28`) ссылались на руководство по манифесту TON Connect
@@ -53,7 +53,7 @@
 - test: `tests/ton_doc_links.test.ts` дополнен отозванным путём манифеста и
   положительной проверкой, что отчёты цитируют достижимую страницу.
 
-## 2026-10-06 — audit: TON Docs link conformance and the missing oracle keygen command
+## 2026-10-06 — review: TON Docs link conformance and the missing oracle keygen command
 
 - docs(ton): три цитируемые ссылки на TON Docs отдавали HTTP 404
   (`.../jettons/get-jetton-wallet`, `.../blockchain-basics/languages/tact`,
@@ -82,7 +82,7 @@
   отдельная валидация на чистом checkout, draft PR без write-доступа).
 - ci: `docs/ai/AI_ISSUE_AGENT.md` добавлен в protected-path pattern,
   чтобы сгенерированный патч не мог изменить инструкцию агента.
-## 2026-10-02 — audit: off-chain hosting, toolchain, AI agent, multisig runbook
+## 2026-10-02 — review: off-chain hosting, toolchain, AI agent, multisig runbook
 
 - fix(tep64): host off-chain jetton metadata on a JSON-capable origin
   (`website/metadata.json` -> GitHub Pages `application/json`; image ->

@@ -38,7 +38,7 @@ in `tolk/build/synchronized/` and must not be committed.
 Tolk is a fresh deployment generation. Its StateInit, storage schema, code hash
 and deterministic wallet addresses are not compatible with historical Tact
 contracts. Never claim an in-place upgrade, reuse a legacy deployment address,
-or add a migration/deploy path without a separately approved and audited plan.
+or add a migration/deploy path without a separately approved and reviewed plan.
 
 ## Security
 

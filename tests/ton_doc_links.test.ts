@@ -49,7 +49,7 @@ test('the conformance matrix cites the reachable replacement sources', () => {
     assert.match(matrix, /(?:^|[\s(`'\"<\[])(https:\/\/docs\.ton\.org\/tolk\/overview)(?=$|[\s)`'\">.,;|\]])/m);
 });
 
-test('the TON Connect audit notes cite the reachable replacement page', () => {
+test('the TON Connect review notes cite the reachable replacement page', () => {
     const docs = ['docs/AUDIT_2026-10-02.md', 'docs/AUDIT_2026-10-06.md', 'docs/CONFORMANCE_FIX_2026-09-28.md'];
     for (const doc of docs) {
         const text = readFileSync(join(root, doc), 'utf8');
