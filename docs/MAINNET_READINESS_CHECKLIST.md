@@ -36,6 +36,9 @@ ready for mainnet. Every unchecked item blocks a public launch.
   BOCs, action traces and state-transition plan.
 - [ ] All critical/high findings are remediated and re-reviewed with the same
   reproducibility gates.
+- [ ] Admin, guardian, treasury and AI-oracle keys are verified against their
+  documented custodians, multisig thresholds are confirmed on-chain, and the
+  deployed `get_min_delay()` is at least 259200 seconds (72 hours).
 
 ## 4. Operations and public launch
 
