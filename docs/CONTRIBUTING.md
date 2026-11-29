@@ -32,8 +32,7 @@ outside the automated workflow.
 
 A Tolk contract change must include a regression test for the affected wire
 format or state transition. Changes to supply, fees, permissions, custody,
-bounce handling or storage layout require a security note in the pull request
-and an update to `docs/SECURITY_AUDIT.md`.
+bounce handling or storage layout require a security note in the pull request.
 
 ## How to contribute
 

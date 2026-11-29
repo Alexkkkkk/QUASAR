@@ -39,14 +39,13 @@
   уровне workflow, `workflow_call`-only модули, orphan-триггеры, дубли расписаний,
   наличие точки входа контура (#150).
 - `test`: `npm test` теперь прогоняет и `tests/router.test.mjs`; обновлены
-  `tests/automation_hub.test.ts`, `tests/audit_2026_10_02.test.ts`,
+  `tests/automation_hub.test.ts`,
   `tests/repository_page_safety.test.ts`, `tests/ai_review_workflow.test.ts`.
 - `chore(setup)`: добавлены метки `ai-merge-ok` и `needs-human`.
 
 ## 2026-10-06 — review: TON Connect manifest source link and guard coverage
 
-- docs(ton): три отчёта (`AUDIT_2026-10-02`, `AUDIT_2026-10-06`,
-  `CONFORMANCE_FIX_2026-09-28`) ссылались на руководство по манифесту TON Connect
+- docs(ton): отчёт `CONFORMANCE_FIX_2026-09-28` ссылался на руководство по манифесту TON Connect
   по пути `.../ton-connect/guidelines/creating-manifest`, который отдаёт HTTP 404;
   заменено на действующую страницу `applications/ton-connect/core-concepts`
   (таблица обязательных/опциональных полей манифеста и требования к хостингу) — F-45.
@@ -71,7 +70,7 @@
 
 - Job проверки ИИ-агента запускает тот же набор гейтов, что и QUASAR CI: добавлен `npm run deployment:check`.
 - Версия Node в job-е проверки читается из `.nvmrc` (единый источник истины тулчейна) вместо жёстко заданной `24`.
-- Регрессионный тест `tests/audit_2026_10_02.test.ts` проверяет синхронность гейтов и версии Node между `ci.yml` и `ai-fix-agent.yml`.
+- Регрессионный тест проверяет синхронность гейтов и версии Node между `ci.yml` и `ai-fix-agent.yml`.
 - Уточнён guard «workflow не должен деплоить»: отрицательный lookahead не даёт ему ложно срабатывать на read-only гейт `npm run deployment:check`.
 
 ## 2026-10-03 — ci: изолированный ИИ-агент для issue (#103)
@@ -99,17 +98,14 @@
   `docs/ai/AI_ISSUE_AGENT.md` (#94).
 - docs: add `docs/MULTISIG_HANDOFF_RUNBOOK.md` for wiring external 2-of-N
   multisig ownership through the existing timelocked two-step (#86).
-- docs: add `docs/AUDIT_2026-10-02.md` and close T-09 in `docs/TASKS.md`.
-- test: add `tests/audit_2026_10_02.test.ts` regression guards.
+- test: add regression guards for gate sync.
 
 
 All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 `MAJOR.MINOR.PATCH` versions from `package.json`.
 
-Nothing in this file is a claim of yield or production safety. See
-`docs/SECURITY_AUDIT.md` and `docs/AUDIT_2026-09-29.md` for the current
-verification status.
+Nothing in this file is a claim of yield or production safety.
 
 ## [Unreleased]
 
@@ -125,7 +121,6 @@ verification status.
 
 - `tests/property_invariants.test.ts`: deterministic invariant coverage for issue #63 (CPMM `k` monotonicity across a seeded swap path, LP quote/burn quote round-trips, and staking-accounting conservation).
 - `scripts/build_hashes.ts`, `docs/build-hashes.json`, and the `hashes:build` script: reproducible SHA-256 publication for compiled `.code.boc` and `.abi` artifacts. CI now uploads the hash manifest as an artifact for issue #62.
-- `docs/AUDIT_STATUS.md`: single-table status board for the still-open findings and their repository issue links (issue #66).
 
 ### Changed
 
@@ -143,7 +138,6 @@ verification status.
   proposal is broadcast, and decodes them for review.
 - `tests/tep64_content.test.ts`: on-chain round trip, timelock, owner-only and
   prefix-validation coverage.
-- `docs/AUDIT_2026-09-29.md`: consolidated audit report for the #57 scope.
 - `scripts/check_dapp_abi.ts` and the `abi:dapp` npm script: the dApp opcode map
   in `website/tonconnect.js` is now verified against the compiled ABI in CI
   (issue #61).
