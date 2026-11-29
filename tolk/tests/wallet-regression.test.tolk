@@ -215,7 +215,7 @@ get fun `test wallet pool marker cannot collide with pending high-bit TEP-74 que
                 queryId: 42,
                 amount: 1000,
                 destination: recipient.address,
-                responseDestination: null,
+                responseDestination: poolFirst.owner.address,
             },
         }),
     );
@@ -254,7 +254,7 @@ get fun `test wallet pool marker cannot collide with pending high-bit TEP-74 que
                 queryId: 42,
                 amount: 1000,
                 destination: recipient.address,
-                responseDestination: null,
+                responseDestination: transferFirst.owner.address,
             },
         }),
     );
@@ -265,7 +265,7 @@ get fun `test wallet pool marker cannot collide with pending high-bit TEP-74 que
     });
 }
 
-get fun `test wallet pool payout: marked bounce restores only the pool ledger and emits failure`() {
+get fun `test wallet pool payout: marked bounce keeps the escrow and notifies the beneficiary`() {
     testing.setNow(100);
     val initial: coins = 1000000;
     val amount: coins = 1000;
@@ -273,7 +273,7 @@ get fun `test wallet pool payout: marked bounce restores only the pool ledger an
     val wallet = setupRegressionWallet(initial);
     val recipient = testing.treasury("wallet-regression-pool-recipient");
 
-    val cursor = testing.createTraceIterationCursor(
+    val root = net.send(
         wallet.owner.address,
         createMessage({
             bounce: BounceMode.NoBounce,
@@ -283,13 +283,15 @@ get fun `test wallet pool payout: marked bounce restores only the pool ledger an
                 queryId,
                 amount,
                 destination: recipient.address,
-                responseDestination: null,
+                responseDestination: wallet.owner.address,
             },
         }),
     );
-    val root = cursor.executeN(1);
     expect(root).toHaveSuccessfulTx<PoolPayout>({ to: wallet.address });
-    cursor.close();
+    expect(root).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: wallet.address,
+        to: wallet.owner.address,
+    });
     expect(wallet.walletData().balance).toEqual(initial - amount);
 
     val markedQueryId: uint64 = queryId + QUASAR_POOL_PAYOUT_MARKER;
@@ -319,7 +321,28 @@ get fun `test wallet pool payout: marked bounce restores only the pool ledger an
     expect(bounceTrace).toHaveSuccessfulTx({ to: wallet.address, bounced: true });
     expect(bounceTrace).toHaveSuccessfulTx<PayoutFailed>({
         from: wallet.address,
-        to: wallet.owner.address,
+        to: recipient.address,
     });
-    expect(wallet.walletData().balance).toEqual(initial);
+    // The escrow stays on the ledger and is not credited twice.
+    expect(wallet.walletData().balance).toEqual(initial - amount);
+
+    val probe = net.send(
+        wallet.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.05"),
+            dest: wallet.address,
+            body: QueryPoolPayout { queryId },
+        }),
+    );
+    expect(probe).toHaveSuccessfulTx<PoolPayoutState>({
+        from: wallet.address,
+        to: wallet.owner.address,
+        body: PoolPayoutState {
+            queryId,
+            amount,
+            beneficiary: recipient.address,
+            state: 1,
+        }.toCell(),
+    });
 }

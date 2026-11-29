@@ -15,6 +15,12 @@ const QUASAR_MAX_WALLET_AMOUNT: coins = 30000000000000000
 // checked before consulting any pool ledger, otherwise a colliding user ID can
 // be misclassified after a bounce.
 const QUASAR_POOL_PAYOUT_MARKER = 9223372036854775808
+// A held buyback is QSR that DeFi accepted but could not execute. It is
+// returned to the Master wallet with this marker so the Master can credit the
+// amount back to buybackPool instead of treating it as a user deposit.
+// Claiming an escrowed pool payout must carry enough value for the forwarded
+// jetton transfer and its excesses callback.
+const QUASAR_POOL_CLAIM_MIN_VALUE: coins = 20000000
 
 // TEP-74 transfer from a wallet owner. forwardPayload is the exact remaining
 // slice after the fixed fields; it is not wrapped in an extra Either here.
@@ -97,6 +103,61 @@ struct (0x2945917f) PayoutFailed {
     destination: address
 }
 
+// The pool wallet escrows every owner-issued payout instead of forwarding it
+// immediately. PayoutEscrowed is the value-critical acknowledgement: DeFi only
+// settles the swap when it arrives, so the wallet must send it atomically.
+struct (0x7d3e6a11) PayoutEscrowed {
+    queryId: uint64
+    amount: coins
+    beneficiary: address
+}
+
+// A beneficiary (or any third party on the beneficiary's behalf) materializes
+// an escrow record into an actual jetton transfer.
+struct (0x4a7e2c93) ClaimPoolPayout {
+    queryId: uint64
+    destination: address
+}
+
+// Best-effort notification that an escrowed payout reached its destination.
+struct (0x9c4b2d07) PayoutDelivered {
+    queryId: uint64
+    amount: coins
+    destination: address
+}
+
+// Read-only escrow probe. It never moves value; DeFi uses it to close a swap
+// record whose acknowledgement was lost.
+struct (0x6b1d9f42) QueryPoolPayout {
+    queryId: uint64
+}
+
+struct (0x2f8c4d51) PoolPayoutState {
+    queryId: uint64
+    amount: coins
+    beneficiary: address?
+    // 0 = no such escrow, 1 = escrowed and claimable, 2 = claim in flight.
+    state: uint8
+}
+
+// Terminal acknowledgement for a buyback notification that DeFi accepted but
+// could not execute. The Master clears its pending swap without crediting the
+// pool, because the QSR is held by DeFi under heldBuybacks[queryId].
+struct (0x3e7a5b19) BuybackHeld {
+    queryId: uint64
+    amount: coins
+}
+
+struct (0x5c2f8d64) ExecuteHeldBuyback {
+    queryId: uint64
+}
+
+// Permissionless, value-free resolution of a swap whose PayoutEscrowed never
+// arrived. It only reads the pool wallet escrow state.
+struct (0x8b4c1f73) ResolveQsrSwap {
+    swapId: uint64
+}
+
 // TEP-89 discovery uses the full MsgAddress union. `any_address` is necessary
 // for the standard addr_none result when no wallet can be derived. The optional
 // owner is a Maybe reference to MsgAddress, not an inline address? field.
@@ -139,6 +200,10 @@ struct QuasarWalletStorage {
     pendingBurnResponses: map<int257, address?>
     pendingPoolPayouts: map<int257, int257>
     pendingPoolPayoutReceivers: map<int257, address>
+    // Present only while a claim attempt is in flight; the value is the
+    // destination the beneficiary asked for. It blocks a second concurrent
+    // claim and authenticates the excesses/bounce callback sender.
+    pendingPoolPayoutClaims: map<int257, address>
 }
 
 struct QuasarWalletInitData {
@@ -168,6 +233,7 @@ fun emptyQuasarWalletStorage(owner: address, master: address): QuasarWalletStora
         pendingBurnResponses: [],
         pendingPoolPayouts: [],
         pendingPoolPayoutReceivers: [],
+        pendingPoolPayoutClaims: [],
     };
 }
 
@@ -197,6 +263,9 @@ fun QuasarWalletStorage.load(): QuasarWalletStorage {
     val pendingPoolPayoutReceivers = createMapFromLowLevelDict<int257, address>(
         payoutTail.loadDict(),
     );
+    val pendingPoolPayoutClaims = createMapFromLowLevelDict<int257, address>(
+        payoutTail.loadDict(),
+    );
     payoutTail.assertEnd();
     tail.assertEnd();
     root.assertEnd();
@@ -212,6 +281,7 @@ fun QuasarWalletStorage.load(): QuasarWalletStorage {
         pendingBurnResponses,
         pendingPoolPayouts,
         pendingPoolPayoutReceivers,
+        pendingPoolPayoutClaims,
     };
 }
 
@@ -221,6 +291,7 @@ fun QuasarWalletStorage.save(self) {
     var payoutTail = beginCell();
     payoutTail.storeDict(self.pendingPoolPayouts.toLowLevelDict());
     payoutTail.storeDict(self.pendingPoolPayoutReceivers.toLowLevelDict());
+    payoutTail.storeDict(self.pendingPoolPayoutClaims.toLowLevelDict());
 
     var responseTail = beginCell();
     responseTail.storeDict(self.pendingResponseFees.toLowLevelDict());

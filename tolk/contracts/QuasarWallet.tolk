@@ -10,6 +10,8 @@ type AllowedMessageToWallet =
     | TokenBurn
     | InternalTransfer
     | PoolPayout
+    | ClaimPoolPayout
+    | QueryPoolPayout
     | TokenExcesses
     | TransferConfirmed
     | BurnConfirmed
@@ -97,19 +99,25 @@ fun onBouncedMessage(in: InMessageBounced) {
                 }
             }
             if (poolAmount != null) {
-                storage.pendingPoolPayouts.delete(localId);
-                storage.pendingPoolPayoutReceivers.delete(localId);
-                storage.balance += bounced.amount;
+                // The escrow is deliberately preserved: the beneficiary keeps
+                // the claim and can retry to another destination. The amount
+                // never left the escrow ledger entry, so the balance must not
+                // be credited here; only the in-flight attempt marker clears.
+                storage.pendingPoolPayoutClaims.delete(localId);
                 storage.save();
 
+                val beneficiaryLookup = storage.pendingPoolPayoutReceivers.get(localId);
+                val beneficiary = beneficiaryLookup.isFound
+                    ? beneficiaryLookup.loadValue()
+                    : storage.owner;
                 val failed = createMessage({
                     bounce: BounceMode.NoBounce,
-                    dest: storage.owner,
+                    dest: beneficiary,
                     value: 0,
                     body: PayoutFailed {
                         queryId: localId as uint64,
                         amount: bounced.amount,
-                        destination: storage.owner,
+                        destination: beneficiary,
                     },
                 });
                 failed.send(SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE | SEND_MODE_IGNORE_ERRORS);
@@ -264,16 +272,46 @@ fun onInternalMessage(in: InMessage) {
                 : queryKey;
             val poolLookup = storage.pendingPoolPayouts.get(localId);
             if (poolLookup.isFound) {
-                val receiverLookup = storage.pendingPoolPayoutReceivers.get(localId);
-                assert (receiverLookup.isFound) throw 105;
-                val receiver = receiverLookup.loadValue();
+                val claimLookup = storage.pendingPoolPayoutClaims.get(localId);
+                if (!claimLookup.isFound) {
+                    // No claim is in flight, so this callback cannot belong to
+                    // the current escrow record.
+                    return;
+                }
+                val claimedDestination = claimLookup.loadValue();
                 assert (
                     in.senderAddress ==
-                    quasarWalletAddress(receiver, storage.master, contract.getCode())
+                    quasarWalletAddress(
+                        claimedDestination,
+                        storage.master,
+                        contract.getCode(),
+                    )
                 ) throw 106;
+                val beneficiaryLookup = storage.pendingPoolPayoutReceivers.get(localId);
+                val beneficiary = beneficiaryLookup.isFound
+                    ? beneficiaryLookup.loadValue()
+                    : storage.owner;
+                val delivered = poolLookup.loadValue() as coins;
                 storage.pendingPoolPayouts.delete(localId);
                 storage.pendingPoolPayoutReceivers.delete(localId);
+                storage.pendingPoolPayoutClaims.delete(localId);
                 storage.save();
+
+                // Best-effort receipt for the beneficiary: the escrow is already
+                // closed, so a failed notification must not revert it.
+                val deliveredMessage = createMessage({
+                    bounce: BounceMode.NoBounce,
+                    dest: beneficiary,
+                    value: 0,
+                    body: PayoutDelivered {
+                        queryId: localId as uint64,
+                        amount: delivered,
+                        destination: claimedDestination,
+                    },
+                });
+                deliveredMessage.send(
+                    SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE | SEND_MODE_IGNORE_ERRORS,
+                );
                 return;
             }
 
@@ -385,12 +423,54 @@ fun onInternalMessage(in: InMessage) {
             val poolId: int257 = message.queryId as int257;
             assert (poolId < QUASAR_POOL_PAYOUT_MARKER) throw 112;
             assert (!storage.pendingPoolPayouts.exists(message.queryId as int257)) throw 112;
+            assert (!storage.pendingPoolPayoutClaims.exists(poolId)) throw 112;
             val markedQueryKey: int257 = poolId + QUASAR_POOL_PAYOUT_MARKER;
             assert (!storage.pendingResponseFees.exists(markedQueryKey)) throw 112;
+            assert (message.responseDestination != null) throw 118;
+            assert (!isZeroAddress(message.destination)) throw 108;
 
+            // Escrow, never forward: the QSR stays on this wallet until the
+            // beneficiary claims it, so a payout can never be lost in an
+            // unresponsive or non-existent recipient wallet.
             storage.balance -= message.amount;
             storage.pendingPoolPayouts.set(message.queryId as int257, message.amount as int257);
             storage.pendingPoolPayoutReceivers.set(message.queryId as int257, message.destination);
+            storage.save();
+
+            // Value-critical acknowledgement: it is sent without IGNORE_ERRORS,
+            // so an action-phase failure reverts the escrow and the incoming
+            // PoolPayout bounces back to DeFi as a terminal rejection.
+            val acknowledgement = createMessage({
+                bounce: BounceMode.NoBounce,
+                dest: message.responseDestination,
+                value: 0,
+                body: PayoutEscrowed {
+                    queryId: message.queryId,
+                    amount: message.amount,
+                    beneficiary: message.destination,
+                },
+            });
+            acknowledgement.send(SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE);
+        }
+
+        ClaimPoolPayout => {
+            var storage = QuasarWalletStorage.load();
+            val poolId: int257 = message.queryId as int257;
+            val escrow = storage.pendingPoolPayouts.get(poolId);
+            assert (escrow.isFound) throw 117;
+            val beneficiaryLookup = storage.pendingPoolPayoutReceivers.get(poolId);
+            assert (beneficiaryLookup.isFound) throw 118;
+            val beneficiary = beneficiaryLookup.loadValue();
+            assert (!storage.pendingPoolPayoutClaims.exists(poolId)) throw 119;
+            assert (!isZeroAddress(message.destination)) throw 108;
+            assert (in.valueCoins >= QUASAR_POOL_CLAIM_MIN_VALUE) throw 120;
+            // The beneficiary may redirect the payout; anyone else may only
+            // trigger delivery to the beneficiary itself.
+            assert (
+                in.senderAddress == beneficiary || message.destination == beneficiary
+            ) throw 121;
+
+            storage.pendingPoolPayoutClaims.set(poolId, message.destination);
             storage.save();
 
             val recipient = quasarWalletDeployment(
@@ -399,17 +479,42 @@ fun onInternalMessage(in: InMessage) {
                 contract.getCode(),
             );
             val markedQueryId: uint64 = message.queryId + QUASAR_POOL_PAYOUT_MARKER;
+            // Excesses return to this wallet, not to the beneficiary: only the
+            // wallet may delete the escrow, and only after confirmed delivery.
             sendInternalTransfer(
                 recipient,
                 markedQueryId,
-                message.amount,
+                escrow.loadValue() as coins,
                 storage.owner,
-                message.responseDestination,
+                contract.getAddress(),
                 0,
                 createEmptySlice(),
                 0,
                 SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE,
             );
+        }
+
+        QueryPoolPayout => {
+            val storage = QuasarWalletStorage.load();
+            val poolId: int257 = message.queryId as int257;
+            val escrow = storage.pendingPoolPayouts.get(poolId);
+            val beneficiary = storage.pendingPoolPayoutReceivers.get(poolId);
+            var state: uint8 = 0;
+            if (escrow.isFound) {
+                state = storage.pendingPoolPayoutClaims.exists(poolId) ? 2 : 1;
+            }
+            val reply = createMessage({
+                bounce: BounceMode.NoBounce,
+                dest: in.senderAddress,
+                value: 0,
+                body: PoolPayoutState {
+                    queryId: message.queryId,
+                    amount: escrow.isFound ? escrow.loadValue() as coins : 0,
+                    beneficiary: beneficiary.isFound ? beneficiary.loadValue() : null,
+                    state,
+                },
+            });
+            reply.send(SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE | SEND_MODE_IGNORE_ERRORS);
         }
 
         TokenBurn => {

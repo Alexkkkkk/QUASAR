@@ -450,6 +450,19 @@
     {
       "fields": [
         {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ExecuteHeldBuyback",
+      "opcode": "0x5c2f8d64"
+    },
+    {
+      "fields": [
+        {
           "name": "amount",
           "type": {
             "optional": false,
@@ -477,6 +490,33 @@
           }
         },
         {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "PayoutEscrowed",
+      "opcode": "0x7d3e6a11"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
           "name": "destination",
           "type": {
             "optional": false,
@@ -486,6 +526,40 @@
       ],
       "name": "PayoutFailed",
       "opcode": "0x2945917f"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": true,
+            "type": "address"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ],
+      "name": "PoolPayoutState",
+      "opcode": "0x2f8c4d51"
     },
     {
       "fields": [
@@ -538,6 +612,19 @@
       ],
       "name": "RemoveLiquidity",
       "opcode": "0x509b0d6a"
+    },
+    {
+      "fields": [
+        {
+          "name": "swapId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ResolveQsrSwap",
+      "opcode": "0x8b4c1f73"
     },
     {
       "fields": [
