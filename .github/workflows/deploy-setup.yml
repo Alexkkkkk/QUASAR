@@ -1,0 +1,82 @@
+name: QUASAR Deploy Setup
+
+# Сборка воспроизводимого Docker-образа и прогон deployment-preflight.
+# Воркфлоу НЕ подписывает транзакции и не взаимодействует с сетью TON.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+  push:
+    branches:
+      - deploy-setup
+    paths:
+      - Dockerfile
+      - .dockerignore
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Build Tolk contracts
+        run: npm run build
+
+      - name: Deployment preflight (no signing, no broadcast)
+        run: npm run deployment:preflight
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: preflight
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:deploy-setup
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

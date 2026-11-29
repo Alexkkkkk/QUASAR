@@ -399,3 +399,43 @@ UQCZ10Eh8IJ5sFC6JKn-YralMF45Bk5fkNT6SqTHSIRGxfQv
 [![Поддержать проект](https://raw.githubusercontent.com/Alexkkkkk/mount-file/main/docs/assets/project-donation-ad.png)](https://github.com/Alexkkkkk/mount-file/blob/main/docs/donation-campaign.md)
 
 Пожертвования добровольны и не дают прав на токены, доход или управление проектом. Перед отправкой проверьте адрес и сеть. Никогда не сообщайте seed-фразу, private key или код подтверждения.
+
+## Деплой
+
+Репозиторий содержит воспроизводимый Docker-образ для сборки Tolk-контрактов
+и прогона deployment-preflight. Образ **не подписывает транзакции** и не
+содержит кошельковых ключей — сам выпуск контрактов в сеть TON выполняется
+отдельным утверждённым процессом (см. `docs/TESTNET_DEPLOY_CHECKLIST.md`).
+
+### Локальная сборка
+
+```bash
+npm ci
+./scripts/setup-toolchain.sh          # ставит Acton 1.2.1
+npm run build                         # сборка Tolk-контрактов
+npm run deployment:check              # проверка артефакта деплоя
+```
+
+### Docker
+
+```bash
+docker build -t quasar:local .
+docker run --rm quasar:local          # запускает deployment:preflight
+```
+
+### CI (GitHub Actions)
+
+Воркфлоу `.github/workflows/deploy-setup.yml`:
+1. `preflight` — `npm ci`, установка Acton, `npm run build`,
+   `npm run deployment:preflight`.
+2. `docker` — сборка и публикация образа в GHCR
+   (`ghcr.io/alexkkkkk/quasar:deploy-setup`) при push в ветку `deploy-setup`.
+
+Обязательные секреты: не требуются — воркфлоу использует встроенный
+`GITHUB_TOKEN`. Для этапов с внешними API (AI-оракул, Groq) установите
+`XAI_API_KEY` / `GROQ_API_KEY` в настройках репозитория.
+
+### Публикация сайта
+
+Статический TON Connect UI (`website/`) публикуется на GitHub Pages вручную
+воркфлоу `pages-deploy.yml` (Run workflow → QUASAR Website Pages Deploy).
