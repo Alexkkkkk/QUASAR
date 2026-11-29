@@ -45,7 +45,7 @@ suite. Findings are listed with the file/line range that carries them.
 | F-37 | **Historical finding (2026-10-01):** AI authorisation then relied only on an external address and did not use `checkSignature` / `checkDataSignature`. | `contracts/quasar.tact` — legacy `_requireAiAccess()` at line 421; signed receiver `AISignedDecision` at lines 2108–2123; `tests/ai_oracle_signed.test.ts` | **Partially remediated / trust boundary retained.** The signed route now verifies Ed25519 with `checkSignature`, an owner-set `aiOraclePubKey`, a strictly increasing nonce and expiry (A-67). It may be relayed by an untrusted sender. The legacy direct AI receivers still use `_requireAiAccess()` and therefore trust `aiOracle` by sender address; this is a remaining, explicitly documented legacy boundary rather than evidence that the whole AI surface is signature-only. | this pass; A-67 |
 | F-38 | Comment in `_executeBuyback` claims the pool is "always fully consumed", but the `reserveBalance` cap can leave a remainder | `contracts/quasar.tact:930-936` | fixed — comment now states the reserve-cap remainder kept in `buybackPool` (PR #140, merged 2026-10-08) | #139 |
 
-### External-audit findings H-1 / M-1 / M-3 / M-4 — historical registration and current code state
+### External-review findings H-1 / M-1 / M-3 / M-4 — historical registration and current code state
 
 The phrases **“fix in review”** and **“awaiting formulation”** described the
 2026-10-10 registration snapshot only. They are not the status of `main` at the

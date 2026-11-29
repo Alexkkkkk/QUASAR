@@ -46,7 +46,7 @@ schema, message opcodes и method IDs не меняются. Старое Tact-�
 | TEP-89 wallet discovery | provide_wallet_address#2c76b973 → take_wallet_address#d1735400 from both master and wallet | Caller must fund the response; wrong workchain returns addr_none; optional owner is a ref | conformance_2026_09_26.test.ts, tep89_wallet_discovery.test.ts |
 | TON gas / bounce guidance | Explicit storage reserve, typed bounce rollback, and callback fee tolerance for the buyback TON return | SwapToTON restores its QSR entitlement on TON bounce; a failed QSR payout fully reopens LP, while a TON bounce after QSR success restores TON only; bounced body reads remain within the 224-bit prefix | core_functions.test.ts, security_regression.test.ts, audit_h02_m01_l01.test.ts |
 
-## Audit v3.0 contract fixes (2026-10-02)
+## Review v3.0 contract fixes (2026-10-02)
 
 The buyback return accepts the documented 0.02 TON inbound-fee variance and
 uses bounce handling so a refused callback restores the DeFi TON reserve and
@@ -111,14 +111,14 @@ Tracking: [#74](https://github.com/Alexkkkkk/QUASAR/issues/74), [#77](https://gi
 
 ## Release boundary
 
-This matrix is a source/test conformance record, not an audit or deployment proof. Testnet/mainnet addresses, build hashes, live Pages checks and an internal-review remain release-gate evidence and are not claimed by this document.
+This matrix is a source/test conformance record, not a review or deployment proof. Testnet/mainnet addresses, build hashes, live Pages checks and an internal-review remain release-gate evidence and are not claimed by this document.
 
 
 ## Nodes, APIs, and application boundary (2026-10-22)
 
 TON Docs distinguishes running blockchain nodes/LiteServers from application-facing HTTP APIs and indexed APIs. QUASAR's browser minter is an HTTP client, not a LiteServer client: the proxy route now carries both network (`mainnet`/`testnet`) and API version (`v2`/`v3`) so environments and API families cannot silently collapse into one endpoint. This does not claim independent node operation or validator status. See [Nodes overview](https://docs.ton.org/nodes/overview), [API overview](https://docs.ton.org/api/overview), and [API v3](https://docs.ton.org/api/v3/overview).
 
-## Contract audit corrections (2026-10-22)
+## Contract review corrections (2026-10-22)
 
 - Master-originated `InternalTransfer` messages now use a monotonically allocated tagged query-ID namespace; reserve payouts encode their ledger ID in that namespace. Caller-provided TEP-74 IDs are not reused as internal payout-correlation IDs, and a bounced message can restore a typed user entitlement only when the ID belongs to the Master namespace. The wallet-level TEP-74 `query_id` wire field remains 64-bit.
 - The allocator result is materialized before each outbound send, so multiple transfers from one fee/buyback transaction do not reuse an ID. Wallet anti-whale checks use a non-mutating payload peek; mint markers are checked without consuming unrelated TEP-74 forward payloads such as the DeFi buyback marker.

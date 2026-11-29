@@ -140,7 +140,7 @@ supply cap и опубликованных адресов + build hash.
 Изменение contract storage/layout меняет code hashes и производные адреса; существующие адреса нельзя переиспользовать. Human security review обязателен. Не выполнялись testnet/mainnet deployment или smoke; этот PR не является внутренним security review и не подтверждает mainnet readiness.
 
 ### Приложение C. Тело PR #111
-Audit of 2026-10-04 against docs.ton.org / TEP-74 / TEP-89 / TEP-64.
+Review of 2026-10-04 against docs.ton.org / TEP-74 / TEP-89 / TEP-64.
 
 - Adds the TEP-74 master get-methods `get_jetton_data` and `get_wallet_address`, plus `get_pending_qsr_deposit`, so the dApp reads in website/tonconnect.js (lines 204, 252, 377) resolve against the master.
 - Re-syncs docs/build-hashes.json, which had drifted from the committed state.

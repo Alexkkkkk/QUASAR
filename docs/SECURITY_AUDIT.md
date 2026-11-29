@@ -107,7 +107,7 @@ remediation series:
 Regression coverage: `tests/audit_h02_m01_l01.test.ts`,
 `tests/audit_m02_timelock.test.ts`.
 
-The audit's remaining pre-launch gates are unchanged and still open: live
+The review's remaining pre-launch gates are unchanged and still open: live
 testnet smoke and adversarial bounce tests must be executed against a
 disposable deployment before any real-funds launch.
 

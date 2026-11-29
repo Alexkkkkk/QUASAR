@@ -147,7 +147,7 @@ npm test
 | `npm test` | Выполнить build, source security checks, Node.js и Python regression suites. |
 | `npm run test:tolk` | Запустить Acton emulator tests. |
 | `npm run test:tolk:fuzz` | Запустить воспроизводимый Acton fuzz suite с seed `20261024`. |
-| `npm run test:tolk:coverage` | Запустить coverage с текущим floor 50%. Это инженерный gate, не audit rating. |
+| `npm run test:tolk:coverage` | Запустить coverage с текущим floor 50%. Это инженерный gate, не рейтинг качества. |
 | `npm run test:tolk:mutation` | Запустить critical mutation testing для `QuasarMaster`. |
 | `npm run security:check` | Проверить source-level invariants wallet/master/DeFi/timelock и dApp safety. |
 | `npm run abi:verify` | Сверить compiler-derived ABI с snapshots в `docs/abi/`. |

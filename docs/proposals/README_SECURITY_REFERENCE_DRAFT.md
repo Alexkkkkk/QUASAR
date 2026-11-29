@@ -381,7 +381,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 ### 📄 Дополнительно: `AUDIT_STATUS.md`
 
 ```markdown
-# Audit Status
+# Review Status
 
 ## Current Status: **pre-launch**
 

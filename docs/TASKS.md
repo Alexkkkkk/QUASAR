@@ -48,7 +48,7 @@
     `tolk/tests/quasar-master.test.tolk`.
   - Проблема: `Mint` гейтит `core.mintable`, а getter `get_jetton_data` сообщает
     `mintable`; два toggle-handler изменяют только независимый trading flag.
-    Значение getter не отражает заявленное действие; AI audit лог тоже снимал
+    Значение getter не отражает заявленное действие; AI-лог проверок тоже снимал
     прежнее значение не того поля.
   - Исправление/приёмка: менять и логировать именно `mintable`; проверить owner
     off/on, неизменность trading state, mint refusal/success и AI branch при
