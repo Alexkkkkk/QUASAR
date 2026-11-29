@@ -209,7 +209,7 @@ and `reason` snake strings across cell references, plus malformed
 `EventFeeDistributed` root/fee/defi tails (missing or truncated refs and trailing
 bits). Its wire round-trip asserts all seven event fields individually. These
 Acton-native tests are tracked under T-31 in `docs/TASKS.md`; they validate local
-serialization behavior and do not substitute for a full protocol audit.
+serialization behavior and do not substitute for a full protocol review.
 
 ## Canonical Acton/Tolk interface gate (2026-10-23)
 

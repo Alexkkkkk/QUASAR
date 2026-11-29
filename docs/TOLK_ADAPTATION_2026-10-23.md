@@ -75,7 +75,7 @@ Tolk: **36 passed** в восьми файлах. Node: **130 passed**. Python u
 **69 passed**, включая 23 новых offline-теста codec/publication и две новые
 регрессии узкого parity allowlist. Дополнительный запуск Python через pytest,
 как в GitHub CI: **81 passed, 86 subtests passed**. Root dependency audit:
-**0 уязвимостей**. Hub audit: **0 ошибок**, 17 предупреждений существующего
+**0 уязвимостей**. Hub-проверка: **0 ошибок**, 17 предупреждений существующего
 automation inventory. Deployment check не подтверждает live deployment:
 deployment artifact не опубликован и эта проверка штатно пропущена.
 

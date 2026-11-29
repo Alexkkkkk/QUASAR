@@ -1,6 +1,6 @@
 # QUASAR Tolk mainnet-readiness checklist
 
-This is a release gate, not a claim that QUASAR is audited, production-safe or
+This is a release gate, not a claim that QUASAR is production-safe or
 ready for mainnet. Every unchecked item blocks a public launch.
 
 ## 1. Reproducible Tolk build

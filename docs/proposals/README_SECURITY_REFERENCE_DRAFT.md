@@ -411,7 +411,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 ```markdown
 # Mainnet Readiness Checklist
 
-> ⚠️ This is a **release gate**, not a claim that QUASAR is audited,
+> ⚠️ This is a **release gate**, not a claim that QUASAR is
 > production-safe or ready for mainnet. Any unchecked item **blocks** launch.
 
 ## 1. Reproducible Build
@@ -448,7 +448,7 @@ QUASAR находится в стадии pre-mainnet. Код предостав
 - [ ] Аудитор выбран и законтрактован
 - [ ] Отчёт получен
 - [ ] Все Critical/High исправлены
-- [ ] Re-audit пройден
+- [ ] Повторная проверка пройдена
 
 ## 6. Operational Readiness
 

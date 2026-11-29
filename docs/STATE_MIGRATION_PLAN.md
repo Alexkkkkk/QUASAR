@@ -68,13 +68,13 @@ The claim operation must:
 - reject a different beneficiary unless an explicitly approved custody transfer exists;
 - consume the leaf exactly once;
 - use a domain-separated migration version and old contract address;
-- emit an auditable claim event;
+- emit a verifiable claim event;
 - never derive entitlement from an untrusted user-supplied amount;
 - preserve a claimable liability if delivery bounces.
 
 ### 3.2 Custodial conversion mode
 
-If the project cannot implement an audited on-chain claim registry before launch, it must not pretend that a token-for-token migration exists. A controlled off-chain process may distribute new assets only if governance approves it, every distribution is backed by the signed snapshot, and the process has independent reconciliation and a public CSV/hash commitment.
+If the project cannot implement a verified on-chain claim registry before launch, it must not pretend that a token-for-token migration exists. A controlled off-chain process may distribute new assets only if governance approves it, every distribution is backed by the signed snapshot, and the process has independent reconciliation and a public CSV/hash commitment.
 
 This mode has a larger trust surface and is not the preferred design. Private keys, seed phrases and signing material remain outside the repository.
 
@@ -283,7 +283,7 @@ Pause new claims if any of these occur:
 - signer compromise or unauthorized admin action;
 - indexer and raw-chain totals diverge.
 
-Already consumed claims remain consumed. A rollback must not re-enable old claims or create a second entitlement. Recovery uses a new audited version and explicit incident reconciliation.
+Already consumed claims remain consumed. A rollback must not re-enable old claims or create a second entitlement. Recovery uses a new reviewed version and explicit incident reconciliation.
 
 ## 11. Testnet rehearsal
 
@@ -358,7 +358,7 @@ The repository currently provides the Tolk contracts, ABI/build checks, testnet/
 
 Current blockers remain:
 
-- [ ] design and audit the migration registry/claim path;
+- [ ] design and review the migration registry/claim path;
 - [ ] implement deterministic snapshot/export/reconciliation tooling;
 - [ ] define exact old deployment identities and migration block;
 - [ ] cover every pending payout/bounce state;

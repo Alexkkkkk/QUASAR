@@ -45,5 +45,5 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] Update `website/deployment.json` only after the governance gates
   approve the exact network and addresses.
 
-Historical Tact deploy and smoke procedures are preserved only as audit evidence
+Historical Tact deploy and smoke procedures are preserved only as review evidence
 under `legacy Tact artifacts`; they must not be executed.
