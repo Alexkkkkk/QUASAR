@@ -39,7 +39,12 @@
     "migration:test": "node --import tsx --test tests/migration_snapshot.test.ts",
     "ai:agent:test": "python3 -m unittest discover -s tests -p 'test_*.py'",
     "pins:sync": "tsx scripts/sync_action_pins.ts",
-    "pins:check": "tsx scripts/sync_action_pins.ts --check"
+    "pins:check": "tsx scripts/sync_action_pins.ts --check",
+    "lint:py": "ruff check scripts tests && ruff format --check scripts tests",
+    "lint:py:fix": "ruff check --fix scripts tests && ruff format scripts tests",
+    "lint:ts": "prettier --check \"scripts/**/*.ts\" \"scripts/**/*.mjs\" \"tests/**/*.ts\"",
+    "lint:ts:fix": "prettier --write \"scripts/**/*.ts\" \"scripts/**/*.mjs\" \"tests/**/*.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "ton",
@@ -71,6 +76,7 @@
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "husky": "^9.1.7",
+    "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
