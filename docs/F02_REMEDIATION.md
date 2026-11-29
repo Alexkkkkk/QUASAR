@@ -5,7 +5,7 @@
 
 ## Суть проблемы (F-02)
 
-Из аудита (`docs/AUDIT_2026-09-17.md`):
+Из проверки (`docs/AUDIT_2026-09-17.md`):
 
 > `website/tonconnect-manifest.json` отсутствует в репозитории, хотя на него
 > ссылаются `config.js:7` и `tonconnect.js:45`

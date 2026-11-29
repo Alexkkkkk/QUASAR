@@ -169,7 +169,7 @@ Thresholds are conservative starter heuristics, not trained/calibrated market
 limits or financial advice. This repository does not currently define an
 authoritative live DEX price/liquidity feed; callers must supply normalized
 observations from a source they have verified. Do not use the output to automate
-trading or contract parameter changes without calibration, independent review,
+trading or contract parameter changes without calibration, a dedicated review,
 and a separately approved data adapter.
 
 The tests never touch the network because `fetch` is injectable:
