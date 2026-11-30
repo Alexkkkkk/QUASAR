@@ -1,0 +1,17 @@
+.git
+node_modules
+build
+.env
+.env.*
+!.env.example
+*.log
+# docs/abi/ нужен скрипту сборки (sync_acton.py), исключаем только прочую документацию
+docs/*
+!docs/abi/
+examples/
+integrations/
+tests/
+website/
+assets/
+.github/
+.agents/

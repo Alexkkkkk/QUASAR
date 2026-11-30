@@ -1,0 +1,89 @@
+name: QUASAR Deploy Setup
+
+# Сборка воспроизводимого Docker-образа и прогон deployment-preflight.
+# Воркфлоу НЕ подписывает транзакции и не взаимодействует с сетью TON.
+# Политика репозитория требует пиннить все actions к полным commit SHA.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/deploy-setup.yml
+  push:
+    branches:
+      - main
+      - deploy-setup
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/deploy-setup.yml
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  # GHCR требует нижний регистр в имени репозитория
+  IMAGE_NAME: alexkkkkk/quasar
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Build Tolk contracts
+        run: npm run build
+
+      - name: Deployment preflight (no signing, no broadcast)
+        run: npm run deployment:preflight
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: preflight
+    # Сборка образа — на каждый запуск; публикация в GHCR — только на push.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:deploy-setup
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
