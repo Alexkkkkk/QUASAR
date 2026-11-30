@@ -384,37 +384,38 @@ get fun `test wallet TEP-74: burn bounce restores balance and returns excesses`(
     expect(wallet.walletData().balance).toEqual(initial);
 }
 
-get fun `test wallet pool payout: rejected recipient bounces amount back and signals owner`() {
+get fun `test wallet pool payout: bounced claim keeps escrow and retry delivers once`() {
     testing.setNow(100);
     val wallet = setupWallet(1000);
-    val recipient = testing.treasury("wallet-pool-payout-rejected-recipient");
-    val recipientDeployment = walletDeployment(
-        recipient.address,
+    val beneficiary = testing.treasury("wallet-pool-payout-rejected-recipient");
+    val fallback = testing.treasury("wallet-pool-payout-fallback");
+    val beneficiaryDeployment = walletDeployment(
+        beneficiary.address,
         wallet.master.address,
     );
+    val fallbackDeployment = walletDeployment(fallback.address, wallet.master.address);
 
-    // The destination is already at the holder cap. A 2-unit pool payout must
-    // fail in the recipient wallet, bounce through the 256-bit TON prefix, and
-    // restore the source wallet's amount exactly once.
-    val fundRecipient = net.send(
+    // The beneficiary is already at the holder cap, so every claim that targets
+    // it must bounce. The escrow has to survive that bounce untouched.
+    val fundBeneficiary = net.send(
         wallet.master.address,
         createMessage({
             bounce: BounceMode.NoBounce,
             value: grams("1"),
-            dest: recipientDeployment,
+            dest: beneficiaryDeployment,
             body: InternalTransfer {
                 queryId: 50,
                 amount: QUASAR_MAX_WALLET_AMOUNT - 1,
-                from: recipient.address,
+                from: beneficiary.address,
                 responseDestination: null,
                 forwardTonAmount: 0,
                 forwardPayload: createEmptySlice(),
             },
         }),
     );
-    expect(fundRecipient).toHaveSuccessfulTx<InternalTransfer>({
+    expect(fundBeneficiary).toHaveSuccessfulTx<InternalTransfer>({
         from: wallet.master.address,
-        to: recipientDeployment.calculateAddress(),
+        to: beneficiaryDeployment.calculateAddress(),
     });
 
     val before = wallet.walletData().balance;
@@ -427,17 +428,113 @@ get fun `test wallet pool payout: rejected recipient bounces amount back and sig
             body: PoolPayout {
                 queryId: 50,
                 amount: 2,
-                destination: recipient.address,
+                destination: beneficiary.address,
                 responseDestination: wallet.owner.address,
             },
         }),
     );
     expect(payout).toHaveSuccessfulTx<PoolPayout>({ to: wallet.address });
-    expect(payout).toHaveSuccessfulTx<PayoutFailed>({
+    expect(payout).toHaveSuccessfulTx<PayoutEscrowed>({
         from: wallet.address,
         to: wallet.owner.address,
     });
-    expect(wallet.walletData().balance).toEqual(before);
+    expect(wallet.walletData().balance).toEqual(before - 2);
+
+    val failedClaim = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 50,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(failedClaim).toHaveSuccessfulTx<ClaimPoolPayout>({ to: wallet.address });
+    expect(failedClaim).toHaveFailedTx<InternalTransfer>({
+        to: beneficiaryDeployment.calculateAddress(),
+        exitCode: 102,
+    });
+    expect(failedClaim).toHaveSuccessfulTx<PayoutFailed>({
+        from: wallet.address,
+        to: beneficiary.address,
+    });
+    // The escrow stays on the ledger: the bounce must not double-credit it.
+    expect(wallet.walletData().balance).toEqual(before - 2);
+
+    val probe = net.send(
+        wallet.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.05"),
+            dest: wallet.address,
+            body: QueryPoolPayout { queryId: 50 },
+        }),
+    );
+    expect(probe).toHaveSuccessfulTx<PoolPayoutState>({
+        from: wallet.address,
+        to: wallet.owner.address,
+        body: PoolPayoutState {
+            queryId: 50,
+            amount: 2,
+            beneficiary: beneficiary.address,
+            state: 1,
+        }.toCell(),
+    });
+
+    // The beneficiary may redirect a retry to a healthy destination.
+    val retry = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 50,
+                destination: fallback.address,
+            },
+        }),
+    );
+    expect(retry).toHaveSuccessfulTx<ClaimPoolPayout>({ to: wallet.address });
+    expect(retry).toHaveSuccessfulTx<InternalTransfer>({
+        to: fallbackDeployment.calculateAddress(),
+    });
+    expect(retry).toHaveSuccessfulTx<TokenExcesses>({ to: wallet.address });
+    expect(retry).toHaveSuccessfulTx<PayoutDelivered>({
+        from: wallet.address,
+        to: beneficiary.address,
+        body: PayoutDelivered {
+            queryId: 50,
+            amount: 2,
+            destination: fallback.address,
+        }.toCell(),
+    });
+    val fallbackData: JettonWalletData = net.runGetMethod(
+        fallbackDeployment.calculateAddress(),
+        "get_wallet_data",
+    );
+    expect(fallbackData.balance).toEqual(2);
+    expect(wallet.walletData().balance).toEqual(before - 2);
+
+    // The escrow is closed, so a replayed claim is rejected.
+    val replay = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 50,
+                destination: fallback.address,
+            },
+        }),
+    );
+    expect(replay).toHaveFailedTx<ClaimPoolPayout>({
+        to: wallet.address,
+        exitCode: 117,
+    });
 }
 
 struct MasterBackedWalletFixture {
@@ -832,4 +929,82 @@ get fun `test wallet TEP-74: forwardPayload forwards the maximum four refs uncha
     expect(net.runGetMethod<JettonWalletData>(recipientWallet, "get_wallet_data").balance).toEqual(
         amount,
     );
+}
+
+get fun `test wallet pool payout: only the beneficiary may redirect a claim`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000);
+    val beneficiary = testing.treasury("wallet-claim-auth-beneficiary");
+    val outsider = testing.treasury("wallet-claim-auth-outsider");
+
+    val payout = net.send(
+        wallet.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: wallet.address,
+            body: PoolPayout {
+                queryId: 60,
+                amount: 5,
+                destination: beneficiary.address,
+                responseDestination: wallet.owner.address,
+            },
+        }),
+    );
+    expect(payout).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: wallet.address,
+        to: wallet.owner.address,
+    });
+
+    val underfunded = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.01"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 60,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(underfunded).toHaveFailedTx<ClaimPoolPayout>({
+        to: wallet.address,
+        exitCode: 120,
+    });
+
+    val forged = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 60,
+                destination: outsider.address,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<ClaimPoolPayout>({
+        to: wallet.address,
+        exitCode: 121,
+    });
+
+    val delivered = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: wallet.address,
+            body: ClaimPoolPayout {
+                queryId: 60,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(delivered).toHaveSuccessfulTx<ClaimPoolPayout>({ to: wallet.address });
+    expect(delivered).toHaveSuccessfulTx<PayoutDelivered>({
+        from: wallet.address,
+        to: beneficiary.address,
+    });
 }

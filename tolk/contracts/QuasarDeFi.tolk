@@ -315,11 +315,15 @@ struct PendingQsrSwap {
     tonIn: coins
     qsrOut: coins
     feeQsr: coins
+    // Wall-clock timestamp of the swap. ResolveQsrSwap is only accepted after
+    // QSR_SWAP_TIMEOUT, so a healthy one-round-trip settlement is never raced.
+    createdAt: uint32
 }
 
 struct PendingQsrSwapTail {
     qsrOut: coins
     feeQsr: coins
+    createdAt: uint32
 }
 
 struct PendingQsrSwapWire {
@@ -332,10 +336,25 @@ struct PendingQsrSwapWire {
     tail: Cell<PendingQsrSwapTail>
 }
 
-struct DeferredBuyback {
-    active: bool
+// A buyback notification that DeFi accepted but could not execute. The QSR is
+// already credited to qsrReserve; this record only remembers the obligation to
+// execute the swap or return the QSR to the Master.
+struct HeldBuyback {
     queryId: uint64
-    qsrAmount: coins
+    amount: coins
+    beneficiary: address
+    createdAt: uint32
+}
+
+struct HeldBuybackTail {
+    beneficiary: address
+    createdAt: uint32
+}
+
+struct HeldBuybackWire {
+    queryId: uint64
+    amount: coins
+    tail: Cell<HeldBuybackTail>
 }
 
 struct TonPayoutClaimInfo {
@@ -405,9 +424,12 @@ struct QuasarDeFiStorage {
     prevBuybackQueryId: uint64
     prevBuybackTonOut: coins
     prevBuybackFee: coins
-    pendingQsrSwap: PendingQsrSwap
     tonClaimsHeld: coins
-    deferredBuyback: DeferredBuyback
+    // Every SwapToQsr owns an independent record, so one slow settlement can
+    // never block other swaps, liquidity operations or buybacks.
+    pendingQsrSwaps: map<int257, Cell<PendingQsrSwapWire>>
+    lastQsrSwapId: uint64
+    heldBuybacks: map<int257, Cell<HeldBuybackWire>>
 }
 
 fun PendingTonPayout.toWireCell(self): Cell<PendingTonPayoutWire> {
@@ -464,6 +486,7 @@ fun PendingQsrSwap.toWireCell(self): Cell<PendingQsrSwapWire> {
     val tail = PendingQsrSwapTail {
         qsrOut: self.qsrOut,
         feeQsr: self.feeQsr,
+        createdAt: self.createdAt,
     }.toCell();
     return PendingQsrSwapWire {
         status: self.status,
@@ -487,6 +510,29 @@ fun PendingQsrSwapWire.toPendingQsrSwap(self): PendingQsrSwap {
         tonIn: self.tonIn,
         qsrOut: tail.qsrOut,
         feeQsr: tail.feeQsr,
+        createdAt: tail.createdAt,
+    };
+}
+
+fun HeldBuyback.toWireCell(self): Cell<HeldBuybackWire> {
+    val tail = HeldBuybackTail {
+        beneficiary: self.beneficiary,
+        createdAt: self.createdAt,
+    }.toCell();
+    return HeldBuybackWire {
+        queryId: self.queryId,
+        amount: self.amount,
+        tail,
+    }.toCell();
+}
+
+fun HeldBuybackWire.toHeldBuyback(self): HeldBuyback {
+    val tail = self.tail.load();
+    return HeldBuyback {
+        queryId: self.queryId,
+        amount: self.amount,
+        beneficiary: tail.beneficiary,
+        createdAt: tail.createdAt,
     };
 }
 
@@ -548,54 +594,71 @@ fun QuasarDeFiStorage.unpackFromSlice(mutate root: slice): QuasarDeFiStorage {
     var cell4 = cell3.loadRef().beginParse();
     val prevBuybackFee = cell4.loadCoins();
     var tonClaimsHeld: coins = 0;
-    var deferredBuyback = DeferredBuyback {
-        active: false,
-        queryId: 0,
-        qsrAmount: 0,
-    };
-    var pendingQsrSwap = PendingQsrSwap {
-        status: 0,
-        swapId: 0,
-        payoutId: 0,
-        beneficiary: owner,
-        destination: owner,
-        tonIn: 0,
-        qsrOut: 0,
-        feeQsr: 0,
-    };
+    var pendingQsrSwaps: map<int257, Cell<PendingQsrSwapWire>> = [];
+    var heldBuybacks: map<int257, Cell<HeldBuybackWire>> = [];
+    var lastQsrSwapId: uint64 = 0;
     if (cell4.remainingRefsCount() == 1) {
         var recovery = cell4.loadRef().beginParse();
         val recoveryVersion = recovery.loadUint(8);
-        assert (recoveryVersion == 1 || recoveryVersion == 2) throw 1241;
+        assert (recoveryVersion == 1 || recoveryVersion == 2 || recoveryVersion == 3) throw 1241;
         tonClaimsHeld = recovery.loadCoins();
-        var swapWire = recovery.loadRef().beginParse();
-        val swapStatus = swapWire.loadUint(8) as uint8;
-        val swapId = swapWire.loadUint(64) as uint64;
-        val payoutId = swapWire.loadUint(64) as uint64;
-        val swapBeneficiary = swapWire.loadAddress();
-        val swapDestination = swapWire.loadAddress();
-        val tonIn = swapWire.loadCoins();
-        var swapTail = swapWire.loadRef().beginParse();
-        val qsrOut = swapTail.loadCoins();
-        val feeQsr = swapTail.loadCoins();
-        swapTail.assertEnd();
-        swapWire.assertEnd();
-        pendingQsrSwap = PendingQsrSwap {
-            status: swapStatus,
-            swapId,
-            payoutId,
-            beneficiary: swapBeneficiary,
-            destination: swapDestination,
-            tonIn,
-            qsrOut,
-            feeQsr,
-        };
-        if (recoveryVersion == 2) {
-            deferredBuyback = DeferredBuyback {
-                active: recovery.loadBool(),
-                queryId: recovery.loadUint(64) as uint64,
-                qsrAmount: recovery.loadCoins(),
-            };
+        if (recoveryVersion == 3) {
+            pendingQsrSwaps = createMapFromLowLevelDict<int257, Cell<PendingQsrSwapWire>>(
+                recovery.loadDict(),
+            );
+            lastQsrSwapId = recovery.loadUint(64) as uint64;
+            heldBuybacks = createMapFromLowLevelDict<int257, Cell<HeldBuybackWire>>(
+                recovery.loadDict(),
+            );
+        } else {
+            // Versions 1 and 2 stored a single swap slot plus, in version 2, a
+            // single deferred buyback. Normalize both into the per-ID maps so a
+            // decoded legacy cell can never be mistaken for an empty registry.
+            var swapWire = recovery.loadRef().beginParse();
+            val swapStatus = swapWire.loadUint(8) as uint8;
+            val swapId = swapWire.loadUint(64) as uint64;
+            val payoutId = swapWire.loadUint(64) as uint64;
+            val swapBeneficiary = swapWire.loadAddress();
+            val swapDestination = swapWire.loadAddress();
+            val tonIn = swapWire.loadCoins();
+            var swapTail = swapWire.loadRef().beginParse();
+            val qsrOut = swapTail.loadCoins();
+            val feeQsr = swapTail.loadCoins();
+            swapTail.assertEnd();
+            swapWire.assertEnd();
+            if (swapStatus != 0 || swapId != 0) {
+                pendingQsrSwaps.set(
+                    swapId as int257,
+                    PendingQsrSwap {
+                        status: swapStatus,
+                        swapId,
+                        payoutId,
+                        beneficiary: swapBeneficiary,
+                        destination: swapDestination,
+                        tonIn,
+                        qsrOut,
+                        feeQsr,
+                        createdAt: 0,
+                    }.toWireCell(),
+                );
+                lastQsrSwapId = swapId;
+            }
+            if (recoveryVersion == 2) {
+                val deferredActive = recovery.loadBool();
+                val deferredQueryId = recovery.loadUint(64) as uint64;
+                val deferredAmount = recovery.loadCoins();
+                if (deferredActive && deferredAmount > 0) {
+                    heldBuybacks.set(
+                        deferredQueryId as int257,
+                        HeldBuyback {
+                            queryId: deferredQueryId,
+                            amount: deferredAmount,
+                            beneficiary: owner,
+                            createdAt: 0,
+                        }.toWireCell(),
+                    );
+                }
+            }
         }
         recovery.assertEnd();
     } else {
@@ -653,20 +716,20 @@ fun QuasarDeFiStorage.unpackFromSlice(mutate root: slice): QuasarDeFiStorage {
         prevBuybackQueryId,
         prevBuybackTonOut,
         prevBuybackFee,
-        pendingQsrSwap,
         tonClaimsHeld,
-        deferredBuyback,
+        pendingQsrSwaps,
+        lastQsrSwapId,
+        heldBuybacks,
     };
 }
 
 fun QuasarDeFiStorage.packToBuilder(self, mutate root: builder) {
     var recovery = beginCell();
-    recovery.storeUint(2, 8);
+    recovery.storeUint(3, 8);
     recovery.storeCoins(self.tonClaimsHeld);
-    recovery.storeRef(self.pendingQsrSwap.toWireCell());
-    recovery.storeBool(self.deferredBuyback.active);
-    recovery.storeUint(self.deferredBuyback.queryId, 64);
-    recovery.storeCoins(self.deferredBuyback.qsrAmount);
+    recovery.storeDict(self.pendingQsrSwaps.toLowLevelDict());
+    recovery.storeUint(self.lastQsrSwapId, 64);
+    recovery.storeDict(self.heldBuybacks.toLowLevelDict());
 
     var cell4 = beginCell();
     cell4.storeCoins(self.prevBuybackFee);
@@ -788,22 +851,10 @@ fun newQuasarDeFiStorage(owner: address, qsrMaster: address): QuasarDeFiStorage 
         prevBuybackQueryId: 0,
         prevBuybackTonOut: 0,
         prevBuybackFee: 0,
-        pendingQsrSwap: PendingQsrSwap {
-            status: 0,
-            swapId: 0,
-            payoutId: 0,
-            beneficiary: owner,
-            destination: owner,
-            tonIn: 0,
-            qsrOut: 0,
-            feeQsr: 0,
-        },
         tonClaimsHeld: 0,
-        deferredBuyback: DeferredBuyback {
-            active: false,
-            queryId: 0,
-            qsrAmount: 0,
-        },
+        pendingQsrSwaps: [],
+        lastQsrSwapId: 0,
+        heldBuybacks: [],
     };
 }
 
@@ -831,13 +882,17 @@ type AllowedMessageToQuasarDeFi =
     | TokenNotification
     | TokenExcesses
     | PayoutFailed
+    | PayoutEscrowed
+    | PoolPayoutState
+    | ResolveQsrSwap
+    | ExecuteHeldBuyback
     | Deploy
 
 type DeFiBounceMessage = TonPayout | BuybackTon
 
 contract QuasarDeFi {
     author: "QUASAR"
-    version: "2.0.0"
+    version: "3.0.0"
     description: "QUASAR CPMM liquidity pool and yield farm"
     storage: QuasarDeFiStorage
     incomingMessages: AllowedMessageToQuasarDeFi
@@ -845,6 +900,9 @@ contract QuasarDeFi {
 
 const DEFI_SCALE: int257 = 1000000000
 const QSR_BUYBACK_MARKER = 0x5f4a3b21
+// A swap is expected to settle within one message round trip. The probe below
+// is a read-only backstop for a lost acknowledgement and never moves value.
+const QSR_SWAP_TIMEOUT = 3600
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 const DAY_YEAR = 31536000
 const TON_CLAIM_CALL_MIN_VALUE: coins = 50000000
@@ -900,6 +958,36 @@ fun payoutOf(m: map<int257, Cell<PendingPayout>>, id: int257): PendingPayout? {
     return result.loadValue().load();
 }
 
+fun qsrSwapOf(m: map<int257, Cell<PendingQsrSwapWire>>, id: int257): PendingQsrSwap? {
+    val result = m.get(id);
+    if (!result.isFound) {
+        return null;
+    }
+    return result.loadValue().load().toPendingQsrSwap();
+}
+
+// Payout IDs and swap IDs are independent sequences, so the reverse lookup is a
+// bounded scan over the in-flight swaps (only a handful can exist at once).
+fun qsrSwapByPayout(s: QuasarDeFiStorage, payoutId: uint64): PendingQsrSwap? {
+    var entry = s.pendingQsrSwaps.findFirst();
+    while (entry.isFound) {
+        val candidate = entry.loadValue().load().toPendingQsrSwap();
+        if (candidate.payoutId == payoutId) {
+            return candidate;
+        }
+        entry = s.pendingQsrSwaps.iterateNext(entry);
+    }
+    return null;
+}
+
+fun heldBuybackOf(m: map<int257, Cell<HeldBuybackWire>>, id: int257): HeldBuyback? {
+    val result = m.get(id);
+    if (!result.isFound) {
+        return null;
+    }
+    return result.loadValue().load().toHeldBuyback();
+}
+
 fun tonPayoutOf(m: map<int257, Cell<PendingTonPayoutWire>>, id: int257): PendingTonPayout? {
     val result = m.get(id);
     if (!result.isFound) {
@@ -953,10 +1041,6 @@ fun unlock(mutate s: QuasarDeFiStorage) {
 
 fun requireActive(s: QuasarDeFiStorage) {
     assert (!s.paused) throw 1002;
-}
-
-fun requireNoPendingQsrSwap(s: QuasarDeFiStorage) {
-    assert (s.pendingQsrSwap.status == 0) throw 1243;
 }
 
 fun requireDeadline(deadline: uint32) {
@@ -1141,6 +1225,62 @@ fun sendQsrPayout(
     qsrPayoutMessage.send(SEND_MODE_PAY_FEES_SEPARATELY);
 }
 
+// PayoutEscrowed is the only terminal success signal for a QSR payout: the pool
+// wallet has taken custody of the amount and the beneficiary holds a claim
+// against it. Settlement therefore no longer depends on the recipient wallet
+// answering, which is what makes the swap bounded.
+fun settleQsrEscrow(
+    mutate s: QuasarDeFiStorage,
+    id: uint64,
+    amount: coins,
+    beneficiary: address,
+) {
+    val payout = payoutOf(s.pendingPayouts, id as int257);
+    assert (
+        payout != null && payout.amount == amount && payout.beneficiary == beneficiary
+    ) throw 1256;
+    s.pendingPayouts.delete(id as int257);
+    if (payout.kind == 1) {
+        val removal = tonPayoutOf(s.pendingTonPayouts, id as int257);
+        assert (
+            removal != null && removal.kind == 1 && !removal.qsrSettled && removal.stage == 0 &&
+            removal.qsrAmount == amount &&
+            removal.beneficiary == beneficiary &&
+            removal.activeAttemptId == id
+        ) throw 1257;
+        if (removal.tonOut > 0) {
+            s
+                .pendingTonPayouts
+                .set(
+                    id as int257,
+                    PendingTonPayout {
+                        kind: removal.kind,
+                        beneficiary: removal.beneficiary,
+                        tonOut: removal.tonOut,
+                        qsrAmount: removal.qsrAmount,
+                        lpAmount: removal.lpAmount,
+                        qsrSettled: true,
+                        rollbackAmount: removal.rollbackAmount,
+                        claimId: removal.claimId,
+                        activeAttemptId: id,
+                        stage: 0,
+                    }.toWireCell(),
+                );
+            s.save();
+            sendTonPayout(removal.beneficiary, removal.tonOut as coins, id);
+        } else {
+            s.pendingTonPayouts.delete(id as int257);
+        }
+    } else if (payout.kind == 4) {
+        val swap = qsrSwapByPayout(s, id);
+        assert (
+            swap != null && swap.payoutId == id && swap.beneficiary == beneficiary &&
+            swap.qsrOut == amount
+        ) throw 1258;
+        s.pendingQsrSwaps.delete(swap.swapId as int257);
+    }
+}
+
 fun failQsrPayout(
     mutate s: QuasarDeFiStorage,
     id: uint64,
@@ -1172,15 +1312,18 @@ fun failQsrPayout(
         restoreFarmStake(mutate s, removal.beneficiary, removal.rollbackAmount);
         s.pendingTonPayouts.delete(id as int257);
     } else if (payout.kind == 4) {
-        val swap = s.pendingQsrSwap;
+        val swap = qsrSwapByPayout(s, id);
         assert (
-            swap.status == 1 && swap.payoutId == id && swap.destination == payout.beneficiary &&
+            swap != null && swap.status == 1 && swap.payoutId == id &&
+            swap.destination == payout.beneficiary &&
             swap.qsrOut == amount
         ) throw 1108;
         s.qsrReserve += amount;
         s.feeAccumulatedQsr -= swap.feeQsr;
-        s.pendingQsrSwap.status = 2;
-        s.pendingQsrSwap.payoutId = 0;
+        var updated = swap;
+        updated.status = 2;
+        updated.payoutId = 0;
+        s.pendingQsrSwaps.set(swap.swapId as int257, updated.toWireCell());
     } else if (payout.kind == 2) {
         // Accrual already debited the farm reserve; keep the bounced amount as
         // the farmer's pending liability without crediting the reserve twice.
@@ -1258,7 +1401,6 @@ fun emitUnknownBuybackBounce(queryId: uint64) {
 }
 
 fun executeBuybackSwap(mutate s: QuasarDeFiStorage, qsrIn: coins, queryId: uint64) {
-    requireNoPendingQsrSwap(s);
     assert (qsrIn > 0) throw 1010;
     assert (s.tonReserve > 0) throw 1011;
     val qsrBefore = s.qsrReserve - qsrIn;
@@ -1299,30 +1441,60 @@ fun executeBuybackSwap(mutate s: QuasarDeFiStorage, qsrIn: coins, queryId: uint6
     buybackMessage.send(SEND_MODE_PAY_FEES_SEPARATELY);
 }
 
-fun processDeferredBuyback(mutate s: QuasarDeFiStorage) {
-    if (!s.deferredBuyback.active || s.pendingQsrSwap.status != 0) {
-        return;
+// A buyback notification must never revert: the QSR has already been credited
+// to this contract's jetton wallet by a separate transaction, so a revert would
+// leave it unaccounted and would also strand the Master's pending swap forever.
+// Instead the notification is either executed or recorded as a held obligation
+// and acknowledged to the Master.
+fun buybackIsExecutable(s: QuasarDeFiStorage, amount: coins): bool {
+    if (amount <= 0 || s.tonReserve <= 0) {
+        return false;
     }
-    val amount = s.deferredBuyback.qsrAmount;
-    val queryId = s.deferredBuyback.queryId;
-    if (amount <= 0 || s.qsrReserve <= amount || s.tonReserve <= 0) {
-        return;
+    if (s.qsrReserve <= amount) {
+        return false;
     }
     if (amount * 10000 > (s.qsrReserve - amount) * s.maxTradeBps) {
-        return;
+        return false;
     }
     val grossTonOut = (amount * s.tonReserve) / s.qsrReserve;
     // The executed buyback uses the integer gross output as its fee base.
     // check-disable-next-line divide-before-multiply
     val fee = (grossTonOut * s.feeBps) / 10000;
-    if (grossTonOut <= fee || grossTonOut - fee <= 0) {
+    return grossTonOut > fee && grossTonOut - fee > 0;
+}
+
+fun holdBuyback(
+    mutate s: QuasarDeFiStorage,
+    queryId: uint64,
+    amount: coins,
+    beneficiary: address,
+) {
+    val existing = heldBuybackOf(s.heldBuybacks, queryId as int257);
+    if (existing != null) {
+        assert (existing.amount == amount && existing.beneficiary == beneficiary) throw 1260;
         return;
     }
-    s.deferredBuyback.active = false;
-    s.deferredBuyback.queryId = 0;
-    s.deferredBuyback.qsrAmount = 0;
-    s.qsrReserve += amount;
-    executeBuybackSwap(mutate s, amount, queryId);
+    s
+        .heldBuybacks
+        .set(
+            queryId as int257,
+            HeldBuyback {
+                queryId,
+                amount,
+                beneficiary,
+                createdAt: blockchain.now() as uint32,
+            }.toWireCell(),
+        );
+}
+
+fun acknowledgeHeldBuyback(queryId: uint64, amount: coins, beneficiary: address) {
+    val held = createMessage({
+        bounce: BounceMode.NoBounce,
+        dest: beneficiary,
+        value: 0,
+        body: BuybackHeld { queryId, amount },
+    });
+    held.send(SEND_MODE_CARRY_ALL_REMAINING_MESSAGE_VALUE | SEND_MODE_IGNORE_ERRORS);
 }
 
 fun onInternalMessage(in: InMessage) {
@@ -1343,24 +1515,19 @@ fun onInternalMessage(in: InMessage) {
             if (msg.from == s.qsrMaster) {
                 val isBuyback = msg.forwardPayload.remainingBitsCount() >= 32 &&
                     msg.forwardPayload.preloadUint(32) == QSR_BUYBACK_MARKER;
-                if (isBuyback && s.pendingQsrSwap.status != 0) {
-                    if (s.deferredBuyback.active) {
-                        assert (
-                            s.deferredBuyback.queryId == msg.queryId &&
-                            s.deferredBuyback.qsrAmount == msg.amount
-                        ) throw 1240;
-                    }
-                    s.deferredBuyback.active = true;
-                    s.deferredBuyback.queryId = msg.queryId;
-                    s.deferredBuyback.qsrAmount = msg.amount;
-                    s.save();
-                } else {
-                    s.qsrReserve += msg.amount;
-                    if (isBuyback) {
+                // Credit first: the QSR is already in the pool wallet, so it
+                // must be accounted for even when the buyback cannot execute.
+                s.qsrReserve += msg.amount;
+                if (isBuyback) {
+                    if (buybackIsExecutable(s, msg.amount)) {
                         executeBuybackSwap(mutate s, msg.amount, msg.queryId);
                     } else {
+                        holdBuyback(mutate s, msg.queryId, msg.amount, s.qsrMaster);
                         s.save();
+                        acknowledgeHeldBuyback(msg.queryId, msg.amount, s.qsrMaster);
                     }
+                } else {
+                    s.save();
                 }
             } else {
                 val current = pendingInt(s.pendingQsrDeposits, msg.from);
@@ -1375,70 +1542,74 @@ fun onInternalMessage(in: InMessage) {
         }
 
         TokenExcesses => {
+            // Escrow settlement no longer depends on the recipient wallet's
+            // excesses: the pool wallet acknowledges custody with
+            // PayoutEscrowed and routes the claim itself. Any excesses that
+            // still arrives here is a stray callback and must not move state.
+            return;
+        }
+
+        PayoutEscrowed => {
             var s = QuasarDeFiStorage.load();
-            val payoutMarker: uint64 = QUASAR_POOL_PAYOUT_MARKER as uint64;
-            val id: uint64 = msg.queryId >= payoutMarker ? msg.queryId - payoutMarker : msg.queryId;
-            val payout = payoutOf(s.pendingPayouts, id as int257);
-            if (payout == null) {
-                return;
-            }
             assert (
                 in.senderAddress ==
-                quasarWalletAddress(payout.beneficiary, s.qsrMaster, quasarWalletCompiledCode())
-            ) throw 1103;
-            s.pendingPayouts.delete(id as int257);
-            if (payout.kind == 1) {
-                val remove = tonPayoutOf(s.pendingTonPayouts, id as int257);
-                assert (
-                    remove != null && remove.kind == 1 && !remove.qsrSettled && remove.stage == 0 &&
-                    remove.activeAttemptId == id &&
-                    remove.beneficiary == payout.beneficiary &&
-                    remove.qsrAmount == payout.amount
-                ) throw 1104;
-                if (remove.tonOut > 0) {
-                    s
-                        .pendingTonPayouts
-                        .set(
-                            id as int257,
-                            PendingTonPayout {
-                                kind: remove.kind,
-                                beneficiary: remove.beneficiary,
-                                tonOut: remove.tonOut,
-                                qsrAmount: remove.qsrAmount,
-                                lpAmount: remove.lpAmount,
-                                qsrSettled: true,
-                                rollbackAmount: remove.rollbackAmount,
-                                claimId: remove.claimId,
-                                activeAttemptId: id,
-                                stage: 0,
-                            }.toWireCell(),
-                        );
-                    s.save();
-                    sendTonPayout(remove.beneficiary, remove.tonOut as coins, id);
-                } else {
-                    s.pendingTonPayouts.delete(id as int257);
-                    s.save();
-                }
-            } else if (payout.kind == 4) {
-                val swap = s.pendingQsrSwap;
-                assert (
-                    swap.status == 1 && swap.payoutId == id &&
-                    swap.destination == payout.beneficiary &&
-                    swap.qsrOut == payout.amount
-                ) throw 1109;
-                s.pendingQsrSwap.status = 0;
-                s.pendingQsrSwap.swapId = 0;
-                s.pendingQsrSwap.payoutId = 0;
-                s.pendingQsrSwap.beneficiary = s.owner;
-                s.pendingQsrSwap.destination = s.owner;
-                s.pendingQsrSwap.tonIn = 0;
-                s.pendingQsrSwap.qsrOut = 0;
-                s.pendingQsrSwap.feeQsr = 0;
-                processDeferredBuyback(mutate s);
-                s.save();
-            } else {
-                s.save();
+                quasarWalletAddress(contract.getAddress(), s.qsrMaster, quasarWalletCompiledCode())
+            ) throw 1259;
+            if (payoutOf(s.pendingPayouts, msg.queryId as int257) == null) {
+                // Duplicate or stale acknowledgement: nothing to settle.
+                return;
             }
+            settleQsrEscrow(mutate s, msg.queryId, msg.amount, msg.beneficiary);
+            s.save();
+        }
+
+        PoolPayoutState => {
+            var s = QuasarDeFiStorage.load();
+            assert (
+                in.senderAddress ==
+                quasarWalletAddress(contract.getAddress(), s.qsrMaster, quasarWalletCompiledCode())
+            ) throw 1261;
+            val swap = qsrSwapOf(s.pendingQsrSwaps, msg.queryId as int257);
+            if (swap == null || swap.status != 1) {
+                return;
+            }
+            if (msg.state == 2) {
+                // A claim is in flight; keep the record for a later probe.
+                return;
+            }
+            assert (msg.state == 0 || msg.state == 1) throw 1262;
+            // state 1: the amount is escrowed for this beneficiary.
+            // state 0: the escrow was already delivered and deleted, so the
+            // swap is economically complete as well. Neither branch moves value.
+            if (msg.state == 1) {
+                assert (
+                    msg.amount == swap.qsrOut && msg.beneficiary != null &&
+                    msg.beneficiary == swap.beneficiary
+                ) throw 1263;
+            }
+            s.pendingPayouts.delete(msg.queryId as int257);
+            s.pendingQsrSwaps.delete(msg.queryId as int257);
+            s.save();
+        }
+
+        ResolveQsrSwap => {
+            val s = QuasarDeFiStorage.load();
+            val swap = qsrSwapOf(s.pendingQsrSwaps, msg.swapId as int257);
+            assert (swap != null && swap.status == 1) throw 1264;
+            assert (blockchain.now() - swap.createdAt >= QSR_SWAP_TIMEOUT) throw 1265;
+            s.save();
+            val wallet = quasarWalletAddress(
+                contract.getAddress(),
+                s.qsrMaster,
+                quasarWalletCompiledCode(),
+            );
+            val query = createMessage({
+                bounce: BounceMode.NoBounce,
+                dest: wallet,
+                value: grams("0.02"),
+                body: QueryPoolPayout { queryId: msg.swapId },
+            });
+            query.send(SEND_MODE_PAY_FEES_SEPARATELY);
         }
 
         PayoutFailed => {
@@ -1447,10 +1618,13 @@ fun onInternalMessage(in: InMessage) {
                 in.senderAddress ==
                 quasarWalletAddress(contract.getAddress(), s.qsrMaster, quasarWalletCompiledCode())
             ) throw 1105;
+            if (payoutOf(s.pendingPayouts, msg.queryId as int257) == null) {
+                // Duplicate or stale failure callback: keep the state untouched.
+                return;
+            }
             failQsrPayout(mutate s, msg.queryId, msg.amount, msg.destination);
             s.save();
         }
-
         RefundPendingQsr => {
             var s = QuasarDeFiStorage.load();
             val pending = pendingInt(s.pendingQsrDeposits, in.senderAddress);
@@ -1462,12 +1636,11 @@ fun onInternalMessage(in: InMessage) {
             unlock(mutate s);
             sendQsrPayout(mutate s, in.senderAddress, pending as coins, 3, id);
         }
-
         RetrySwapQsr => {
             var s = QuasarDeFiStorage.load();
-            val swap = s.pendingQsrSwap;
+            val swap = qsrSwapOf(s.pendingQsrSwaps, msg.swapId as int257);
             assert (
-                swap.status == 2 && swap.swapId == msg.swapId &&
+                swap != null && swap.status == 2 && swap.swapId == msg.swapId &&
                 swap.beneficiary == in.senderAddress
             ) throw 1244;
             assert (!isZeroAddress(msg.destination) && swap.qsrOut > 0) throw 1245;
@@ -1475,19 +1648,21 @@ fun onInternalMessage(in: InMessage) {
             val id = nextPayoutId(mutate s);
             s.qsrReserve -= swap.qsrOut;
             s.feeAccumulatedQsr += swap.feeQsr;
-            s.pendingQsrSwap.status = 1;
-            s.pendingQsrSwap.payoutId = id;
-            s.pendingQsrSwap.destination = msg.destination;
+            var updated = swap;
+            updated.status = 1;
+            updated.payoutId = id;
+            updated.destination = msg.destination;
+            updated.createdAt = blockchain.now() as uint32;
+            s.pendingQsrSwaps.set(msg.swapId as int257, updated.toWireCell());
             unlock(mutate s);
             s.save();
             sendQsrPayout(mutate s, msg.destination, swap.qsrOut, 4, id);
         }
-
         ClaimSwapTonRefund => {
             var s = QuasarDeFiStorage.load();
-            val swap = s.pendingQsrSwap;
+            val swap = qsrSwapOf(s.pendingQsrSwaps, msg.swapId as int257);
             assert (
-                swap.status == 2 && swap.swapId == msg.swapId &&
+                swap != null && swap.status == 2 && swap.swapId == msg.swapId &&
                 swap.beneficiary == in.senderAddress
             ) throw 1246;
             assert (swap.tonIn > 0 && s.tonReserve >= swap.tonIn) throw 1247;
@@ -1516,20 +1691,11 @@ fun onInternalMessage(in: InMessage) {
                         stage: 0,
                     }.toWireCell(),
                 );
-            s.pendingQsrSwap.status = 0;
-            s.pendingQsrSwap.swapId = 0;
-            s.pendingQsrSwap.payoutId = 0;
-            s.pendingQsrSwap.beneficiary = s.owner;
-            s.pendingQsrSwap.destination = s.owner;
-            s.pendingQsrSwap.tonIn = 0;
-            s.pendingQsrSwap.qsrOut = 0;
-            s.pendingQsrSwap.feeQsr = 0;
+            s.pendingQsrSwaps.delete(msg.swapId as int257);
             unlock(mutate s);
-            processDeferredBuyback(mutate s);
             s.save();
             sendTonPayout(in.senderAddress, swap.tonIn, msg.swapId);
         }
-
         ClaimTonPayout => {
             var s = QuasarDeFiStorage.load();
             val claim = tonPayoutOf(s.pendingTonPayouts, msg.claimId as int257);
@@ -1592,7 +1758,6 @@ fun onInternalMessage(in: InMessage) {
         AddLiquidity => {
             var s = QuasarDeFiStorage.load();
             requireActive(s);
-            requireNoPendingQsrSwap(s);
             lock(mutate s);
             requireDeadline(msg.deadline);
             assert (msg.tonAmount > 0 && msg.qsrAmount > 0) throw 1120;
@@ -1651,7 +1816,6 @@ fun onInternalMessage(in: InMessage) {
 
         RemoveLiquidity => {
             var s = QuasarDeFiStorage.load();
-            requireNoPendingQsrSwap(s);
             lock(mutate s);
             requireDeadline(msg.deadline);
             val current = lpBalanceOf(s.lpBalances, in.senderAddress);
@@ -1705,7 +1869,6 @@ fun onInternalMessage(in: InMessage) {
         SwapToTon => {
             var s = QuasarDeFiStorage.load();
             requireActive(s);
-            requireNoPendingQsrSwap(s);
             lock(mutate s);
             requireDeadline(msg.deadline);
             assert (msg.qsrAmount > 0 && s.qsrReserve > 0) throw 1140;
@@ -1757,7 +1920,6 @@ fun onInternalMessage(in: InMessage) {
         SwapToQsr => {
             var s = QuasarDeFiStorage.load();
             requireActive(s);
-            requireNoPendingQsrSwap(s);
             lock(mutate s);
             requireDeadline(msg.deadline);
             assert (msg.tonAmount > 0 && s.tonReserve > 0) throw 1150;
@@ -1774,16 +1936,23 @@ fun onInternalMessage(in: InMessage) {
             s.qsrReserve -= qsrOut;
             s.feeAccumulatedQsr += fee;
             val id = nextPayoutId(mutate s);
-            s.pendingQsrSwap = PendingQsrSwap {
-                status: 1,
-                swapId: id,
-                payoutId: id,
-                beneficiary: in.senderAddress,
-                destination: in.senderAddress,
-                tonIn: msg.tonAmount,
-                qsrOut,
-                feeQsr: fee,
-            };
+            s
+                .pendingQsrSwaps
+                .set(
+                    id as int257,
+                    PendingQsrSwap {
+                        status: 1,
+                        swapId: id,
+                        payoutId: id,
+                        beneficiary: in.senderAddress,
+                        destination: in.senderAddress,
+                        tonIn: msg.tonAmount,
+                        qsrOut,
+                        feeQsr: fee,
+                        createdAt: blockchain.now() as uint32,
+                    }.toWireCell(),
+                );
+            s.lastQsrSwapId = id;
             unlock(mutate s);
             val excess = in.valueCoins - msg.tonAmount;
             s.save();
@@ -1804,6 +1973,16 @@ fun onInternalMessage(in: InMessage) {
                 qsrOut as int257,
                 fee as int257,
             );
+        }
+
+        ExecuteHeldBuyback => {
+            var s = QuasarDeFiStorage.load();
+            val held = heldBuybackOf(s.heldBuybacks, msg.queryId as int257);
+            assert (held != null) throw 1266;
+            // The amount is already part of qsrReserve; only the swap is missing.
+            assert (buybackIsExecutable(s, held.amount)) throw 1267;
+            s.heldBuybacks.delete(msg.queryId as int257);
+            executeBuybackSwap(mutate s, held.amount, held.queryId);
         }
 
         ClaimFarmRewards => {

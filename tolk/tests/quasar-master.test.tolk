@@ -508,3 +508,115 @@ get fun `test quasar master: ToggleMinting changes mintability without changing 
     expect(master.getJettonData().mintable).toEqual(true);
     expect(master.isTradingEnabled()).toEqual(true);
 }
+
+fun deployMasterWithBuyback(
+    owner: Treasury,
+    defi: Treasury,
+    pending: coins,
+    queryId: uint64,
+): QuasarMaster {
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.defiAddress = defi.address;
+    storage.core.treasury = owner.address;
+    storage.core.buybackSwapPending = pending;
+    storage.core.buybackSwapQueryId = queryId;
+    storage.core.buybackSwapDefiAddress = defi.address;
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+    return master;
+}
+
+get fun `test quasar master: BuybackHeld clears the pending swap without crediting the pool`() {
+    val owner = testing.treasury("quasar-master-held-owner");
+    val defi = testing.treasury("quasar-master-held-defi");
+    val amount = grams("1");
+    val master = deployMasterWithBuyback(owner, defi, amount, 77);
+    expect(master.getBuybackState().buybackSwapPending).toEqual(amount);
+
+    val forged = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: BuybackHeld {
+                queryId: 77,
+                amount,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<BuybackHeld>({
+        to: master.address,
+        exitCode: 1221,
+    });
+
+    val mismatch = net.send(
+        defi.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: BuybackHeld {
+                queryId: 78,
+                amount,
+            },
+        }),
+    );
+    expect(mismatch).toHaveFailedTx<BuybackHeld>({
+        to: master.address,
+        exitCode: 1222,
+    });
+
+    val held = net.send(
+        defi.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: BuybackHeld {
+                queryId: 77,
+                amount,
+            },
+        }),
+    );
+    expect(held).toHaveSuccessfulTx<BuybackHeld>({ to: master.address });
+    expect(master.getBuybackState().buybackSwapPending).toEqual(0);
+    expect(master.getBuybackState().pool).toEqual(0);
+}
+
+get fun `test quasar master: unsolicited BuybackTon proceeds reach the treasury`() {
+    val owner = testing.treasury("quasar-master-unsolicited-owner");
+    val defi = testing.treasury("quasar-master-unsolicited-defi");
+    val master = deployMasterWithBuyback(owner, defi, 0, 0);
+    val tonOut = grams("0.2");
+
+    val proceeds = net.send(
+        defi.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.25"),
+            dest: master.address,
+            body: BuybackTon {
+                queryId: 91,
+                tonAmount: tonOut,
+                qsrSwapped: grams("1"),
+            },
+        }),
+    );
+    expect(proceeds).toHaveSuccessfulTx<BuybackTon>({ to: master.address });
+    expect(proceeds).toHaveSuccessfulTx({ to: owner.address });
+    expect(master.getBuybackState().totalTonSpent).toEqual(tonOut);
+}

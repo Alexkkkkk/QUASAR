@@ -46,7 +46,17 @@ fi
 
 if [[ "$INSTALLED" != "$PINNED" ]]; then
   echo "== installing acton $PINNED (found: ${INSTALLED:-none})"
-  curl -LsSf https://github.com/ton-blockchain/acton/releases/latest/download/acton-installer.sh | sh
+  # Download the installer from the pinned tag, not from `latest`: the latest
+  # channel tracks trunk and would install a version that the check below
+  # immediately rejects.
+  INSTALLER="$(mktemp)"
+  PINNED_URL="https://github.com/ton-blockchain/acton/releases/download/v${PINNED}/acton-installer.sh"
+  if ! curl -fsSL "$PINNED_URL" -o "$INSTALLER"; then
+    echo "warning: no installer asset for v$PINNED, falling back to the latest channel" >&2
+    curl -LsSf https://github.com/ton-blockchain/acton/releases/latest/download/acton-installer.sh -o "$INSTALLER"
+  fi
+  sh "$INSTALLER"
+  rm -f "$INSTALLER"
   # The installer writes to $HOME/.acton/bin; make it visible to this shell.
   export PATH="$HOME/.acton/bin:$PATH"
 fi

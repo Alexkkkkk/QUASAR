@@ -133,10 +133,6 @@ struct (0x2c7e91a4) BuybackTon {
     qsrSwapped: coins
 }
 
-struct (0x2bbbd37d) CancelBuybackSwap {
-    queryId: uint64
-}
-
 struct (0xb80506f0) CancelOwnerTransfer {}
 
 struct (0xbe1052b1) ClaimReferralRewards {}
@@ -277,6 +273,11 @@ struct (0xdd8529b9) EventBurn {
 struct (0x7cd3411d) EventBuybackExecuted {
     tonSpent: int257
     qsrBurned: int257
+}
+
+struct (0x2a9f4c17) EventBuybackHeld {
+    queryId: uint64
+    amount: int257
 }
 
 struct (0xdca2c249) EventBuybackSwapped {
@@ -1275,7 +1276,7 @@ type AllowedMessageToQuasarMaster =
     | AiSignedDecision
     | AiToggleMinting
     | BuybackTon
-    | CancelBuybackSwap
+    | BuybackHeld
     | CancelOwnerTransfer
     | ClaimReferralRewards
     | ClaimRewards
@@ -2235,24 +2236,27 @@ fun onInternalMessage(in: InMessage) {
             executeBuyback(mutate s);
             s.save();
         }
-        CancelBuybackSwap => {
+        BuybackHeld => {
             var s = QuasarMasterStorage.load();
-            requireOwner(s, in.senderAddress);
+            assert (
+                !isZeroAddress(s.core.defiAddress) && in.senderAddress == s.core.defiAddress &&
+                msg.amount > 0
+            ) throw 1221;
             assert (
                 s.core.buybackSwapPending > 0 && msg.queryId == s.core.buybackSwapQueryId &&
-                blockchain.now() - s.core.lastBuybackTime >= BUYBACK_CALLBACK_TIMEOUT
-            ) throw 1107;
-            val amount = s.core.buybackSwapPending;
+                msg.amount == s.core.buybackSwapPending
+            ) throw 1222;
+            // DeFi holds the QSR under heldBuybacks[queryId]. The pool is not
+            // credited back: the amount is already committed to a buyback and
+            // will reach the treasury through ExecuteHeldBuyback.
             s.core.buybackSwapPending = 0;
             s.core.buybackSwapQueryId = 0;
             s.core.buybackSwapDefiAddress = ZERO_ADDRESS;
             s.save();
-            emitAdmin(
-                "CancelBuybackSwap",
-                in.senderAddress,
-                msg.queryId as int257,
-                amount as int257,
-            );
+            createExternalLogMessage({ dest: createAddressNone(), body: EventBuybackHeld {
+                    queryId: msg.queryId,
+                    amount: msg.amount as int257,
+                } }).send(SEND_MODE_IGNORE_ERRORS);
         }
         Stake => {
             var s = QuasarMasterStorage.load();
@@ -3207,11 +3211,32 @@ fun onInternalMessage(in: InMessage) {
         BuybackTon => {
             var s = QuasarMasterStorage.load();
             assert (
-                !isZeroAddress(s.core.buybackSwapDefiAddress) &&
-                in.senderAddress == s.core.buybackSwapDefiAddress &&
+                !isZeroAddress(s.core.defiAddress) && in.senderAddress == s.core.defiAddress &&
                 msg.tonAmount > 0 &&
-                in.valueCoins >= msg.tonAmount - grams("0.02") &&
-                s.core.buybackSwapPending > 0 &&
+                in.valueCoins >= msg.tonAmount - grams("0.02")
+            ) throw 1220;
+            if (s.core.buybackSwapPending == 0) {
+                // A held buyback executed later by ExecuteHeldBuyback. There is
+                // no pending swap to match, but the proceeds are still genuine
+                // DeFi-originated buyback revenue and belong to the treasury.
+                s.core.totalTonSpentOnBuyback += msg.tonAmount;
+                s.save();
+                if (!isZeroAddress(s.core.treasury)) {
+                    val treasuryPayout = createMessage({
+                        bounce: BounceMode.NoBounce,
+                        dest: s.core.treasury,
+                        value: msg.tonAmount,
+                    });
+                    treasuryPayout.send(SEND_MODE_PAY_FEES_SEPARATELY);
+                }
+                createExternalLogMessage({ dest: createAddressNone(), body: EventBuybackSwapped {
+                        queryId: msg.queryId,
+                        qsrIn: msg.qsrSwapped as int257,
+                        tonOut: msg.tonAmount as int257,
+                    } }).send(SEND_MODE_IGNORE_ERRORS);
+                return;
+            }
+            assert (
                 msg.queryId == s.core.buybackSwapQueryId &&
                 msg.qsrSwapped == s.core.buybackSwapPending
             ) throw 1220;

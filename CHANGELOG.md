@@ -1,4 +1,12 @@
 # Changelog
+## 2026-11-29 — fix(defi): escrow-расчёты QSR и снятие глобального lock (#300, T-34)
+- Аудит issue #300 нашёл четыре дефекта сверх исходного описания: `requireNoPendingQsrSwap` блокировал все операции с резервом из-за одного зависшего payout (постоянный DoS ценой одного swap), revert в buyback-уведомлении оставлял QSR вне учёта, `CancelBuybackSwap` очищал Master без ответа DeFi, а `deferredBuyback` был единственным слотом вместо очереди. Протокол зафиксирован в `docs/protocol/QSR_SETTLEMENT_V3.md`.
+- Кошелёк пула переведён на escrow: `PoolPayout` списывает сумму в `pendingPoolPayouts` и атомарно отвечает `PayoutEscrowed`; `ClaimPoolPayout` доставляет выплату beneficiary (или permissionless на него), `TokenExcesses` подтверждает доставку, bounce сохраняет escrow и сбрасывает только маркер попытки. `QueryPoolPayout` отдаёт `PoolPayoutState`.
+- DeFi хранит per-swap реестр `pendingQsrSwaps` (`status` 1/2, `createdAt`), принимает `PayoutEscrowed`/`PoolPayoutState`/`ResolveQsrSwap`, исполняет `heldBuybacks` через `ExecuteHeldBuyback` и находит swap по payout ID через `qsrSwapByPayout`. Глобальный lock и `deferredBuyback` удалены.
+- Master: `CancelBuybackSwap` удалён, добавлен `BuybackHeld` с `EventBuybackHeld`; `BuybackTon` при `buybackSwapPending == 0` принимает proceeds исполненного held-buyback и отправляет их в treasury.
+- Recovery-блок DeFi получил версию 3; decoder принимает v1/v2 и нормализует single-slot swap и активный deferred buyback в новые map. Layout кошелька расширен `pendingPoolPayoutClaims`, поэтому upgrade поверх live адреса запрещён — cutover только fresh StateInit.
+- Acton: 100 тестов зелёные (было 93), включая legacy v1/v2 fixtures, параллельные payout'ы, `ResolveQsrSwap` до/после таймаута, подделки и дубликаты callback'ов, held buyback и Master-side `BuybackHeld`/unsolicited `BuybackTon`. `scripts/setup-toolchain.sh` теперь скачивает installer закреплённого тега, а не `latest`.
+- Изменение кода меняет code hash и адреса производных контрактов; ABI snapshots и `docs/build-hashes.json` пересобраны. Deployment остаётся NO-GO до независимого аудита и testnet rehearsal.
 
 ## 2026-10-23 — fix(tolk): завершение адаптации ABI и build publication (#293)
 

@@ -1085,6 +1085,26 @@
           }
         },
         {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        }
+      ],
+      "name": "BuybackHeld",
+      "opcode": "0x3e7a5b19"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
           "name": "tonAmount",
           "type": {
             "optional": false,
@@ -1101,19 +1121,6 @@
       ],
       "name": "BuybackTon",
       "opcode": "0x2c7e91a4"
-    },
-    {
-      "fields": [
-        {
-          "name": "queryId",
-          "type": {
-            "optional": false,
-            "type": "uint64"
-          }
-        }
-      ],
-      "name": "CancelBuybackSwap",
-      "opcode": "0x2bbbd37d"
     },
     {
       "fields": [],

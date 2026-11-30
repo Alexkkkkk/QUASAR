@@ -611,25 +611,37 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
   - Приёмка: adversarial TWAP/flash manipulation и timestamp/replay/property tests, invariants для solvency, reserves, mint limits и pause, differential Acton/native tests, ABI/storage compatibility plan, новый security review и полный CI. Автоматически сгенерированные значения не считаются одобрением экономических параметров; до согласования лимитов эта задача остаётся design-only.
   - Источники: [TON message handling](https://docs.ton.org/tolk/features/message-handling), [TON security techniques](https://docs.ton.org/contracts/techniques/security), [TON internal messages](https://docs.ton.org/foundations/messages/internal).
 
-- [ ] **T-34 Закрыть cross-protocol buyback race и legacy pending-payout cutover.**
-  - Независимый Acton review 2026-10-23 обнаружил, что Master может прислать
-    buyback `TokenNotification` во время `pendingQsrSwap`; DeFi сейчас отклоняет
-    notification после зачисления Jetton в pool wallet, оставляя QSR вне учёта.
-    Нужны replay-safe очередь/отложенная обработка и согласованная отмена timeout
-    между Master и DeFi; нельзя размораживать резервы или терять callback.
-  - Старый `PendingTonPayout` decoder заполняет добавленные `activeAttemptId` и
-    `claimId` нулями, а новые callback checks требуют совпадающего attempt ID.
-    Либо нормализовать legacy in-flight записи с тестами старого cell layout, либо
-    зафиксировать отдельный fresh-StateInit cutover и доказать, что upgrade поверх
-    live адреса запрещён.
-  - Приёмка: Acton traces для buyback при status 1/2, timeout/cancel, повторов и
-    QSR/TON bounce; legacy cell fixtures и old callback cases; reserve, token
-    wallet balance, Master accounting и replay invariants; все release gates.
-    До закрытия deployment/cutover запрещён.
+- [x] **T-34 Закрыть cross-protocol buyback race и legacy pending-payout cutover.**
+  - Выполнено 2026-11-29 в ветке `fix/issue-300-settlement-v3` по протоколу
+    Settlement v3 (`docs/protocol/QSR_SETTLEMENT_V3.md`). Аудит нашёл четыре
+    дефекта сверх исходного описания: глобальный lock `requireNoPendingQsrSwap`
+    (F-1, постоянный DoS ценой одного swap), revert в buyback-уведомлении (F-2),
+    расхождение учёта при `CancelBuybackSwap` (F-3) и единственный слот
+    `deferredBuyback` (F-4).
+  - Реализовано: escrow-схема выплат QSR в кошельке пула (`PoolPayout` →
+    `PayoutEscrowed`, `ClaimPoolPayout`, `QueryPoolPayout`, `PayoutDelivered`/
+    `PayoutFailed`), per-swap реестр `pendingQsrSwaps` со `status` 1/2 и
+    `createdAt`, `ResolveQsrSwap` с таймаутом 3600 c, `heldBuybacks` +
+    `ExecuteHeldBuyback`, `BuybackHeld` вместо `CancelBuybackSwap`,
+    `qsrSwapByPayout` для обратного поиска payout → swap. Глобальный lock
+    удалён: ни один незавершённый swap не блокирует AddLiquidity/RemoveLiquidity/
+    SwapToTon/SwapToQsr/buyback.
+  - Legacy cutover: decoder принимает recovery-блоки v1 и v2, нормализует
+    single-slot swap в map и активный `deferredBuyback` в `heldBuybacks`;
+    добавлены fixtures старого cell layout (v1 и v2) с проверкой, что
+    retry/execute действительно достигают декодированных записей. Отдельный
+    fresh-StateInit cutover зафиксирован: layout кошелька расширен
+    `pendingPoolPayoutClaims`, upgrade поверх live адреса запрещён.
+  - Приёмка: 100 Acton-тестов зелёные, включая escrow accept/bounce, claim
+    success/bounce/retry, авторизацию claim, подделки и дубликаты callback'ов,
+    `ResolveQsrSwap` до/после таймаута, параллельные payout'ы, held buyback,
+    legacy v1/v2, `BuybackHeld` и unsolicited `BuybackTon`.
+  - Остаётся вне задачи: независимый внешний аудит, testnet rehearsal,
+    deployment/cutover. До них deployment остаётся NO-GO.
   - Источники: [TON internal messages](https://docs.ton.org/foundations/messages/internal),
     [Tolk bounce handling](https://docs.ton.org/tolk/features/message-handling),
+    [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
     [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview).
-
 - [ ] **T-35 Acton generation/scripting integrity regressions.**
   - В `tests/test_sync_acton.py` проверить, что изменение `tolk/Acton.toml`
     обнаруживается `sync.check()` без запуска tools/публикации артефактов; также

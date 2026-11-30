@@ -1,3 +1,4 @@
+import "@acton/build"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
@@ -137,6 +138,23 @@ fun defiPoolWalletAddress(fixture: DeFiFixture): address {
         quasarWalletCompiledCode(),
     );
     return poolWallet.calculateAddress();
+}
+
+fun claimPoolPayout(
+    fixture: DeFiFixture,
+    beneficiary: Treasury,
+    queryId: uint64,
+    destination: address,
+): SendResultList {
+    return net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: defiPoolWalletAddress(fixture),
+            body: ClaimPoolPayout { queryId, destination },
+        }),
+    );
 }
 
 // This constructs a bounced dispatch vector for handler tests; sender provenance
@@ -358,7 +376,7 @@ get fun `test quasar defi: rejected removal QSR payout restores LP and farm stak
     expect(fixture.defi.farmInfo().staked).toEqual(beforeFarm);
 }
 
-get fun `test quasar defi: failed QSR swap can be refunded in TON and unlock the pool`() {
+get fun `test quasar defi: failed QSR swap is refundable without blocking new swaps`() {
     val fixture = setupDeFi();
     val provider = testing.treasury("quasar-defi-qsr-refund-provider");
     addInitialLiquidity(fixture, provider);
@@ -400,7 +418,10 @@ get fun `test quasar defi: failed QSR swap can be refunded in TON and unlock the
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve);
     expect(fixture.defi.feeAccumulatedQsr()).toEqual(0);
 
-    val blocked = fixture
+    // No global lock: a fresh swap is accepted while the failed one still
+    // waits for its TON refund.
+    val secondQuote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val accepted = fixture
         .defi
         .sendSwapToQsr(
             provider.address,
@@ -409,7 +430,7 @@ get fun `test quasar defi: failed QSR swap can be refunded in TON and unlock the
             (testing.getNow() + 3600) as uint32,
             { bounce: false, value: tonIn },
         );
-    expect(blocked).toHaveFailedTx<SwapToQsr>({ to: fixture.defi.address, exitCode: 1243 });
+    expect(accepted).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
 
     val refund = net.send(
         provider.address,
@@ -421,11 +442,14 @@ get fun `test quasar defi: failed QSR swap can be refunded in TON and unlock the
         }),
     );
     expect(refund).toHaveSuccessfulTx<ClaimSwapTonRefund>({ to: fixture.defi.address });
-    expect(refund).toHaveSuccessfulTx<TonPayout>({ from: fixture
-            .defi
-            .address, to: provider.address });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve);
-    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve);
+    expect(refund).toHaveSuccessfulTx<TonPayout>({
+        from: fixture.defi.address,
+        to: provider.address,
+    });
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve + tonIn);
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(
+        before.qsrReserve - secondQuote.qsrOut,
+    );
     expect(fixture.defi.tonClaimsHeld()).toEqual(0);
 }
 
@@ -492,7 +516,7 @@ get fun `test quasar defi: bounced PoolPayout restores swap and unlocks TON refu
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve);
 }
 
-get fun `test quasar defi: buyback notification is deferred across pending QSR settlement`() {
+get fun `test quasar defi: buyback executes immediately while a QSR payout is pending`() {
     val fixture = setupDeFi();
     val provider = testing.treasury("quasar-defi-deferred-buyback-provider");
     addInitialLiquidity(fixture, provider);
@@ -518,7 +542,7 @@ get fun `test quasar defi: buyback notification is deferred across pending QSR s
 
     val poolWallet = defiPoolWalletAddress(fixture);
     val marker = beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse();
-    val deferred = fixture
+    val buyback = fixture
         .defi
         .sendTokenNotification(
             poolWallet,
@@ -528,88 +552,122 @@ get fun `test quasar defi: buyback notification is deferred across pending QSR s
             marker,
             { bounce: false, value: grams("0.1") },
         );
-    expect(deferred).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
-    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve - quote.qsrOut);
-
-    val providerWallet = quasarWalletAddress(
-        provider.address,
-        fixture.qsrMaster.address,
-        quasarWalletCompiledCode(),
-    );
-    val settled = fixture
-        .defi
-        .sendTokenExcesses(
-            providerWallet,
-            (QUASAR_POOL_PAYOUT_MARKER + 1) as uint64,
-            { bounce: false, value: grams("0.1") },
-        );
-    expect(settled).toHaveSuccessfulTx<TokenExcesses>({ to: fixture.defi.address });
-    expect(settled).toHaveSuccessfulTx<BuybackTon>({
+    expect(buyback).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
+    // The notification is no longer deferred behind the pending payout.
+    expect(buyback).toHaveSuccessfulTx<BuybackTon>({
         from: fixture.defi.address,
         to: fixture.qsrMaster.address,
     });
-}
-
-get fun `test quasar defi: deferred buyback survives failed QSR payout until refund`() {
-    val fixture = setupDeFi();
-    val provider = testing.treasury("quasar-defi-deferred-refund-provider");
-    addInitialLiquidity(fixture, provider);
-    val tonIn = grams("0.1");
-    val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
-    val cursor = testing.createTraceIterationCursor(
-        provider.address,
-        createMessage({
-            bounce: BounceMode.NoBounce,
-            value: tonIn,
-            dest: fixture.defi.address,
-            body: SwapToQsr {
-                tonAmount: tonIn,
-                minQsrOut: 0,
-                deadline: (testing.getNow() + 3600) as uint32,
-            },
-        }),
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(
+        before.qsrReserve - quote.qsrOut + grams("1"),
     );
-    val root = cursor.executeN(1);
-    expect(root).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
-    cursor.close();
 
-    val poolWallet = defiPoolWalletAddress(fixture);
-    val marker = beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse();
-    val deferred = fixture
+    // The pending swap is settled independently by the escrow acknowledgement.
+    val settled = fixture
         .defi
-        .sendTokenNotification(
-            poolWallet,
-            9101,
-            grams("1"),
-            fixture.qsrMaster.address,
-            marker,
-            { bounce: false, value: grams("0.1") },
-        );
-    expect(deferred).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
-
-    val failed = fixture
-        .defi
-        .sendPayoutFailed(
+        .sendPayoutEscrowed(
             poolWallet,
             1,
             quote.qsrOut as coins,
             provider.address,
             { bounce: false, value: grams("0.1") },
         );
-    expect(failed).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
+    expect(settled).toHaveSuccessfulTx<PayoutEscrowed>({ to: fixture.defi.address });
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(
+        before.qsrReserve - quote.qsrOut + grams("1"),
+    );
+}
 
-    val refund = fixture
+get fun `test quasar defi: held buyback executes once the pool can absorb it`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-deferred-refund-provider");
+    addInitialLiquidity(fixture, provider);
+    val before = fixture.defi.poolInfo();
+    val heldAmount = grams("39");
+    val poolWallet = defiPoolWalletAddress(fixture);
+    val marker = beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse();
+
+    // 30 QSR against a 100 QSR reserve exceeds maxTradeBps, so the buyback is
+    // recorded as a held obligation instead of reverting the notification.
+    val held = fixture
         .defi
-        .sendClaimSwapTonRefund(
-            provider.address,
-            1,
+        .sendTokenNotification(
+            poolWallet,
+            9101,
+            heldAmount,
+            fixture.qsrMaster.address,
+            marker,
             { bounce: false, value: grams("0.1") },
         );
-    expect(refund).toHaveSuccessfulTx<ClaimSwapTonRefund>({ to: fixture.defi.address });
-    expect(refund).toHaveSuccessfulTx<TonPayout>({ to: provider.address });
-    expect(refund).toHaveSuccessfulTx<BuybackTon>({
+    expect(held).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
+    expect(held).toHaveSuccessfulTx<BuybackHeld>({
         from: fixture.defi.address,
         to: fixture.qsrMaster.address,
+    });
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve + heldAmount);
+
+    val tooEarly = fixture
+        .defi
+        .sendExecuteHeldBuyback(
+            provider.address,
+            9101,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(tooEarly).toHaveFailedTx<ExecuteHeldBuyback>({
+        to: fixture.defi.address,
+        exitCode: 1267,
+    });
+
+    // Each add is capped at 30% of both reserves, so deepen the pool twice.
+    val depthA = testing.treasury("quasar-defi-buyback-depth-a");
+    val depthB = testing.treasury("quasar-defi-buyback-depth-b");
+    depositQsrToDeFi(fixture, depthA, grams("25"), 9102);
+    val firstAdd = fixture
+        .defi
+        .sendAddLiquidity(
+            depthA.address,
+            grams("0.25"),
+            grams("25"),
+            0,
+            (testing.getNow() + 3600) as uint32,
+            { bounce: false, value: grams("0.25") },
+        );
+    expect(firstAdd).toHaveSuccessfulTx<AddLiquidity>({ to: fixture.defi.address });
+    depositQsrToDeFi(fixture, depthB, grams("25"), 9103);
+    val secondAdd = fixture
+        .defi
+        .sendAddLiquidity(
+            depthB.address,
+            grams("0.25"),
+            grams("25"),
+            0,
+            (testing.getNow() + 3600) as uint32,
+            { bounce: false, value: grams("0.25") },
+        );
+    expect(secondAdd).toHaveSuccessfulTx<AddLiquidity>({ to: fixture.defi.address });
+    val executable = fixture
+        .defi
+        .sendExecuteHeldBuyback(
+            provider.address,
+            9101,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(executable).toHaveSuccessfulTx<ExecuteHeldBuyback>({ to: fixture.defi.address });
+    expect(executable).toHaveSuccessfulTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+
+    val replay = fixture
+        .defi
+        .sendExecuteHeldBuyback(
+            provider.address,
+            9101,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(replay).toHaveFailedTx<ExecuteHeldBuyback>({
+        to: fixture.defi.address,
+        exitCode: 1266,
     });
 }
 
@@ -664,14 +722,26 @@ get fun `test quasar defi: failed QSR payout can be retried and settles before t
         }),
     );
     expect(retried).toHaveSuccessfulTx<RetrySwapQsr>({ to: fixture.defi.address });
+    val poolWallet = defiPoolWalletAddress(fixture);
+    expect(retried).toHaveSuccessfulTx<PoolPayout>({
+        from: fixture.defi.address,
+        to: poolWallet,
+    });
+    expect(retried).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: poolWallet,
+        to: fixture.defi.address,
+    });
+
     val providerWallet = quasarWalletAddress(
         provider.address,
         fixture.qsrMaster.address,
         quasarWalletCompiledCode(),
     );
-    expect(retried).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
-        to: fixture.defi.address,
+    val claimed = claimPoolPayout(fixture, provider, 2, provider.address);
+    expect(claimed).toHaveSuccessfulTx<ClaimPoolPayout>({ to: poolWallet });
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: poolWallet,
+        to: provider.address,
     });
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
         quote.qsrOut,
@@ -884,7 +954,8 @@ get fun `test quasar defi: forged PoolPayout bounce from an unrelated sender pre
     expect(fixture.defi.tonPayoutClaim(1)).toEqual(beforeClaim);
     expect(fixture.defi.tonClaimsHeld()).toEqual(beforeHeld);
 
-    val blocked = fixture
+    // The forged bounce changed nothing and the pending swap holds no lock.
+    val accepted = fixture
         .defi
         .sendSwapToQsr(
             provider.address,
@@ -893,7 +964,7 @@ get fun `test quasar defi: forged PoolPayout bounce from an unrelated sender pre
             (testing.getNow() + 3600) as uint32,
             { bounce: false, value: tonIn },
         );
-    expect(blocked).toHaveFailedTx<SwapToQsr>({ to: fixture.defi.address, exitCode: 1243 });
+    expect(accepted).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
 }
 
 get fun `test quasar defi: truncated TON payout bounce payloads preserve claim and reserves`() {
@@ -1014,7 +1085,7 @@ get fun `test quasar defi: normal SwapToTon consumes deposit and settles TON pay
     expect(fixture.defi.pendingQsrDeposit(provider.address)).toEqual(0);
 }
 
-get fun `test quasar defi: normal SwapToQsr settles QSR excess and clears pending lock`() {
+get fun `test quasar defi: normal SwapToQsr escrows QSR and settles without a lock`() {
     val fixture = setupDeFi();
     val provider = testing.treasury("quasar-defi-normal-swap-qsr-provider");
     addInitialLiquidity(fixture, provider);
@@ -1022,6 +1093,7 @@ get fun `test quasar defi: normal SwapToQsr settles QSR excess and clears pendin
     val beforeFee = fixture.defi.feeAccumulatedQsr();
     val tonIn = grams("0.1");
     val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val poolWallet = defiPoolWalletAddress(fixture);
     val providerWallet = quasarWalletAddress(
         provider.address,
         fixture.qsrMaster.address,
@@ -1038,16 +1110,31 @@ get fun `test quasar defi: normal SwapToQsr settles QSR excess and clears pendin
             { bounce: false, value: tonIn },
         );
     expect(swap).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
-    expect(swap).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
+    expect(swap).toHaveSuccessfulTx<PoolPayout>({
+        from: fixture.defi.address,
+        to: poolWallet,
+    });
+    expect(swap).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: poolWallet,
         to: fixture.defi.address,
+    });
+    // The beneficiary is paid by claiming the escrow, not by a forwarded
+    // transfer, so its wallet is not even deployed at settlement time.
+    expect(testing.isDeployed(providerWallet)).toEqual(false);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve + tonIn);
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve - quote.qsrOut);
+    expect(fixture.defi.feeAccumulatedQsr()).toEqual(beforeFee + quote.fee);
+
+    val claimed = claimPoolPayout(fixture, provider, 1, provider.address);
+    expect(claimed).toHaveSuccessfulTx<ClaimPoolPayout>({ to: poolWallet });
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: poolWallet,
+        to: provider.address,
     });
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
         quote.qsrOut,
     );
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve + tonIn);
-    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve - quote.qsrOut);
-    expect(fixture.defi.feeAccumulatedQsr()).toEqual(beforeFee + quote.fee);
+
     val nextSwap = fixture
         .defi
         .sendSwapToQsr(
@@ -1107,12 +1194,17 @@ get fun `test quasar defi: proportional liquidity add and successful remove sett
             { bounce: false, value: grams("0.1") },
         );
     expect(removed).toHaveSuccessfulTx<RemoveLiquidity>({ to: fixture.defi.address });
-    expect(removed).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
+    expect(removed).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: defiPoolWalletAddress(fixture),
         to: fixture.defi.address,
     });
     expect(removed).toHaveSuccessfulTx<TonPayout>({
         from: fixture.defi.address,
+        to: secondProvider.address,
+    });
+    val claimed = claimPoolPayout(fixture, secondProvider, 1, secondProvider.address);
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: defiPoolWalletAddress(fixture),
         to: secondProvider.address,
     });
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
@@ -1271,7 +1363,8 @@ get fun `test quasar defi: truncated PoolPayout bounce payloads preserve pending
     expect(fixture.defi.tonPayoutClaim(1)).toEqual(beforeClaim);
     expect(fixture.defi.tonClaimsHeld()).toEqual(beforeHeld);
 
-    val stillPending = fixture
+    // The malformed bounces left the pending swap intact, but it holds no lock.
+    val accepted = fixture
         .defi
         .sendSwapToQsr(
             provider.address,
@@ -1280,7 +1373,7 @@ get fun `test quasar defi: truncated PoolPayout bounce payloads preserve pending
             (testing.getNow() + 3600) as uint32,
             { bounce: false, value: tonIn },
         );
-    expect(stillPending).toHaveFailedTx<SwapToQsr>({ to: fixture.defi.address, exitCode: 1243 });
+    expect(accepted).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
 }
 
 get fun `test quasar defi: farm config accrual and payout bounce restore reward exactly once before retry`() {
@@ -1365,10 +1458,7 @@ get fun `test quasar defi: farm config accrual and payout bounce restore reward 
             provider.address,
             { bounce: false, value: grams("0.1") },
         );
-    expect(replayedFailure).toHaveFailedTx<PayoutFailed>({
-        to: fixture.defi.address,
-        exitCode: 1106,
-    });
+    expect(replayedFailure).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
     expect(fixture.defi.userFarm(provider.address).pending).toEqual(expectedReward);
     expect(fixture.defi.farmRewardReserve()).toEqual(reserveAfterClaim);
 
@@ -1379,9 +1469,14 @@ get fun `test quasar defi: farm config accrual and payout bounce restore reward 
             { bounce: false, value: grams("0.1") },
         );
     expect(retried).toHaveSuccessfulTx<ClaimFarmRewards>({ to: fixture.defi.address });
-    expect(retried).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
+    expect(retried).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: poolWallet,
         to: fixture.defi.address,
+    });
+    val claimed = claimPoolPayout(fixture, provider, 2, provider.address);
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: poolWallet,
+        to: provider.address,
     });
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
         expectedReward,
@@ -1505,10 +1600,7 @@ get fun `test quasar defi: bounced pending QSR refund is restored once and retry
             provider.address,
             { bounce: false, value: grams("0.1") },
         );
-    expect(replayedFailure).toHaveFailedTx<PayoutFailed>({
-        to: fixture.defi.address,
-        exitCode: 1106,
-    });
+    expect(replayedFailure).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
     expect(fixture.defi.pendingQsrDeposit(provider.address)).toEqual(qsrAmount);
 
     val providerWallet = quasarWalletAddress(
@@ -1523,9 +1615,14 @@ get fun `test quasar defi: bounced pending QSR refund is restored once and retry
             { bounce: false, value: grams("0.1") },
         );
     expect(retried).toHaveSuccessfulTx<RefundPendingQsr>({ to: fixture.defi.address });
-    expect(retried).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
+    expect(retried).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: poolWallet,
         to: fixture.defi.address,
+    });
+    val claimed = claimPoolPayout(fixture, provider, 2, provider.address);
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: poolWallet,
+        to: provider.address,
     });
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
         qsrAmount,
@@ -1646,12 +1743,17 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
             { bounce: false, value: grams("0.1") },
         );
     expect(removed).toHaveSuccessfulTx<RemoveLiquidity>({ to: fixture.defi.address });
-    expect(removed).toHaveSuccessfulTx<TokenExcesses>({
-        from: providerWallet,
+    expect(removed).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: defiPoolWalletAddress(fixture),
         to: fixture.defi.address,
     });
     expect(removed).toHaveSuccessfulTx<TonPayout>({
         from: fixture.defi.address,
+        to: provider.address,
+    });
+    val claimed = claimPoolPayout(fixture, provider, 1, provider.address);
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: defiPoolWalletAddress(fixture),
         to: provider.address,
     });
     val providerQsrBalance = net
@@ -1769,4 +1871,369 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
+}
+
+get fun `test quasar defi: two QSR payouts settle in parallel without a global lock`() {
+    val fixture = setupDeFi();
+    val alice = testing.treasury("quasar-defi-parallel-alice");
+    val bob = testing.treasury("quasar-defi-parallel-bob");
+    addInitialLiquidity(fixture, alice);
+    val before = fixture.defi.poolInfo();
+    val tonIn = grams("0.1");
+    val firstQuote = fixture.defi.estimateSwapToQsr(tonIn as int);
+
+    val firstCursor = testing.createTraceIterationCursor(
+        alice.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    val firstRoot = firstCursor.executeN(1);
+    expect(firstRoot).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    firstCursor.close();
+
+    val secondQuote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val secondCursor = testing.createTraceIterationCursor(
+        bob.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    val secondRoot = secondCursor.executeN(1);
+    expect(secondRoot).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    secondCursor.close();
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(
+        before.qsrReserve - firstQuote.qsrOut - secondQuote.qsrOut,
+    );
+
+    val poolWallet = defiPoolWalletAddress(fixture);
+    // Settle out of order: the second swap first, then the first one.
+    val settledSecond = fixture
+        .defi
+        .sendPayoutEscrowed(
+            poolWallet,
+            2,
+            secondQuote.qsrOut as coins,
+            bob.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(settledSecond).toHaveSuccessfulTx<PayoutEscrowed>({ to: fixture.defi.address });
+    val settledFirst = fixture
+        .defi
+        .sendPayoutEscrowed(
+            poolWallet,
+            1,
+            firstQuote.qsrOut as coins,
+            alice.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(settledFirst).toHaveSuccessfulTx<PayoutEscrowed>({ to: fixture.defi.address });
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(
+        before.qsrReserve - firstQuote.qsrOut - secondQuote.qsrOut,
+    );
+
+    // Neither settled record blocks trading.
+    val next = fixture
+        .defi
+        .sendSwapToQsr(
+            alice.address,
+            tonIn,
+            0,
+            (testing.getNow() + 3600) as uint32,
+            { bounce: false, value: tonIn },
+        );
+    expect(next).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+}
+
+get fun `test quasar defi: forged and duplicate escrow acknowledgements are inert`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-escrow-ack-provider");
+    val outsider = testing.treasury("quasar-defi-escrow-ack-outsider");
+    addInitialLiquidity(fixture, provider);
+    val tonIn = grams("0.1");
+    val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val cursor = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    val root = cursor.executeN(1);
+    expect(root).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    cursor.close();
+
+    val before = fixture.defi.poolInfo();
+    val forged = fixture
+        .defi
+        .sendPayoutEscrowed(
+            outsider.address,
+            1,
+            quote.qsrOut as coins,
+            provider.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(forged).toHaveFailedTx<PayoutEscrowed>({
+        to: fixture.defi.address,
+        exitCode: 1259,
+    });
+    expect(fixture.defi.poolInfo()).toEqual(before);
+
+    val poolWallet = defiPoolWalletAddress(fixture);
+    val settled = fixture
+        .defi
+        .sendPayoutEscrowed(
+            poolWallet,
+            1,
+            quote.qsrOut as coins,
+            provider.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(settled).toHaveSuccessfulTx<PayoutEscrowed>({ to: fixture.defi.address });
+    val duplicate = fixture
+        .defi
+        .sendPayoutEscrowed(
+            poolWallet,
+            1,
+            quote.qsrOut as coins,
+            provider.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(duplicate).toHaveSuccessfulTx<PayoutEscrowed>({ to: fixture.defi.address });
+    expect(fixture.defi.poolInfo()).toEqual(before);
+}
+
+get fun `test quasar defi: ResolveQsrSwap settles a stuck payout only after the timeout`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-resolve-provider");
+    addInitialLiquidity(fixture, provider);
+    val tonIn = grams("0.1");
+    val _quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val cursor = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    val root = cursor.executeN(1);
+    expect(root).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    cursor.close();
+
+    val early = fixture
+        .defi
+        .sendResolveQsrSwap(
+            provider.address,
+            1,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(early).toHaveFailedTx<ResolveQsrSwap>({
+        to: fixture.defi.address,
+        exitCode: 1265,
+    });
+
+    testing.setNow(testing.getNow() + 3601);
+    val probe = fixture
+        .defi
+        .sendResolveQsrSwap(
+            provider.address,
+            1,
+            { bounce: false, value: grams("0.1") },
+        );
+    val poolWallet = defiPoolWalletAddress(fixture);
+    expect(probe).toHaveSuccessfulTx<ResolveQsrSwap>({ to: fixture.defi.address });
+    expect(probe).toHaveSuccessfulTx<QueryPoolPayout>({
+        from: fixture.defi.address,
+        to: poolWallet,
+    });
+    expect(probe).toHaveSuccessfulTx<PoolPayoutState>({
+        from: poolWallet,
+        to: fixture.defi.address,
+    });
+
+    // A second probe finds no pending swap and must not revert.
+    val replay = fixture
+        .defi
+        .sendResolveQsrSwap(
+            provider.address,
+            1,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(replay).toHaveFailedTx<ResolveQsrSwap>({
+        to: fixture.defi.address,
+        exitCode: 1264,
+    });
+}
+
+fun deployLegacyDeFi(
+    owner: Treasury,
+    qsrMaster: Treasury,
+    recovery: cell,
+): QuasarDeFi {
+    // Storage is a ref chain root -> cell1 -> cell2 -> cell3 -> cell4; only the
+    // recovery ref of cell4 is replaced, every other bit stays untouched.
+    var base = newQuasarDeFiStorage(owner.address, qsrMaster.address);
+    // A real legacy state has live reserves; without them a retry would
+    // underflow the reserve accounting before the decode itself is exercised.
+    base.tonReserve = grams("1");
+    base.qsrReserve = grams("100");
+    var root = base.toCell().beginParse();
+    val rootBits = root.loadBits(root.remainingBitsCount());
+    var cell1 = root.loadRef().beginParse();
+    val cell1Bits = cell1.loadBits(cell1.remainingBitsCount());
+    var cell2 = cell1.loadRef().beginParse();
+    val cell2Bits = cell2.loadBits(cell2.remainingBitsCount());
+    var cell3 = cell2.loadRef().beginParse();
+    val cell3Bits = cell3.loadBits(cell3.remainingBitsCount());
+    var cell4 = cell3.loadRef().beginParse();
+    val cell4Bits = cell4.loadBits(cell4.remainingBitsCount());
+    val rebuiltCell4 = beginCell().storeSlice(cell4Bits).storeRef(recovery).endCell();
+    val rebuiltCell3 = beginCell().storeSlice(cell3Bits).storeRef(rebuiltCell4).endCell();
+    val rebuiltCell2 = beginCell().storeSlice(cell2Bits).storeRef(rebuiltCell3).endCell();
+    val rebuiltCell1 = beginCell().storeSlice(cell1Bits).storeRef(rebuiltCell2).endCell();
+    val rebuiltRoot = beginCell().storeSlice(rootBits).storeRef(rebuiltCell1).endCell();
+    val deployment: AutoDeployAddress = {
+        workchain: BASECHAIN,
+        stateInit: ContractState {
+            code: build("QuasarDeFi"),
+            data: rebuiltRoot,
+        },
+    };
+    val defiAddress = deployment.calculateAddress();
+    val deployed = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: deployment,
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployed).toHaveSuccessfulDeploy<Deploy>({ to: defiAddress });
+    return QuasarDeFi.fromAddress(defiAddress);
+}
+
+fun legacySwapCell(
+    status: uint8,
+    swapId: uint64,
+    beneficiary: address,
+    tonIn: coins,
+    qsrOut: coins,
+): cell {
+    return beginCell()
+        .storeUint(status, 8)
+        .storeUint(swapId, 64)
+        .storeUint(0, 64)
+        .storeAddress(beneficiary)
+        .storeAddress(beneficiary)
+        .storeCoins(tonIn)
+        .storeRef(beginCell().storeCoins(qsrOut).storeCoins(0).endCell())
+        .endCell();
+}
+
+get fun `test quasar defi: legacy v1 and v2 storage normalize into the swap registry`() {
+    val owner = testing.treasury("quasar-defi-legacy-owner");
+    val qsrMaster = testing.treasury("quasar-defi-legacy-master");
+    val provider = testing.treasury("quasar-defi-legacy-provider");
+
+    // v1: only the single swap slot.
+    val v1Recovery = beginCell()
+        .storeUint(1, 8)
+        .storeCoins(0)
+        .storeRef(legacySwapCell(2, 1, provider.address, grams("0.1"), grams("1")))
+        .endCell();
+    val v1 = deployLegacyDeFi(owner, qsrMaster, v1Recovery);
+    val retried = net.send(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: v1.address,
+            body: RetrySwapQsr {
+                swapId: 1,
+                destination: provider.address,
+            },
+        }),
+    );
+    // The retry is only reachable when the legacy slot was decoded as a
+    // status-2 swap with the right beneficiary and amount.
+    expect(retried).toHaveSuccessfulTx<RetrySwapQsr>({ to: v1.address });
+
+    // v2: the same swap slot plus an active deferred buyback.
+    val v2Recovery = beginCell()
+        .storeUint(2, 8)
+        .storeCoins(0)
+        .storeRef(legacySwapCell(2, 3, provider.address, grams("0.1"), grams("1")))
+        .storeBool(true)
+        .storeUint(555, 64)
+        .storeCoins(grams("2"))
+        .endCell();
+    val v2 = deployLegacyDeFi(owner, qsrMaster, v2Recovery);
+    val missing = net.send(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: v2.address,
+            body: ExecuteHeldBuyback { queryId: 999 },
+        }),
+    );
+    expect(missing).toHaveFailedTx<ExecuteHeldBuyback>({
+        to: v2.address,
+        exitCode: 1266,
+    });
+    // The decoded deferred buyback is executable against the live reserves.
+    val executed = net.send(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: v2.address,
+            body: ExecuteHeldBuyback { queryId: 555 },
+        }),
+    );
+    expect(executed).toHaveSuccessfulTx<ExecuteHeldBuyback>({ to: v2.address });
+    expect(executed).toHaveSuccessfulTx<BuybackTon>({
+        from: v2.address,
+        to: qsrMaster.address,
+    });
+    val replay = net.send(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: v2.address,
+            body: ExecuteHeldBuyback { queryId: 555 },
+        }),
+    );
+    expect(replay).toHaveFailedTx<ExecuteHeldBuyback>({
+        to: v2.address,
+        exitCode: 1266,
+    });
 }

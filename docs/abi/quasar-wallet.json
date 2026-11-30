@@ -39,6 +39,26 @@
           }
         },
         {
+          "name": "destination",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "ClaimPoolPayout",
+      "opcode": "0x4a7e2c93"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
           "name": "amount",
           "type": {
             "optional": false,
@@ -137,6 +157,19 @@
       ],
       "name": "ProvideWalletAddress",
       "opcode": "0x2c76b973"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "QueryPoolPayout",
+      "opcode": "0x6b1d9f42"
     },
     {
       "fields": [
