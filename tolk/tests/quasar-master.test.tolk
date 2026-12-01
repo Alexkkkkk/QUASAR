@@ -509,6 +509,90 @@ get fun `test quasar master: ToggleMinting changes mintability without changing 
     expect(master.isTradingEnabled()).toEqual(true);
 }
 
+get fun `test quasar master: AiToggleMinting flips mintability through the signed-authority path`() {
+    testing.setNow(200);
+    val (master, owner) = setupMaster();
+    // Fresh deploy has the oracle pointed at the owner but the AI mode off;
+    // the signed path only becomes reachable after AiSetOracle enables it.
+    expect(master.getAiState().aiModeEnabled).toEqual(false);
+    val whileDisabled = master.sendAiToggleMinting(
+        owner.address,
+        1,
+        false,
+        "authority-off",
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(whileDisabled).toHaveFailedTx<AiToggleMinting>({
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getJettonData().mintable).toEqual(true);
+
+    val oracleEnabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(oracleEnabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+    expect(master.getJettonData().mintable).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(true);
+
+    // The AI cooldown is measured against lastAiActionTime = 0 and the default
+    // window is 21600s, so the first administrative AI action needs now >= 21600.
+    testing.setNow(22000);
+    val disable = master.sendAiToggleMinting(
+        owner.address,
+        2,
+        false,
+        "ai-disable-minting",
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(disable).toHaveSuccessfulTx<AiToggleMinting>({ to: master.address });
+    expect(master.getJettonData().mintable).toEqual(false);
+    expect(master.isTradingEnabled()).toEqual(true);
+    val action = master.getAiAction(0);
+    expect(action).toBeNotNull();
+    expect(action!.actionType).toEqual("ToggleMinting");
+    expect(action!.oldValue).toEqual(1);
+    expect(action!.newValue).toEqual(0);
+
+    // The AI action is administrative: the cooldown rejects a second toggle
+    // in the same block, including one that would re-enable minting.
+    val throttled = master.sendAiToggleMinting(
+        owner.address,
+        3,
+        true,
+        "cooldown-violation",
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(throttled).toHaveFailedTx<AiToggleMinting>({
+        to: master.address,
+        exitCode: 1005,
+    });
+    expect(master.getJettonData().mintable).toEqual(false);
+
+    // Mint is refused while the AI path has minting disabled.
+    val mintRecipient = testing.treasury("quasar-master-ai-toggle-recipient");
+    val refusedMint = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: Mint {
+                amount: 1,
+                receiver: mintRecipient.address,
+            },
+        }),
+    );
+    expect(refusedMint).toHaveFailedTx<Mint>({ to: master.address, exitCode: 1101 });
+
+    // Trading must stay untouched by the AI mintability toggle.
+    expect(master.isTradingEnabled()).toEqual(true);
+    expect(master.getAiState().currentFeeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+}
+
 fun deployMasterWithBuyback(
     owner: Treasury,
     defi: Treasury,

@@ -199,6 +199,111 @@ get fun `test wallet TEP-89: deployed wallet replies only when discovery value m
     });
 }
 
+fun externalOwnerAddress(): any_address {
+    return beginCell()
+        .storeUint(0b01, 2)
+        .storeUint(0xabcd, 32)
+        .endCell()
+        .beginParse()
+        .loadAddressAny();
+}
+
+fun masterchainOwnerAddress(): any_address {
+    return address("-1:2222222222222222222222222222222222222222222222222222222222222222") as any_address;
+}
+
+get fun `test wallet TEP-89: external and masterchain owners receive addr_none discovery responses`() {
+    testing.setNow(100);
+    val wallet = setupRegressionWallet(1000000);
+    val requester = testing.treasury("wallet-regression-ext-owner-requester");
+
+    val externalOwner = externalOwnerAddress();
+    expect(externalOwner.isExternal()).toBeTrue();
+    val externalDiscovery = net.send(
+        requester.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.01"),
+            dest: wallet.address,
+            body: ProvideWalletAddress {
+                queryId: 95,
+                ownerAddress: externalOwner,
+                includeAddress: true,
+            },
+        }),
+    );
+    expect(externalDiscovery).toHaveSuccessfulTx<ProvideWalletAddress>({
+        from: requester.address,
+        to: wallet.address,
+    });
+    expect(externalDiscovery).toHaveSuccessfulTx<TakeWalletAddress>({
+        from: wallet.address,
+        to: requester.address,
+        body: TakeWalletAddress {
+            queryId: 95,
+            walletAddress: createAddressNone(),
+            ownerAddress: externalOwner.toCell(),
+        }.toCell(),
+    });
+
+    // A masterchain owner request derives a basechain wallet, so the workchain
+    // boundary check must answer addr_none instead of a cross-chain address.
+    val masterchainOwner = masterchainOwnerAddress();
+    val (ownerWc, _) = masterchainOwner.getWorkchainAndHash();
+    expect(ownerWc).toEqual(MASTERCHAIN);
+    val masterchainDiscovery = net.send(
+        requester.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.01"),
+            dest: wallet.address,
+            body: ProvideWalletAddress {
+                queryId: 96,
+                ownerAddress: masterchainOwner,
+                includeAddress: true,
+            },
+        }),
+    );
+    expect(masterchainDiscovery).toHaveSuccessfulTx<ProvideWalletAddress>({
+        from: requester.address,
+        to: wallet.address,
+    });
+    expect(masterchainDiscovery).toHaveSuccessfulTx<TakeWalletAddress>({
+        from: wallet.address,
+        to: requester.address,
+        body: TakeWalletAddress {
+            queryId: 96,
+            walletAddress: createAddressNone(),
+            ownerAddress: masterchainOwner.toCell(),
+        }.toCell(),
+    });
+
+    // The same requests without include_address must omit the echo cell but
+    // keep the addr_none wallet answer.
+    testing.setNow(105);
+    val externalOmitted = net.send(
+        requester.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.01"),
+            dest: wallet.address,
+            body: ProvideWalletAddress {
+                queryId: 97,
+                ownerAddress: externalOwnerAddress(),
+                includeAddress: false,
+            },
+        }),
+    );
+    expect(externalOmitted).toHaveSuccessfulTx<TakeWalletAddress>({
+        to: requester.address,
+        body: TakeWalletAddress {
+            queryId: 97,
+            walletAddress: createAddressNone(),
+            ownerAddress: null,
+        }.toCell(),
+    });
+}
+
 get fun `test wallet pool marker cannot collide with pending high-bit TEP-74 query IDs`() {
     testing.setNow(100);
     val collidingId: uint64 = (QUASAR_POOL_PAYOUT_MARKER + 42) as uint64;

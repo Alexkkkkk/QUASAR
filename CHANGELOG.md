@@ -1,4 +1,9 @@
 # Changelog
+## 2026-12-01 — test(tolk): закрытие приёмочных остатков issue #300 (T-23/T-25/T-26)
+- T-23: добавлен regression AI signed-authority пути `AiToggleMinting` (включение через `AiSetOracle`, отказ exit 1001 при выключенном AI, cooldown exit 1005, отказ Mint, неизменность trading).
+- T-25: boundary-матрица TEP-74 transfer — 70 mTON floor без excess, 80/90 mTON и above-band с точным residual `TokenExcesses`, отказ ниже floor (exit 115), пропуск excess при null response destination.
+- T-26: TEP-89 external-address и masterchain owner возвращают `addr_none` с точной сериализацией `TakeWalletAddress` для include_address true/false.
+- Только тесты: контракты, ABI и build hashes не изменяются; Acton suite на pinned 1.2.1 — 109/109 зелёные.
 ## 2026-11-29 — fix(defi): escrow-расчёты QSR и снятие глобального lock (#300, T-34)
 - Аудит issue #300 нашёл четыре дефекта сверх исходного описания: `requireNoPendingQsrSwap` блокировал все операции с резервом из-за одного зависшего payout (постоянный DoS ценой одного swap), revert в buyback-уведомлении оставлял QSR вне учёта, `CancelBuybackSwap` очищал Master без ответа DeFi, а `deferredBuyback` был единственным слотом вместо очереди. Протокол зафиксирован в `docs/protocol/QSR_SETTLEMENT_V3.md`.
 - Кошелёк пула переведён на escrow: `PoolPayout` списывает сумму в `pendingPoolPayouts` и атомарно отвечает `PayoutEscrowed`; `ClaimPoolPayout` доставляет выплату beneficiary (или permissionless на него), `TokenExcesses` подтверждает доставку, bounce сохраняет escrow и сбрасывает только маркер попытки. `QueryPoolPayout` отдаёт `PoolPayoutState`.
