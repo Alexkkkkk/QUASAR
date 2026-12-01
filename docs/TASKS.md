@@ -61,9 +61,13 @@
     `tradingEnabled`, и getter `get_jetton_data` возвращает именно `mintable`.
     Регрессия `tolk/tests/quasar-master.test.tolk` («ToggleMinting changes
     mintability without changing trading») покрывает owner off/on и неизменность
-    trading state; `acton test` на 1.2.1 — 93/93 pass в 8 файлах. Открытый остаток
-    приёмки: отдельный сценарий для `AiToggleMinting` при включённом
-    signed-authority пути, поэтому чекбокс не закрыт.
+    trading state. Статус 2026-12-01: недостающий AI-сценарий добавлен — тест
+    «AiToggleMinting flips mintability through the signed-authority path»
+    включает AI-режим через `AiSetOracle`, проверяет отказ при выключенном
+    AI (exit 1001), переключение `mintable` без изменения trading, запись
+    `AiActionLog` (ToggleMinting 1→0), cooldown-отказ (exit 1005) и отказ
+    `Mint` при снятой mintability. `acton test` на pinned 1.2.1 — 109/109
+    pass в 8 файлах. T-23 приёмка закрыта полностью.
 
 - [x] **T-24 `InternalTransfer` bounce может повторно зачислить уже принятую fee.**
   - Файл: `tolk/contracts/QuasarWallet.tolk:75-151`; tests:
@@ -80,7 +84,7 @@
     [TON internal messages](https://docs.ton.org/foundations/messages/internal),
     [Acton/Tolk test runner](https://ton-blockchain.github.io/acton/docs/testing/overview).
 
-- [~] **T-25 TEP-74 transfer принимает 70–90 mTON и удерживает refundable residual.**
+- [x] **T-25 TEP-74 transfer принимает 70–90 mTON и удерживает refundable residual.**
   - Файл: `tolk/contracts/QuasarWallet.tolk:296-368`; tests:
     `tolk/tests/wallet-jetton.test.tolk`.
   - Проблема: accepted-value floor — 70,000,000 nanotons, но ответ `excesses`
@@ -88,18 +92,23 @@
     может приниматься без полного возврата остатка при non-null response destination.
   - Исправлено: кошелёк возвращает весь положительный residual после обязательных
     70 mTON outgoing budgets; добавлен integration regression и проверен bounce
-    principal-only accounting. Остаётся точная boundary-матрица 70, 80, 90 mTON
-    и верхняя граница с `TokenExcesses`. Источник:
+    principal-only accounting. Статус 2026-12-01: boundary-матрица закрыта —
+    `wallet-jetton.test.tolk` проверяет точный floor 70 mTON (нет dispatch
+    excess), 80/90 mTON и значение выше band (exactly-once `TokenExcesses`
+    с точным residual 10/20/30 mTON), отказ ниже floor (exit 115) и пропуск
+    excess при null response destination. Источник:
     [TEP-74 transfers](https://docs.ton.org/contracts/standard/tokens/jettons/transfer).
 
-- [~] **T-26 Wallet TEP-89 отвечает своим адресом, а не derivation для запроса.**
+- [x] **T-26 Wallet TEP-89 отвечает своим адресом, а не derivation для запроса.**
   - Файл: `tolk/contracts/QuasarWallet.tolk:429-445`;
     `tolk/tests/wallet-regression.test.tolk:103-148`.
   - Исправлено: для внутреннего owner выводится wallet того же master/code;
     unsupported workchain возвращает `addr_none`, optional owner echo проверяется
-    по точной сериализации `TakeWalletAddress`. Остаются отдельные external-address
-    и полный workchain boundary наборы.
-    Источники: [TEP-89](https://github.com/ton-blockchain/TEPs/blob/master/text/0089-jetton-wallet-discovery.md),
+    по точной сериализации `TakeWalletAddress`. Статус 2026-12-01: недостающие
+    границы закрыты — `wallet-regression.test.tolk` добавляет external-address
+    owner (`addr_extern`) и masterchain-owner сценарии, оба дают `addr_none`
+    ответ с точной сериализацией `TakeWalletAddress`, включая `include_address`
+    true/false. Источники: [TEP-89](https://github.com/ton-blockchain/TEPs/blob/master/text/0089-jetton-wallet-discovery.md),
     [TON API](https://docs.ton.org/contracts/standard/tokens/jettons/api).
 
 - [x] **T-27 Wallet pool-payout marker пересекает произвольный TEP-74 `uint64 query_id`.**

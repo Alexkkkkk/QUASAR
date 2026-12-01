@@ -1,4 +1,5 @@
 import "@acton/build"
+import "@acton/fmt"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
@@ -243,6 +244,177 @@ get fun `test wallet TEP-74: recipient bounce restores principal without double-
     expect(bounceTrace).toHaveSuccessfulTx({ to: wallet.address, bounced: true });
     expect(bounceTrace).toHaveSuccessfulTx<TokenExcesses>({ to: response.address });
     expect(wallet.walletData().balance).toEqual(initial - 3);
+}
+
+// Each boundary value lives in its own test: setupWallet derives treasuries
+// deterministically, so a second wallet in one test would collide with the
+// first deployment instead of creating a fresh one.
+fun bandBalance(transferValue: coins, queryId: uint64, name: string): coins {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury(format("{}-recipient", name));
+    val response = testing.treasury(format("{}-response", name));
+    val tx = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            queryId,
+            1000,
+            recipient.address,
+            response.address,
+            0,
+            transferValue,
+        ),
+    );
+    expect(tx).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    return wallet.walletData().balance;
+}
+
+get fun `test wallet TEP-74: exact 70 mTON value leaves no excess dispatch`() {
+    // At the floor the outgoing message budgets consume the whole value:
+    // nothing may be returned, and no TokenExcesses may be produced.
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-floor-recipient");
+    val response = testing.treasury("wallet-floor-response");
+    val tx = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            21,
+            1000,
+            recipient.address,
+            response.address,
+            0,
+            grams("0.07"),
+        ),
+    );
+    expect(tx).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    expect(wallet.walletData().balance).toEqual(1000000 - 1000 - 3);
+}
+
+get fun `test wallet TEP-74: 80 mTON value refunds exactly 10 mTON residual`() {
+    val txBalance = bandBalance(grams("0.08"), 22, "wallet-mid");
+    expect(txBalance).toEqual(1000000 - 1000 - 3);
+}
+
+get fun `test wallet TEP-74: 80 mTON residual reaches the response destination`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-mid-recipient");
+    val response = testing.treasury("wallet-mid-response");
+    val tx = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            22,
+            1000,
+            recipient.address,
+            response.address,
+            0,
+            grams("0.08"),
+        ),
+    );
+    expect(tx).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    expect(tx).toHaveSuccessfulTx<TokenExcesses>({
+        from: wallet.address,
+        to: response.address,
+        value: grams("0.01"),
+    });
+}
+
+get fun `test wallet TEP-74: 90 mTON value refunds exactly 20 mTON residual`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-top-recipient");
+    val response = testing.treasury("wallet-top-response");
+    val tx = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            23,
+            1000,
+            recipient.address,
+            response.address,
+            0,
+            grams("0.09"),
+        ),
+    );
+    expect(tx).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    expect(tx).toHaveSuccessfulTx<TokenExcesses>({
+        from: wallet.address,
+        to: response.address,
+        value: grams("0.02"),
+    });
+    expect(wallet.walletData().balance).toEqual(1000000 - 1000 - 3);
+}
+
+get fun `test wallet TEP-74: above-band value refunds the full residual`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-over-recipient");
+    val response = testing.treasury("wallet-over-response");
+    val tx = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            24,
+            1000,
+            recipient.address,
+            response.address,
+            0,
+            grams("0.1"),
+        ),
+    );
+    expect(tx).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    expect(tx).toHaveSuccessfulTx<TokenExcesses>({
+        from: wallet.address,
+        to: response.address,
+        value: grams("0.03"),
+    });
+    expect(wallet.walletData().balance).toEqual(1000000 - 1000 - 3);
+}
+
+get fun `test wallet TEP-74: transfer below the 70 mTON floor is rejected`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-underfloor-recipient");
+    val underfunded = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            31,
+            1000,
+            recipient.address,
+            null,
+            0,
+            grams("0.0699"),
+        ),
+    );
+    expect(underfunded).toHaveFailedTx<TokenTransfer>({ to: wallet.address, exitCode: 115 });
+    expect(wallet.walletData().balance).toEqual(1000000);
+}
+
+get fun `test wallet TEP-74: null response destination skips the excess dispatch`() {
+    testing.setNow(100);
+    // A transfer inside the band with a null response destination must succeed
+    // without any excess dispatch: the residual path is skipped entirely.
+    val wallet = setupWallet(1000000);
+    val recipient = testing.treasury("wallet-noresponse-recipient");
+    val accepted = net.send(
+        wallet.owner.address,
+        transferMessage(
+            wallet,
+            32,
+            1000,
+            recipient.address,
+            null,
+            0,
+            grams("0.08"),
+        ),
+    );
+    expect(accepted).toHaveSuccessfulTx<TokenTransfer>({ to: wallet.address });
+    expect(wallet.walletData().balance).toEqual(1000000 - 1000 - 3);
 }
 
 get fun `test wallet TEP-74: burn sends notification and master excesses clear pending response`() {
