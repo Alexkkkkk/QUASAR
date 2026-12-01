@@ -1,0 +1,83 @@
+name: QUASAR auto-merge
+
+# Arms GitHub's native auto-merge on a pull request as soon as it is ready, so
+# the merge itself happens server-side the moment every required check on the
+# protected `main` branch turns green. No polling of check results happens here:
+# GitHub's own merge gate decides, we only arm it.
+#
+# The job never checks out pull-request code: `pull_request_target` runs with a
+# writable token, and running contributor code under that token would hand it
+# repository write access.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Arm auto-merge for the event pull request
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -uo pipefail
+          if [[ "${IS_DRAFT}" == "true" ]]; then
+            echo "pull request #${PR} is a draft; not arming auto-merge"
+            exit 0
+          fi
+          state="$(gh pr view "${PR}" --repo "${REPO}" --json mergeStateStatus --jq '.mergeStateStatus')"
+          echo "pull request #${PR} merge state: ${state}"
+          if [[ "${state}" == "BEHIND" ]]; then
+            echo "branch is behind ${REPO} main; asking GitHub to update it"
+            gh pr update-branch "${PR}" --repo "${REPO}" || echo "branch update refused; leaving the pull request armed"
+          fi
+          gh pr merge "${PR}" --repo "${REPO}" --auto --squash \
+            || echo "auto-merge not armed for #${PR} (already merged, closed, or not eligible)"
+
+  sweep:
+    if: github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Arm auto-merge on every open, non-draft pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          gh pr list --repo "${REPO}" --state open --limit 100 \
+            --json number,isDraft,mergeStateStatus \
+            --jq '.[] | select(.isDraft == false) | "\(.number) \(.mergeStateStatus)"' \
+            > /tmp/open-prs.txt
+          if [[ ! -s /tmp/open-prs.txt ]]; then
+            echo "no open non-draft pull requests"
+            exit 0
+          fi
+          while read -r number state; do
+            echo "::group::pull request #${number} (${state})"
+            if [[ "${state}" == "BEHIND" ]]; then
+              gh pr update-branch "${number}" --repo "${REPO}" \
+                || echo "branch update refused for #${number}"
+            fi
+            gh pr merge "${number}" --repo "${REPO}" --auto --squash \
+              || echo "auto-merge not armed for #${number}"
+            echo "::endgroup::"
+          done < /tmp/open-prs.txt
