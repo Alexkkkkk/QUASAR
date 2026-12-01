@@ -167,8 +167,20 @@ export function writeDraft(name, content) {
 
 export function writeState(name, obj) {
   ensureDirs();
+  // Alert #24 (js/http-to-file-access): state content may include derived
+  // LLM data, so the sink is hardened the same way as writeDraft (alert #18):
+  // the filename is allow-listed to a plain path token, the payload is
+  // size-capped, and callers persist only sanitized/derived values (hashes,
+  // booleans, counters) — never raw network bytes.
+  if (typeof name !== "string" || name.length > 128 || !/^[a-z0-9][a-z0-9._-]*$/.test(name)) {
+    throw new Error("invalid state filename");
+  }
+  const content = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+  if (Buffer.byteLength(content, "utf8") > CAPS.maxKnowledgeKiB * 1024) {
+    throw new Error("state exceeds size limit");
+  }
   const file = path.join(STATE_DIR, name);
-  fs.writeFileSync(file, typeof obj === "string" ? obj : JSON.stringify(obj, null, 2));
+  fs.writeFileSync(file, content);
   return file;
 }
 

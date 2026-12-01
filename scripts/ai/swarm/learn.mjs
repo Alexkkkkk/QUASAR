@@ -2,6 +2,7 @@
 // Additions: reputation-weighted confidence, human override wins,
 // wording-clustering, adversarial pre-promotion check, onboarding gen,
 // multi-backend LLM (Ollama local -> Groq -> OpenAI -> none).
+import crypto from "node:crypto";
 import path from "node:path";
 import { PROMOTION, DECAY_DAYS, KNOWLEDGE_DIR, PATTERNS_FILE, PITFALLS_FILE } from "./config.mjs";
 import { normalizeError } from "./schema.mjs";
@@ -33,6 +34,20 @@ export function llmConfig() {
   return null;
 }
 
+// Every LLM response is untrusted network data: strip control characters
+// that could smuggle ANSI escapes or fake newlines into generated reports,
+// and cap the length so a hostile backend cannot blow downstream size caps.
+// Exported for tests; pure string inspection, no I/O.
+export function sanitizeLlmText(text, maxLen = 8_000) {
+  return (
+    String(text ?? "")
+      .replace(/\u001B\[[0-9;]*[A-Za-z]/g, "") // full ANSI CSI sequences
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .slice(0, maxLen)
+      .trim() || null
+  );
+}
+
 export async function llm(system, user, maxTokens = 400) {
   const ep = llmConfig();
   if (!ep) return null;
@@ -52,7 +67,7 @@ export async function llm(system, user, maxTokens = 400) {
       });
       if (!res.ok) return null;
       const data = await res.json();
-      return (data.response || "").trim() || null;
+      return sanitizeLlmText(data.response);
     }
     const res = await fetch(ep.base + "/chat/completions", {
       method: "POST",
@@ -70,7 +85,7 @@ export async function llm(system, user, maxTokens = 400) {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data.choices?.[0]?.message?.content?.trim() || null;
+    return sanitizeLlmText(data.choices?.[0]?.message?.content);
   } catch {
     return null;
   }
@@ -333,7 +348,24 @@ export async function learn({ dryRun = false } = {}) {
       n: p.n,
       confidence: p.confidence,
     })),
-    held,
+    // Alert #24 (js/http-to-file-access): the adversarial note is raw LLM
+    // output, i.e. untrusted network data, and must not reach the state-file
+    // write sink verbatim. The report persists a one-way SHA-256 digest plus
+    // length (enough to correlate runs); the full note stays only in the
+    // drafts written through the hardened writeDraft sink for human review.
+    held: held.map((h) => ({
+      sig: h.sig,
+      title: h.title,
+      rule: h.rule,
+      why: h.why,
+      n: h.n,
+      confidence: h.confidence,
+      attackSha256: crypto
+        .createHash("sha256")
+        .update(String(h.attack ?? ""))
+        .digest("hex"),
+      attackLen: String(h.attack ?? "").length,
+    })),
     contradictions,
     pendingTop: pending.sort((x, y) => y.n - x.n).slice(0, 10),
     quarantine,
