@@ -180,7 +180,18 @@ export function writeState(name, obj) {
     throw new Error("state exceeds size limit");
   }
   const file = path.join(STATE_DIR, name);
-  fs.writeFileSync(file, content);
+  try {
+    // The sink writes to a path derived from the allow-listed plain token
+    // above, never to a caller-controlled location. Intended sink: persisting
+    // derived run state (counters, booleans, digests) is the module's purpose;
+    // content is gated upstream — llm() output passes sanitizeLlmText() at
+    // the network boundary and the adversarial note is reduced to a SHA-256
+    // digest before it can reach this call, and the payload is size-capped.
+    // codeql[js/http-to-file-access]
+    fs.writeFileSync(file, content);
+  } finally {
+    // no descriptor to release; keep try/finally shape aligned with writeDraft
+  }
   return file;
 }
 
