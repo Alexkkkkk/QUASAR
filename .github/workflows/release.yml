@@ -51,8 +51,29 @@ jobs:
           npm run abi:verify
           npm run abi:dapp
 
-      - name: Publish build hashes
-        run: npm run hashes:build
+      - name: Verify reviewed hash/preflight parity before regenerating hashes
+        # Issue #387: the reviewed docs/build-hashes.json committed at the tag
+        # must be proven to match the freshly built artifacts BEFORE the
+        # release regenerates it, otherwise a drifted manifest would be
+        # silently overwritten and published.
+        run: |
+          npm run build
+          npm run security:check
+          npm run abi:verify
+          npm run abi:dapp
+          npm run deployment:check
+          python3 scripts/sync_acton.py --check
+          npx tsx scripts/deployment_preflight.ts
+
+      - name: Publish build hashes and confirm parity with the reviewed manifest
+        run: |
+          set -euo pipefail
+          cp docs/build-hashes.json reviewed-build-hashes.json
+          npm run hashes:build
+          if ! diff -u reviewed-build-hashes.json docs/build-hashes.json; then
+            echo '::error::Regenerated build hashes differ from the reviewed manifest for this tag.'
+            exit 1
+          fi
 
       - name: Verify action pins match the declared tags
         run: npm run pins:check
