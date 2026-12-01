@@ -357,6 +357,18 @@ struct HeldBuybackWire {
     tail: Cell<HeldBuybackTail>
 }
 
+// Every accepted buyback keeps its own tombstone until the matching BuybackTon
+// either lands on the Master or bounces. The previous two-slot
+// pending/prev rotation could remember only the two most recent attempts, so a
+// held buyback executed while a newer one was in flight produced a bye-unknown
+// bounce and permanently lost the TON already debited from tonReserve.
+struct BuybackTombstone {
+    queryId: uint64
+    tonOut: coins
+    fee: coins
+    qsrIn: coins
+}
+
 struct TonPayoutClaimInfo {
     beneficiary: address
     amount: int257
@@ -430,6 +442,8 @@ struct QuasarDeFiStorage {
     pendingQsrSwaps: map<int257, Cell<PendingQsrSwapWire>>
     lastQsrSwapId: uint64
     heldBuybacks: map<int257, Cell<HeldBuybackWire>>
+    // Per-query tombstones for buybacks that are in flight to the Master.
+    buybackTombstones: map<int257, Cell<BuybackTombstone>>
 }
 
 fun PendingTonPayout.toWireCell(self): Cell<PendingTonPayoutWire> {
@@ -596,13 +610,28 @@ fun QuasarDeFiStorage.unpackFromSlice(mutate root: slice): QuasarDeFiStorage {
     var tonClaimsHeld: coins = 0;
     var pendingQsrSwaps: map<int257, Cell<PendingQsrSwapWire>> = [];
     var heldBuybacks: map<int257, Cell<HeldBuybackWire>> = [];
+    var buybackTombstones: map<int257, Cell<BuybackTombstone>> = [];
     var lastQsrSwapId: uint64 = 0;
     if (cell4.remainingRefsCount() == 1) {
         var recovery = cell4.loadRef().beginParse();
         val recoveryVersion = recovery.loadUint(8);
-        assert (recoveryVersion == 1 || recoveryVersion == 2 || recoveryVersion == 3) throw 1241;
+        assert (
+            recoveryVersion == 1 || recoveryVersion == 2 || recoveryVersion == 3 ||
+            recoveryVersion == 4
+        ) throw 1241;
         tonClaimsHeld = recovery.loadCoins();
-        if (recoveryVersion == 3) {
+        if (recoveryVersion == 4) {
+            pendingQsrSwaps = createMapFromLowLevelDict<int257, Cell<PendingQsrSwapWire>>(
+                recovery.loadDict(),
+            );
+            lastQsrSwapId = recovery.loadUint(64) as uint64;
+            heldBuybacks = createMapFromLowLevelDict<int257, Cell<HeldBuybackWire>>(
+                recovery.loadDict(),
+            );
+            buybackTombstones = createMapFromLowLevelDict<int257, Cell<BuybackTombstone>>(
+                recovery.loadDict(),
+            );
+        } else if (recoveryVersion == 3) {
             pendingQsrSwaps = createMapFromLowLevelDict<int257, Cell<PendingQsrSwapWire>>(
                 recovery.loadDict(),
             );
@@ -720,16 +749,18 @@ fun QuasarDeFiStorage.unpackFromSlice(mutate root: slice): QuasarDeFiStorage {
         pendingQsrSwaps,
         lastQsrSwapId,
         heldBuybacks,
+        buybackTombstones,
     };
 }
 
 fun QuasarDeFiStorage.packToBuilder(self, mutate root: builder) {
     var recovery = beginCell();
-    recovery.storeUint(3, 8);
+    recovery.storeUint(4, 8);
     recovery.storeCoins(self.tonClaimsHeld);
     recovery.storeDict(self.pendingQsrSwaps.toLowLevelDict());
     recovery.storeUint(self.lastQsrSwapId, 64);
     recovery.storeDict(self.heldBuybacks.toLowLevelDict());
+    recovery.storeDict(self.buybackTombstones.toLowLevelDict());
 
     var cell4 = beginCell();
     cell4.storeCoins(self.prevBuybackFee);
@@ -855,6 +886,7 @@ fun newQuasarDeFiStorage(owner: address, qsrMaster: address): QuasarDeFiStorage 
         pendingQsrSwaps: [],
         lastQsrSwapId: 0,
         heldBuybacks: [],
+        buybackTombstones: [],
     };
 }
 
@@ -1273,9 +1305,12 @@ fun settleQsrEscrow(
         }
     } else if (payout.kind == 4) {
         val swap = qsrSwapByPayout(s, id);
+        // The payout identity is the destination the wallet escrowed for: a
+        // RetrySwapQsr may redirect the claim, so either the original
+        // beneficiary or the retried destination is a valid settlement source.
         assert (
-            swap != null && swap.payoutId == id && swap.beneficiary == beneficiary &&
-            swap.qsrOut == amount
+            swap != null && swap.payoutId == id && swap.qsrOut == amount &&
+            (swap.beneficiary == beneficiary || swap.destination == beneficiary)
         ) throw 1258;
         s.pendingQsrSwaps.delete(swap.swapId as int257);
     }
@@ -1426,6 +1461,12 @@ fun executeBuybackSwap(mutate s: QuasarDeFiStorage, qsrIn: coins, queryId: uint6
     s.pendingBuybackQueryId = queryId;
     s.pendingBuybackTonOut = tonOut;
     s.pendingBuybackFee = fee;
+    s
+        .buybackTombstones
+        .set(
+            queryId as int257,
+            BuybackTombstone { queryId, tonOut, fee, qsrIn }.toCell(),
+        );
     s.save();
 
     val buybackMessage = createMessage({
@@ -1569,7 +1610,12 @@ fun onInternalMessage(in: InMessage) {
                 in.senderAddress ==
                 quasarWalletAddress(contract.getAddress(), s.qsrMaster, quasarWalletCompiledCode())
             ) throw 1261;
-            val swap = qsrSwapOf(s.pendingQsrSwaps, msg.queryId as int257);
+            var swap = qsrSwapOf(s.pendingQsrSwaps, msg.queryId as int257);
+            if (swap == null) {
+                // ResolveQsrSwap probes with the swap's current payout id, which
+                // differs from the swap id after RetrySwapQsr reallocated it.
+                swap = qsrSwapByPayout(s, msg.queryId);
+            }
             if (swap == null || swap.status != 1) {
                 return;
             }
@@ -1584,11 +1630,16 @@ fun onInternalMessage(in: InMessage) {
             if (msg.state == 1) {
                 assert (
                     msg.amount == swap.qsrOut && msg.beneficiary != null &&
-                    msg.beneficiary == swap.beneficiary
+                    (msg.beneficiary == swap.beneficiary || msg.beneficiary == swap.destination)
                 ) throw 1263;
             }
+            // A retried swap owns a fresh payout id, so the stale record is
+            // keyed by the swap's payout id, never by the swap id itself.
+            if (swap.payoutId != 0) {
+                s.pendingPayouts.delete(swap.payoutId as int257);
+            }
             s.pendingPayouts.delete(msg.queryId as int257);
-            s.pendingQsrSwaps.delete(msg.queryId as int257);
+            s.pendingQsrSwaps.delete(swap.swapId as int257);
             s.save();
         }
 
@@ -1607,7 +1658,7 @@ fun onInternalMessage(in: InMessage) {
                 bounce: BounceMode.NoBounce,
                 dest: wallet,
                 value: grams("0.02"),
-                body: QueryPoolPayout { queryId: msg.swapId },
+                body: QueryPoolPayout { queryId: swap.payoutId == 0 ? msg.swapId : swap.payoutId },
             });
             query.send(SEND_MODE_PAY_FEES_SEPARATELY);
         }
@@ -2262,6 +2313,28 @@ fun onBouncedMessage(in: InMessageBounced) {
         assert (in.senderAddress == s.qsrMaster) throw 1234;
         val queryId = body.loadUint(64) as uint64;
         val tonAmount = body.loadCoins();
+        val tombstone = s.buybackTombstones.get(queryId as int257);
+        if (tombstone.isFound) {
+            val entry = tombstone.loadValue().load();
+            assert (tonAmount == entry.tonOut) throw 1234;
+            s.tonReserve += tonAmount;
+            s.feeAccumulatedTon -= entry.fee;
+            s.buybackTombstones.delete(queryId as int257);
+            if (queryId == s.pendingBuybackQueryId && s.pendingBuybackActive) {
+                s.pendingBuybackActive = false;
+                s.pendingBuybackQueryId = 0;
+                s.pendingBuybackTonOut = 0;
+                s.pendingBuybackFee = 0;
+            }
+            if (queryId == s.prevBuybackQueryId && s.prevBuybackActive) {
+                s.prevBuybackActive = false;
+                s.prevBuybackQueryId = 0;
+                s.prevBuybackTonOut = 0;
+                s.prevBuybackFee = 0;
+            }
+            s.save();
+            return;
+        }
         if (
             queryId == s.pendingBuybackQueryId && s.pendingBuybackActive &&
             tonAmount == s.pendingBuybackTonOut

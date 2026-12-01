@@ -1256,6 +1256,7 @@ type AllowedMessageToQuasarMaster =
     | TokenNotification
     | TokenExcesses
     | FeeTransfer
+    | PayoutEscrowed
     | PayoutFailed
     | ProvideWalletAddress
     | AcceptOwner
@@ -3273,6 +3274,39 @@ fun onInternalMessage(in: InMessage) {
             if (restorePayout(mutate s, msg.queryId)) {
                 s.core.custodyBalance += msg.amount;
             }
+            s.save();
+        }
+        // The Master's own jetton wallet escrows every custody payout instead of
+        // forwarding it. Without this acknowledgement a custody payout stayed in
+        // pendingMasterPayouts forever: custodyBalance was already debited, yet
+        // the payout was neither settled nor restorable, so any later bounce of
+        // the same query was treated as an unknown payout and the funds were
+        // stranded between two ledgers.
+        PayoutEscrowed => {
+            var s = QuasarMasterStorage.load();
+            assert (
+                in.senderAddress ==
+                quasarWalletAddress(
+                    contract.getAddress(),
+                    contract.getAddress(),
+                    quasarWalletCompiledCode(),
+                )
+            ) throw 1223;
+            assert (msg.amount > 0) throw 1223;
+            var payoutId: uint64 = msg.queryId;
+            if (payoutId >= MASTER_TRANSFER_QUERY_PREFIX) {
+                payoutId = (payoutId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
+            }
+            val pending = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+            if (pending == null) {
+                // Duplicate or stale acknowledgement: the beneficiary already
+                // holds the claim, so nothing may move here.
+                return;
+            }
+            assert (pending.amount == msg.amount) throw 1224;
+            // The escrow is now the beneficiary's claim against this wallet, so
+            // the Master keeps no liability and must never restore the payout.
+            s.gov.pendingMasterPayouts.delete(payoutId as int257);
             s.save();
         }
         ProvideWalletAddress => {

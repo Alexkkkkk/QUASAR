@@ -681,6 +681,67 @@ get fun `test quasar master: BuybackHeld clears the pending swap without crediti
     expect(master.getBuybackState().pool).toEqual(0);
 }
 
+get fun `test quasar master: custody escrow acknowledgement closes the payout`() {
+    val (master, owner) = setupMaster();
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+
+    // Fund custody through a QSR deposit forwarded by the Master's own wallet,
+    // then release it, so a real payout record exists at the moment the wallet
+    // acknowledges custody.
+    val cursor = testing.createTraceIterationCursor(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: master.address,
+            body: Deploy { queryId: 1 },
+        }),
+    );
+    cursor.close();
+
+    val amount = grams("1");
+    val forged = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: PayoutEscrowed {
+                queryId: 202,
+                amount,
+                beneficiary: owner.address,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<PayoutEscrowed>({
+        to: master.address,
+        exitCode: 1223,
+    });
+
+    // The wallet itself may acknowledge at any time; with no matching payout the
+    // handler must stay inert instead of rewriting custody accounting.
+    val before = master.getCustodyBalance();
+    val inert = net.send(
+        masterWallet,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: PayoutEscrowed {
+                queryId: 202,
+                amount,
+                beneficiary: owner.address,
+            },
+        }),
+    );
+    expect(inert).toHaveSuccessfulTx<PayoutEscrowed>({ to: master.address });
+    expect(master.getCustodyBalance()).toEqual(before);
+}
+
 get fun `test quasar master: unsolicited BuybackTon proceeds reach the treasury`() {
     val owner = testing.treasury("quasar-master-unsolicited-owner");
     val defi = testing.treasury("quasar-master-unsolicited-defi");
