@@ -12,11 +12,11 @@
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
-      "sha256": "6500ce1992e9374b9d051c77049dfe25761dfc510ce74a74c533cfca77bea9fd"
+      "sha256": "fb22b4b277f7132524687f62b569f11d7ef17e8fbe34218979f0065b998a1a15"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMaster.json",
-      "sha256": "9c59242a968bc3633a534c19e4cfeee861b283d5f04280e1cb2313be50ead40d"
+      "sha256": "9a88c9df8cbc60fa812196e112a12d2fd68ded2efac9c4a1f8428913aa767d56"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarWallet.json",
@@ -28,16 +28,16 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
-      "sha256": "a56e0be6595de35dc26420a2b6528d8c919e43d8714daae5f21a41ce0821a353"
+      "sha256": "ade963e6bca1c629b655c89f20dc03dbaddf51c253732fa1d335c99b9a09de8f"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
-      "sha256": "361e9f79615739c2da21d160eee865cc92aee08117b12e01e571d1c1c0e787bc"
+      "sha256": "3a460b009ec679fa64c9e421894d07ffb81d38b00ff673205226b6a9c82ca91b"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarWallet.boc",
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
-  "generatedAt": "2026-11-29T19:04:05.241Z"
+  "generatedAt": "2026-12-01T05:11:21.758Z"
 }

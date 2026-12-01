@@ -1312,6 +1312,33 @@
           }
         },
         {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "PayoutEscrowed",
+      "opcode": "0x7d3e6a11"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
           "name": "destination",
           "type": {
             "optional": false,

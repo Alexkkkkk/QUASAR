@@ -192,3 +192,66 @@ legacy v1/v2 fixtures, `BuybackHeld` и unsolicited `BuybackTon` на Master.
 Не входит в эту работу и остаётся открытым: независимый внешний аудит,
 testnet rehearsal, page-by-page классификация документации (DOC-01/DOC-02),
 экономическая политика T-33 (design-only). Deployment остаётся NO-GO.
+
+## 9. Дополнение: integration gaps, закрытые перед testnet rehearsal
+
+Сверка `main` (`9f17edb`) после PR #386 выявила четыре пути, которые не были
+покрыты принятой моделью. Все четыре закрыты без изменения базовой модели
+escrow/held buyback.
+
+### F-5. Settlement не принимал перенаправленный claim
+
+`RetrySwapQsr` переписывает `destination` и выдаёт новый `payoutId`, после чего
+кошелёк пула escrow'ит сумму для **нового** адреса. `settleQsrEscrow` требовал
+`swap.beneficiary == beneficiary`, то есть принимал только исходный адрес:
+подтверждение `PayoutEscrowed` для перенаправленного claim отклонялось
+(`throw 1258`), запись оставалась `status = 1`, а `ResolveQsrSwap` просил у
+кошелька `QueryPoolPayout` по `swapId` вместо фактического `payoutId`.
+
+Исправление: подтверждение и probe принимают либо `beneficiary`, либо
+`destination`; проверка эскроу идёт по `swap.payoutId`, а `PoolPayoutState`
+находит запись по swap id **или** по payout id и удаляет её по `swap.swapId`.
+
+### F-6. Двухслотовый tombstone buyback терял TON
+
+`executeBuybackSwap` дебетовал `tonReserve` и запоминал только `pending` и
+`prev`. Третий принятый buyback вытеснял первый, поэтому его поздний bounce
+попадал в ветку `emitUnknownBuybackBounce`: уже списанный TON не возвращался в
+`tonReserve`, а `feeAccumulatedTon` оставался завышенным. Это достижимо легально
+через `ExecuteHeldBuyback` параллельно с новым buyback.
+
+Исправление: `buybackTombstones: map<queryId, {tonOut, fee, qsrIn}>` в recovery
+v4. Bounce закрывает запись по собственному tombstone; слоты `pending`/`prev`
+сохранены только как совместимость с recovery v1–v3.
+
+### F-7. Custody escrow Master не подтверждался
+
+Кошелёк Master escrow'ит `PoolPayout` и отправляет `PayoutEscrowed`, но
+`QuasarMaster` не принимал этот opcode. Запись в `pendingMasterPayouts`
+оставалась навсегда: `custodyBalance` уже списан, payout не settled и не
+восстанавливаем, поэтому поздний bounce классифицировался как неизвестный.
+Баланс оказывался размазан между двумя учётами.
+
+Исправление: `PayoutEscrowed` в `AllowedMessageToQuasarMaster`. Обработчик
+принимает только собственный кошелёк Master, сверяет сумму и удаляет запись:
+escrow становится claim'ом бенефициара, обязательство Master закрыто.
+Дубликаты и чужие подтверждения инертны.
+
+### F-8. `ResolveQsrSwap` не проверял владельца записи
+
+Timeout-переход закрывал swap без сверки того, что кошелёк действительно держит
+эскроу по текущему payout id. Теперь probe адресуется `swap.payoutId`, а
+`state = 2` (claim в полёте) по-прежнему сохраняет запись, не двигая стоимость.
+
+### Приёмка
+
+`acton test`: **112 passed in 8 files** (было 109). Новые regressions:
+перенаправленный claim после `RetrySwapQsr` (settle + claim + доставка на новый
+адрес), три последовательных buyback с bounce первого и replay, custody
+`PayoutEscrowed` на Master (подделка отклоняется, валидное подтверждение без
+записи инертно). ABI snapshot `QuasarMaster` и `docs/build-hashes.json`
+перегенерированы; `sync_acton.py --check`, `acton fmt --check`, `acton check`,
+`abi:dapp` зелёные.
+
+Deployment остаётся **NO-GO**: testnet rehearsal и независимый внешний аудит
+не проводились.

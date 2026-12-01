@@ -1959,6 +1959,165 @@ get fun `test quasar defi: two QSR payouts settle in parallel without a global l
     expect(next).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
 }
 
+get fun `test quasar defi: retried swap settles when the claim is redirected`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-retry-redirect-provider");
+    val alternate = testing.treasury("quasar-defi-retry-redirect-alternate");
+    addInitialLiquidity(fixture, provider);
+    val tonIn = grams("0.1");
+    val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val cursor = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    val root = cursor.executeN(1);
+    expect(root).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    cursor.close();
+
+    val poolWallet = defiPoolWalletAddress(fixture);
+    val failed = fixture
+        .defi
+        .sendPayoutFailed(
+            poolWallet,
+            1,
+            quote.qsrOut as coins,
+            provider.address,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(failed).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
+
+    // The retry redirects the claim to a different destination, so the escrow
+    // acknowledgement names that destination instead of the original
+    // beneficiary. Settlement must accept the payout it actually requested.
+    val retried = fixture
+        .defi
+        .sendRetrySwapQsr(
+            provider.address,
+            1,
+            alternate.address,
+            { bounce: false, value: grams("0.2") },
+        );
+    expect(retried).toHaveSuccessfulTx<RetrySwapQsr>({ to: fixture.defi.address });
+    expect(retried).toHaveSuccessfulTx<PoolPayout>({
+        from: fixture.defi.address,
+        to: poolWallet,
+    });
+    expect(retried).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: poolWallet,
+        to: fixture.defi.address,
+    });
+
+    // The wallet escrowed the payout for the retried destination, so the
+    // best-effort delivery receipt names that destination, not the beneficiary.
+    val claimed = claimPoolPayout(fixture, provider, 2, alternate.address);
+    expect(claimed).toHaveSuccessfulTx<ClaimPoolPayout>({ to: poolWallet });
+    expect(claimed).toHaveSuccessfulTx<PayoutDelivered>({
+        from: poolWallet,
+        to: alternate.address,
+    });
+    val alternateWallet = quasarWalletAddress(
+        alternate.address,
+        fixture.qsrMaster.address,
+        quasarWalletCompiledCode(),
+    );
+    expect(net.runGetMethod<JettonWalletData>(alternateWallet, "get_wallet_data").balance).toEqual(
+        quote.qsrOut,
+    );
+}
+
+get fun `test quasar defi: each in-flight buyback keeps its own bounce tombstone`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-tombstone-provider");
+    addInitialLiquidity(fixture, provider);
+    val poolWallet = defiPoolWalletAddress(fixture);
+    val marker = beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse();
+    val qsrIn = grams("1");
+
+    // Three consecutive buybacks. The old two-slot rotation remembered only the
+    // two most recent attempts, so the first one had already been forgotten by
+    // the third execution and its bounce could never restore the TON it debited.
+    val quoteA = fixture.defi.estimateSwapToTon(qsrIn as int);
+    val first = fixture
+        .defi
+        .sendTokenNotification(
+            poolWallet,
+            9601,
+            qsrIn,
+            fixture.qsrMaster.address,
+            marker,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(first).toHaveSuccessfulTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+    val quoteB = fixture.defi.estimateSwapToTon(qsrIn as int);
+    val second = fixture
+        .defi
+        .sendTokenNotification(
+            poolWallet,
+            9602,
+            qsrIn,
+            fixture.qsrMaster.address,
+            marker,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(second).toHaveSuccessfulTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+    val quoteC = fixture.defi.estimateSwapToTon(qsrIn as int);
+    val third = fixture
+        .defi
+        .sendTokenNotification(
+            poolWallet,
+            9603,
+            qsrIn,
+            fixture.qsrMaster.address,
+            marker,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(third).toHaveSuccessfulTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+    val beforeBounceTon = fixture.defi.poolInfo().tonReserve;
+    val beforeBounceFee = fixture.defi.feeAccumulatedTon();
+    expect(quoteA.tonOut > 0).toBeTrue();
+    expect(quoteB.tonOut > 0).toBeTrue();
+    expect(quoteC.tonOut > 0).toBeTrue();
+
+    val bounced = bouncedDeFiCallback(
+        fixture.defi,
+        beginCell()
+            .storeUint(0x2c7e91a4, 32)
+            .storeUint(9601, 64)
+            .storeCoins(quoteA.tonOut as coins)
+            .storeCoins(qsrIn)
+            .endCell(),
+        quoteA.tonOut as coins,
+    );
+    val bounceTrace = net.send(fixture.qsrMaster.address, bounced);
+    expect(bounceTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforeBounceTon + quoteA.tonOut);
+    expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeBounceFee - quoteA.fee);
+
+    // The tombstone is consumed: a replay must not credit the reserve twice.
+    val replayed = net.send(fixture.qsrMaster.address, bounced);
+    expect(replayed).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforeBounceTon + quoteA.tonOut);
+    expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeBounceFee - quoteA.fee);
+}
+
 get fun `test quasar defi: forged and duplicate escrow acknowledgements are inert`() {
     val fixture = setupDeFi();
     val provider = testing.treasury("quasar-defi-escrow-ack-provider");
