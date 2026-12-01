@@ -1,17 +1,22 @@
+# Machine-local and VCS state never belongs in the reproducible image context.
 .git
+.github
+.agents
 node_modules
 build
+.acton
+tolk/build
 .env
 .env.*
 !.env.example
 *.log
-# docs/abi/ нужен скрипту сборки (sync_acton.py), исключаем только прочую документацию
-docs/*
-!docs/abi/
 examples/
 integrations/
 tests/
-website/
 assets/
-.github/
-.agents/
+# docs/* is excluded except the machine-generated inputs that preflight and the
+# build synchronization require. Docker honors the LAST matching pattern, so
+# the negated exceptions must come AFTER the docs/* exclusion (issue #387).
+docs/*
+!docs/abi/
+!docs/build-hashes.json

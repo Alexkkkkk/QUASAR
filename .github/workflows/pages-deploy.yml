@@ -53,6 +53,16 @@ jobs:
           print("tonconnect-manifest.json OK")
           PY
 
+      - name: Verify the tracked self-hosted asset graph and bundle provenance
+        # Issue #387: Pages upload must be gated on more than two manifest
+        # fields — every self-hosted script/icon referenced by the tracked
+        # website must resolve to a tracked asset, and the committed TON
+        # Connect bundle must match its reviewed provenance manifest.
+        run: |
+          npm ci --no-audit --no-fund
+          node --import tsx --test tests/website_release_asset.test.ts
+          bash website/scripts/build-tonconnect-bundle.sh --check
+
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

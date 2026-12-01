@@ -22,8 +22,14 @@ RUN mkdir -p /root/.acton/bin && printf 'export PATH="/root/.acton/bin:$PATH"\n'
 # Install the Acton CLI pinned in tolk/Acton.toml, refresh the stdlib,
 # then build and verify the Tolk contracts.
 ENV PATH="/root/.acton/bin:${PATH}"
+# The FULL deployment preflight runs at image build time (issue #387): building
+# the image must prove that the reviewed build-hashes.json matches the freshly
+# built artifacts and that every check behind the preflight (security
+# invariants, ABI snapshots, dApp opcodes, deployment metadata) passes against
+# the image contents — not only when the container is started.
 RUN ./scripts/setup-toolchain.sh \
     && npm run build \
-    && npm run deployment:check
+    && npm run deployment:check \
+    && npm run deployment:preflight
 
 CMD ["npm", "run", "deployment:preflight"]
