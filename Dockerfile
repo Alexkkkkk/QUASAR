@@ -19,8 +19,9 @@ COPY . .
 # set below) so the check passes and `source` is a no-op.
 RUN mkdir -p /root/.acton/bin && printf 'export PATH="/root/.acton/bin:$PATH"\n' > /root/.acton/bin/env
 
-# Install the Acton CLI pinned in tolk/Acton.toml, refresh the stdlib,
-# then build and verify the Tolk contracts.
+# Install the Acton CLI pinned in tolk/Acton.toml and refresh the stdlib.
+# The deployment preflight below owns the single full build and verification
+# pass; keeping one owner avoids compiling the contracts twice in the image.
 ENV PATH="/root/.acton/bin:${PATH}"
 # The FULL deployment preflight runs at image build time (issue #387): building
 # the image must prove that the reviewed build-hashes.json matches the freshly
@@ -28,8 +29,6 @@ ENV PATH="/root/.acton/bin:${PATH}"
 # invariants, ABI snapshots, dApp opcodes, deployment metadata) passes against
 # the image contents — not only when the container is started.
 RUN ./scripts/setup-toolchain.sh \
-    && npm run build \
-    && npm run deployment:check \
     && npm run deployment:preflight
 
 CMD ["npm", "run", "deployment:preflight"]
