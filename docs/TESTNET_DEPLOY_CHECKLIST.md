@@ -18,6 +18,8 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] `npm run abi:verify` and `npm run abi:dapp` succeed.
 - [ ] `python3 scripts/sync_acton.py --check` verifies the published generation.
 - [ ] `npm run hashes:build` produces reviewed Tolk ABI/BoC hashes.
+- [ ] `npm run migration:test` passes for the offline V2 snapshot/export and release-evidence gates documented in [`docs/MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md).
+- [ ] At least two independent parties reproduce and compare the full source snapshot; exported Merkle proofs do not replace source completeness or entitlement review.
 - [ ] The exact Tolk sources have been reviewed for lazy parsing/mutation, nullable
   values, union dispatch, bounce idempotency, replay/query-id separation and gas
   reserves; `npm run deployment:preflight` rejects active `ton()` and `@pure` patterns.
