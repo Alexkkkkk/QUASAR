@@ -432,7 +432,10 @@ footer {
 /* ─── Responsive ─── */
 @media (max-width: 768px) {
     .hero h1 { font-size: 42px; }
-    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .stat-card { min-width: 0; padding: 20px 12px; }
+    .stat-value { font-size: 28px; }
+    .stat-label { overflow-wrap: anywhere; }
     .feature-grid { grid-template-columns: 1fr; }
     .defi-grid { grid-template-columns: 1fr; }
     #ton-connect { top: 20px; right: 20px; }
