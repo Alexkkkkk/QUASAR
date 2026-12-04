@@ -1,0 +1,9 @@
+{
+  "projects": [
+    {
+      "name": "counter",
+      "path": "./contracts/counter.tact",
+      "output": "./build/counter"
+    }
+  ]
+}
