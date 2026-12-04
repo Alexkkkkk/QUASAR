@@ -32,7 +32,13 @@ fun main() {
     );
 
     if (!broadcast) {
-        println("DRY_RUN network=testnet time={} master={}", stateInitTime, master.address);
+        println(
+            "DRY_RUN network=testnet time={} owner={} deployer={} master={}",
+            stateInitTime,
+            ownerAddress,
+            deployer.address,
+            master.address,
+        );
     } else {
         val existing = scripts.fetchAccountState(master.address);
         assert (existing == null) throw 233;
@@ -47,6 +53,12 @@ fun main() {
             }),
         );
         assert (sent.waitForFirstTransaction() != null) throw 234;
-        println("TESTNET_BROADCAST_SUBMITTED time={} master={}", stateInitTime, master.address);
+        println(
+            "TESTNET_BROADCAST_SUBMITTED time={} owner={} deployer={} master={}",
+            stateInitTime,
+            ownerAddress,
+            deployer.address,
+            master.address,
+        );
     }
 }

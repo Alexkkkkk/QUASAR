@@ -18,13 +18,13 @@ The GitHub Actions workflow `.github/workflows/deploy-testnet.yml` is intentiona
 
 ## Explicit testnet broadcast
 
-Broadcasting requires a dedicated Acton wallet profile named `quasar-testnet-deployer`, configured locally in Acton's supported `tolk/wallets.toml` or global wallet configuration. Keep that configuration out of Git. Fund the wallet with testnet TON and review the address printed by a dry-run before continuing.
+Broadcasting requires a dedicated Acton wallet profile named `quasar-testnet-deployer`, configured locally in Acton's supported `tolk/wallets.toml` or global wallet configuration. Keep that configuration out of Git. Fund the wallet with testnet TON and review the owner, deployer, and Master addresses printed by a dry-run before continuing. For a broadcast, `OWNER_ADDRESS` must identify this same wallet; the script rejects a mismatch.
 
 ```sh
 NETWORK=testnet OWNER_ADDRESS='0:<64-hex-address>' STATEINIT_TIME=1790000000 npm run deployment:dry-run
 NETWORK=testnet OWNER_ADDRESS='0:<same-address>' STATEINIT_TIME=1790000000 DRY_RUN=0 BROADCAST=1 npm run deployment:run
 ```
 
-The second command is the only broadcast entry point. It adds `acton script --net testnet`; the Tolk script also requires the broadcast flag and refuses to run through the local emulator in broadcast mode. If `OWNER_ADDRESS` is supplied during broadcast, it must match the configured deployer wallet. Use the same `STATEINIT_TIME` and `METADATA_URL` values that were reviewed in the dry-run; otherwise the address changes. The script aborts if the computed Master address already has account state, to avoid accidentally sending a second deployment message to an occupied address.
+The second command is the only documented broadcast entry point. It adds `acton script --net testnet`; the Tolk script also requires the broadcast flag and refuses to run through the local emulator in broadcast mode. If `OWNER_ADDRESS` is supplied during broadcast, it must match the configured deployer wallet. Use the same `STATEINIT_TIME` and `METADATA_URL` values that were reviewed in the dry-run; otherwise the address changes. The script aborts if the computed Master address already has account state, to avoid accidentally sending a second deployment message to an occupied address.
 
 Use a freshly rotated testnet wallet if any seed phrase or private key has ever been pasted into chat, an issue, a commit, a CI log, or another shared surface. Never commit or paste wallet material or GitHub tokens; use local Acton wallet configuration for signing. The deployment workflow in GitHub remains non-broadcasting by design.
