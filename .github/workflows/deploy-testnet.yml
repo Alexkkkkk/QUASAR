@@ -1,0 +1,71 @@
+name: QUASAR Testnet Deployment Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      metadata_url:
+        description: Public HTTPS TEP-64 metadata URL
+        required: false
+        default: https://alexkkkkk.github.io/QUASAR/metadata.json
+        type: string
+      owner_address:
+        description: Optional public TON owner address for an exact dry-run
+        required: false
+        type: string
+      stateinit_time:
+        description: Optional Unix timestamp for reproducible StateInit address calculation
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-testnet-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight-and-dry-run:
+    runs-on: ubuntu-latest
+    environment: testnet
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up pinned Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Run deployment preflight
+        run: npm run deployment:preflight
+
+      - name: Run Tolk contract tests
+        run: npm run test:tolk
+
+      - name: Calculate testnet StateInit address (dry-run only)
+        env:
+          NETWORK: testnet
+          METADATA_URL: ${{ inputs.metadata_url }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run deployment:dry-run
+
+      - name: Record broadcast status
+        run: |
+          {
+            echo '## Testnet deployment check'
+            echo '- Build, ABI, security and Tolk checks completed.'
+            echo '- StateInit address was calculated locally by Acton/Tolk.'
+            echo '- No wallet key was opened, and no signing, RPC submission or broadcast was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
