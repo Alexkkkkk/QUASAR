@@ -34,11 +34,6 @@ concurrency:
   group: deploy-testnet-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  # broadcast=true is accepted only from these refs. A dispatch from any other
-  # branch fails the guard step before a wallet key is ever opened.
-  BROADCAST_BRANCH_ALLOWLIST: main,ai/testnet-broadcast
-
 jobs:
   preflight-and-dry-run:
     # The `testnet` environment carries a branch policy (Settings -> Environments)
@@ -69,32 +64,12 @@ jobs:
         if: ${{ inputs.broadcast }}
         env:
           REF_NAME: ${{ github.ref_name }}
+          # broadcast=true is accepted only from these refs. A dispatch from any
+          # other branch fails here, before a wallet key is ever opened.
+          BROADCAST_BRANCH_ALLOWLIST: "main,ai/testnet-broadcast"
           OWNER_ADDRESS_INPUT: ${{ inputs.owner_address }}
           MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
-        run: |
-          set -euo pipefail
-          case ",${BROADCAST_BRANCH_ALLOWLIST}," in
-            ",${REF_NAME},"*) ;;
-            *)
-              echo "::error::broadcast=true is not allowed from branch '${REF_NAME}'." \
-                   "Allowed: ${BROADCAST_BRANCH_ALLOWLIST}."
-              exit 1
-              ;;
-          esac
-          if [ -z "${OWNER_ADDRESS_INPUT// /}" ]; then
-            echo "::error::broadcast=true requires an explicit owner_address input."
-            exit 1
-          fi
-          python3 - <<'PY'
-          import os, sys
-          raw = os.environ.get("MIN_BALANCE", "").strip() or "1"
-          try:
-              value = float(raw)
-          except ValueError:
-              sys.exit("::error::min_deployer_balance_ton must be a number")
-          if value <= 0:
-              sys.exit("::error::min_deployer_balance_ton must be greater than zero")
-          PY
+        run: python3 scripts/check_broadcast_dispatch.py
 
       - name: Run deployment preflight
         run: npm run deployment:preflight
