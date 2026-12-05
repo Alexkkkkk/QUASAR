@@ -18,6 +18,11 @@ display-name = "QUASAR Jetton Master"
 src = "contracts/QuasarMaster.tolk"
 depends = ["QuasarWallet"]
 
+[contracts.QuasarMasterCore]
+display-name = "QUASAR Jetton Master Core"
+src = "contracts/QuasarMasterCore.tolk"
+depends = ["QuasarWallet"]
+
 [contracts.QuasarDeFi]
 display-name = "QUASAR DeFi"
 src = "contracts/QuasarDeFi.tolk"

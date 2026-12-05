@@ -9,20 +9,24 @@ const requiredArtifacts = [
   "abi/QuasarAdminTimelock.json",
   "abi/QuasarDeFi.json",
   "abi/QuasarMaster.json",
+  "abi/QuasarMasterCore.json",
   "abi/QuasarWallet.json",
   "boc/QuasarAdminTimelock.boc",
   "boc/QuasarDeFi.boc",
   "boc/QuasarMaster.boc",
+  "boc/QuasarMasterCore.boc",
   "boc/QuasarWallet.boc",
   "wrappers-ts/QuasarAdminTimelock.gen.ts",
   "wrappers-ts/QuasarDeFi.gen.ts",
   "wrappers-ts/QuasarMaster.gen.ts",
+  "wrappers-ts/QuasarMasterCore.gen.ts",
   "wrappers-ts/QuasarWallet.gen.ts",
 ] as const;
 const contractSources = [
   "QuasarAdminTimelock.tolk",
   "QuasarDeFi.tolk",
   "QuasarMaster.tolk",
+  "QuasarMasterCore.tolk",
   "QuasarWallet.tolk",
 ] as const;
 

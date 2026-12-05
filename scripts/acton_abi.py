@@ -20,6 +20,7 @@ SNAPSHOT_DIR = ROOT / "docs" / "abi"
 CONTRACTS = {
     "QuasarWallet": "quasar-wallet.json",
     "QuasarMaster": "quasar-master.json",
+    "QuasarMasterCore": "quasar-master-core.json",
     "QuasarDeFi": "quasar-defi.json",
     "QuasarAdminTimelock": "quasar-admin-timelock.json",
 }
