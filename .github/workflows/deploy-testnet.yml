@@ -133,7 +133,7 @@ jobs:
         run: |
           {
             echo '## Testnet broadcast'
-            echo '- Environment gate: `testnet` (branch policy + WALLET_MNEMONIC secret).'
+            echo '- Environment gate: testnet (branch policy + WALLET_MNEMONIC secret).'
             echo '- Guards passed: branch allowlist, explicit owner address, deployer balance.'
             echo '- The deployment command recorded its own result in the log above.'
           } >> "$GITHUB_STEP_SUMMARY"
