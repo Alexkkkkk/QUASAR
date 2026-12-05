@@ -88,6 +88,7 @@ jobs:
 
       - name: Show broadcast wallet address and balance
         if: ${{ inputs.broadcast }}
+        working-directory: tolk
         env:
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
         run: acton wallet list --json --balance
