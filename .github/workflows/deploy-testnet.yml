@@ -81,7 +81,7 @@ jobs:
         run: |
           cat > tolk/wallets.toml <<'EOF'
           [wallets.quasar-testnet-deployer]
-          type = "v4r2"
+          kind = "v4r2"
           workchain = 0
           keys = { mnemonic-env = "WALLET_MNEMONIC" }
           EOF
