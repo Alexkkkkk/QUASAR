@@ -1,0 +1,117 @@
+name: QUASAR Testnet Mint Rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type MINT_1_QSR to authorize exactly one QSR mint
+        required: true
+        type: string
+      receiver:
+        description: Owner/receiver TON address
+        required: true
+        default: kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS
+        type: string
+      master:
+        description: Existing QuasarMasterCore testnet address
+        required: true
+        default: kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+        type: string
+      min_deployer_balance_ton:
+        description: Minimum deployer balance before signing
+        required: false
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testnet-mint-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mint:
+    if: ${{ github.ref_name == 'main' && inputs.confirmation == 'MINT_1_QSR' }}
+    runs-on: ubuntu-latest
+    environment: testnet
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90f1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up pinned Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Validate mint request
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          MINT_CONFIRM: ${{ inputs.confirmation }}
+          MINT_OWNER: ${{ inputs.receiver }}
+          MINT_RECEIVER: ${{ inputs.receiver }}
+          MINT_MASTER: ${{ inputs.master }}
+        run: |
+          set -euo pipefail
+          test "$REF_NAME" = main
+          test "$MINT_CONFIRM" = MINT_1_QSR
+          test "$MINT_OWNER" = "$MINT_RECEIVER"
+          node --input-type=module <<'JS'
+          import { Address } from "@ton/core";
+          for (const name of ["MINT_OWNER", "MINT_RECEIVER", "MINT_MASTER"]) {
+            Address.parse(process.env[name]);
+          }
+          JS
+
+      - name: Run read-only preflight
+        run: npm run deployment:preflight
+
+      - name: Configure broadcast wallet profile
+        run: |
+          cat > tolk/wallets.toml <<'EOF'
+          [wallets.quasar-testnet-deployer]
+          kind = "v4r2"
+          workchain = 0
+          keys = { mnemonic-env = "WALLET_MNEMONIC" }
+          EOF
+
+      - name: Verify deployer balance before opening wallet
+        working-directory: tolk
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: |
+          set -euo pipefail
+          acton wallet list --json --balance \
+            | python3 ../scripts/check_deployer_balance.py --minimum-ton "${MIN_BALANCE}"
+
+      - name: Broadcast exactly one QSR mint
+        env:
+          BROADCAST: "1"
+          MINT_ARMED: "1"
+          MINT_CONFIRM: ${{ inputs.confirmation }}
+          MINT_OWNER: ${{ inputs.receiver }}
+          MINT_RECEIVER: ${{ inputs.receiver }}
+          MINT_MASTER: ${{ inputs.master }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: cd tolk && acton script --net testnet scripts/mint-testnet.tolk
+
+      - name: Record mint status
+        run: |
+          {
+            echo '## Testnet mint rehearsal'
+            echo '- Environment gate: testnet.'
+            echo '- Confirmation gate: MINT_1_QSR.'
+            echo '- Amount: exactly 1 QSR (1,000,000,000 base units).'
+            echo '- The script printed the submitted transaction details above.'
+          } >> "$GITHUB_STEP_SUMMARY"

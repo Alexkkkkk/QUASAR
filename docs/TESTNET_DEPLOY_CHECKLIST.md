@@ -1,9 +1,9 @@
 # QUASAR Tolk testnet readiness checklist
 
-> **No network deployment command is provided.** The active contracts are a
-> fresh Tolk generation with new StateInit, storage schemas, code hashes and
-> addresses. Do not reuse a legacy Tact deployment record, wallet address,
-> mnemonic or deployment script.
+> A guarded deployment workflow exists for the active Tolk generation. The
+> ordinary CI path is read-only, and `npm run testnet:smoke` only calls getters.
+> Broadcast is manual, testnet-only, environment-gated and must never reuse a
+> legacy Tact deployment record, wallet address, mnemonic or deployment script.
 
 This checklist records only the prerequisites for a separately approved testnet
 rehearsal. It neither authorizes a transaction nor supplies signing material.
@@ -16,6 +16,7 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] `npm run lint` succeeds.
 - [ ] `npm test` succeeds, including Acton emulation tests.
 - [ ] `npm run abi:verify` and `npm run abi:dapp` succeed.
+- [ ] `npm run testnet:smoke` succeeds against the documented deployed core.
 - [ ] `python3 scripts/sync_acton.py --check` verifies the published generation.
 - [ ] `npm run hashes:build` produces reviewed Tolk ABI/BoC hashes.
 - [ ] The exact Tolk sources have been reviewed for lazy parsing/mutation, nullable
@@ -48,6 +49,11 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] Publish the reviewed code hashes, Tolk ABI snapshots and migration scope.
 - [ ] Update `website/deployment.json` only after the governance gates
   approve the exact network and addresses.
+
+The currently published address is a testnet address recorded in
+`website/deployment.json`; it is not a mainnet release claim. A real mint
+rehearsal additionally requires a disposable testnet wallet, a transaction hash,
+and a post-mint getter/wallet reconciliation record.
 
 Historical Tact deploy and smoke procedures are preserved only as review evidence
 under `legacy Tact artifacts`; they must not be executed.

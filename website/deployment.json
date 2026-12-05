@@ -7,7 +7,8 @@
   "contracts": {
     "master": {
       "address": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
-      "name": "QuasarMasterCore"
+      "name": "QuasarMasterCore",
+      "ownerAddress": "kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS"
     }
   }
 }
