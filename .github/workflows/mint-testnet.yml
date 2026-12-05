@@ -85,6 +85,15 @@ jobs:
           keys = { mnemonic-env = "WALLET_MNEMONIC" }
           EOF
 
+      - name: Report deployer address for testnet funding
+        working-directory: tolk
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          acton wallet list --json \
+            | python3 -c 'import json, sys; payload=json.load(sys.stdin); wallets=payload.get("wallets", []); [print(f"[deployer-address] {w.get(\"address\")}") for w in wallets if w.get("address")]'
+
       - name: Verify deployer balance before opening wallet
         working-directory: tolk
         env:
