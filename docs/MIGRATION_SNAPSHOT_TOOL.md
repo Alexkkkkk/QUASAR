@@ -1,42 +1,50 @@
 # Migration snapshot tool
 
-The repository includes a deterministic offline canonicalizer for reviewed migration exports:
+The repository includes a deterministic offline canonicalizer for reviewed migration exports. It consumes a prepared JSON file; it does not query TON or establish that the source export is complete or correct.
 
 ```bash
 npm run migration:snapshot -- docs/migration/snapshot.example.json /tmp/quasar-migration.snapshot.json
 npm run migration:test
 ```
 
-The tool is intentionally limited. It does not query TON, deploy a contract, publish a claim root, or sign transactions. Its input must come from a separately reviewed raw-chain/indexer export and independently checked getters.
+`docs/migration/snapshot.example.json` is a synthetic, non-deployment fixture and can be used to smoke-test the offline CLI.
 
-It fail-closes on:
+The input must identify `mainnet` or `testnet`, the old TON master, a finalized block identifier and canonical UTC timestamp (`YYYY-MM-DDTHH:mm:ss.sssZ`). Every record needs a unique ID, supported asset class, valid TON beneficiary, unsigned integer amount in base units, status and source reference. Excluded records require an explicit reason. The `declaredTotals` field must contain an independently observed eligible total for every asset class represented by records; the exporter compares those totals with the records. Floating-point values, duplicate IDs, malformed addresses or timestamps, unknown fields, placeholder values, missing class totals and inconsistent totals fail closed.
 
-- duplicate record IDs;
-- floating-point amounts;
-- malformed unsigned base-unit amounts;
-- missing exclusion reasons;
-- unsupported asset classes;
-- declared eligible-total mismatches.
+Example input shape (synthetic fixture only; these values are not deployment data):
 
-It produces a canonical snapshot hash, per-asset eligible/excluded totals, deterministic leaf hashes and a domain-separated Merkle root. Preserve the input export, output snapshot, tool commit, raw-chain evidence and an independent reconciliation report together. A successful local run is not a claim registry and is not a deployment approval.
+```json
+{
+  "network": "testnet",
+  "oldMaster": "0:0000000000000000000000000000000000000000000000000000000000000000",
+  "snapshotBlock": "example-finalized-block-id",
+  "snapshotTimestamp": "2026-10-25T00:00:00.000Z",
+  "records": [
+    {
+      "id": "holder:example",
+      "assetClass": "qsr",
+      "beneficiary": "0:1111111111111111111111111111111111111111111111111111111111111111",
+      "amount": "1000000000",
+      "status": "eligible",
+      "source": "synthetic-fixture:record-1"
+    }
+  ],
+  "declaredTotals": { "qsr": "1000000000" }
+}
+```
+
+Schema version 2 uses the `QUASAR-MIGRATION-V2` domain. Record order and object keys are canonicalized deterministically using locale-independent key ordering. Master and beneficiary addresses are normalized to raw `workchain:hex` form before hashing. The output contains the full normalized records, per-class eligible/excluded totals, a snapshot hash, deterministic leaf hashes, a domain-separated Merkle root, and a proof path for every record. Proofs can be checked with `verifyMerkleProof(leaf.hash, leaf.proof, snapshot.merkleRoot)`. Inclusion in a Merkle root does not establish source completeness, entitlement, or truthful raw-chain evidence.
+
+Preserve the original export, normalized output, exact tool commit, raw-chain evidence and an independent reconciliation report together. The tools do not query TON, authenticate data providers, implement the claim registry, publish a root, sign messages, or send transactions. A successful local run is not a claim registry or deployment approval.
 
 ## Final evidence gate
 
-The repository also includes a fail-closed release gate:
+The offline release gate revalidates the entire snapshot against its records before checking reconciliation:
 
 ```bash
-npm run migration:release-check -- docs/migration/release-evidence.example.json
+npm run migration:release-check -- docs/migration/release-evidence.json
 ```
 
-Replace every placeholder in the example with evidence from the same network and
-snapshot. The check requires distinct old/new master identities, matching snapshot
-and approved Merkle root, final code/StateInit/ABI hashes, zero reconciliation
-residuals for every asset class, and all governance, independent-reproduction,
-security-review, testnet-rehearsal and multisig approvals. It prints `GO` only
-when all of those conditions are present; otherwise it fails closed.
+The [example evidence file](migration/release-evidence.example.json) is a non-runnable template. The check recomputes and compares the snapshot hash, normalized header, per-class totals, leaf hashes, inclusion proofs and Merkle root. It also requires matching old deployment identity/block, a distinct new master, final code/StateInit/ABI hashes and full release commit, zero reconciliation residuals for every class, and all five approval keys (`governance`, `independentSnapshot`, `securityReview`, `testnetRehearsal`, `multisigGo`) set to `true`. Missing approvals fail closed.
 
-This gate does not deploy contracts, freeze the legacy system, publish a root,
-sign a claim, or broadcast a transaction. Those actions require the approved
-operator workflow and real deployment evidence. Until the example is replaced by
-actual evidence and the separate claim registry is reviewed and deployed, the
-migration remains `NO-GO`.
+The approval booleans are declarations in the evidence file. The checker does not authenticate signers or signatures, inspect audit reports, prove governance authority, or validate live on-chain state. A mechanical `GO` is not a deployment approval and is not a finding that migration is safe. Independent snapshot reproduction, qualified security review, governance/signers, testnet rehearsal, reconciliation and monitoring remain separate gates. Until the actual evidence is independently reviewed and the migration registry is implemented and reviewed, the migration remains `NO-GO`.

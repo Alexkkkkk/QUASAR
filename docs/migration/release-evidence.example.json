@@ -1,15 +1,36 @@
 {
   "snapshot": {
-    "schemaVersion": 1,
-    "domain": "QUASAR-MIGRATION-V1",
+    "schemaVersion": 2,
+    "domain": "QUASAR-MIGRATION-V2",
     "network": "testnet",
     "oldMaster": "<old-master-address>",
     "snapshotBlock": "<finalized-block-id>",
+    "snapshotTimestamp": "<canonical-utc-timestamp>",
+    "records": [
+      {
+        "id": "<record-id>",
+        "assetClass": "qsr",
+        "beneficiary": "<beneficiary-address>",
+        "amount": "1",
+        "status": "excluded",
+        "source": "<source-reference>",
+        "metadata": {},
+        "exclusionReason": "<reviewed-exclusion-reason>"
+      }
+    ],
+    "declaredTotals": { "qsr": "0" },
     "snapshotHash": "<64-hex-snapshot-hash>",
     "merkleRoot": "<64-hex-merkle-root>",
     "totals": {
-      "qsr": { "eligible": "0", "excluded": "0", "records": 0 }
-    }
+      "qsr": { "eligible": "0", "excluded": "1", "records": 1 }
+    },
+    "leaves": [
+      {
+        "id": "<record-id>",
+        "hash": "<64-hex-leaf-hash>",
+        "proof": []
+      }
+    ]
   },
   "approvedRoot": "<64-hex-merkle-root>",
   "oldDeployment": {
@@ -23,10 +44,10 @@
     "codeHash": "<64-hex-code-hash>",
     "stateInitHash": "<64-hex-state-init-hash>",
     "abiHash": "<64-hex-abi-hash>",
-    "releaseCommit": "<release-commit>"
+    "releaseCommit": "<full-git-commit-hash>"
   },
   "reconciledTotals": {
-    "qsr": { "eligible": "0", "excluded": "0", "residual": "0" }
+    "qsr": { "eligible": "0", "excluded": "1", "residual": "0" }
   },
   "approvals": {
     "governance": false,

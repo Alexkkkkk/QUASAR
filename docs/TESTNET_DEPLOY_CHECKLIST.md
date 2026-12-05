@@ -18,11 +18,29 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 - [ ] `npm run abi:verify` and `npm run abi:dapp` succeed.
 - [ ] `python3 scripts/sync_acton.py --check` verifies the published generation.
 - [ ] `npm run hashes:build` produces reviewed Tolk ABI/BoC hashes.
+- [ ] `npm run migration:test` passes for the offline V2 snapshot/export and release-evidence gates documented in [`docs/MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md).
+- [ ] At least two independent parties reproduce and compare the full source snapshot; exported Merkle proofs do not replace source completeness or entitlement review.
 - [ ] The exact Tolk sources have been reviewed for lazy parsing/mutation, nullable
   values, union dispatch, bounce idempotency, replay/query-id separation and gas
   reserves; `npm run deployment:preflight` rejects active `ton()` and `@pure` patterns.
 
-## Required migration and deployment design
+## Контекст запуска
+
+### Первый deployment без старого состояния (текущий scope)
+
+По текущему сообщению владельца проекта, прежних deployment QUASAR не было. Используйте процедуру свежего bootstrap из [`TESTNET_BOOTSTRAP_PLAN.md`](TESTNET_BOOTSTRAP_PLAN.md); не придумывайте legacy-адреса или source snapshot.
+
+- [ ] Governance подтверждает, что это новый Tolk deployment, и фиксирует scope «только testnet».
+- [ ] Независимый внутренний reviewer проверил точный Tolk commit, generated BOC и deployment adapter.
+- [ ] Адреса owner/admin, guardian, treasury и oracle, metadata URI и timelock delay указаны в несекретном bootstrap manifest.
+- [ ] Initial mint и ликвидность отдельно одобрены; предлагаемый безопасный default для обоих — ноль.
+- [ ] StateInit constructors, code hashes, getter decoders, send encoders и вывод адресов независимо проверены.
+- [ ] Используются disposable testnet wallet и тестовые средства; ключи signer остаются вне репозитория.
+- [ ] Getter checks, отказы авторизации, bounce/retry и timelock queue/execute/cancel пройдены и сверены.
+
+Для пустого первого deployment не нужны snapshot, Merkle root, claim registry или карта старых адресов, если только governance не выявит внешние/off-chain обязательства, которые необходимо исполнить.
+
+### Миграция существующего состояния (условно; только если есть старое состояние или обязательства)
 
 - [ ] An internal-review has reviewed the exact Tolk commit and generated BOCs.
 - [ ] The governance decision explicitly states that this is a new deployment,

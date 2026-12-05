@@ -1,18 +1,18 @@
 {
   "network": "testnet",
-  "oldMaster": "<old-master-address>",
-  "snapshotBlock": "<finalized-block-id>",
-  "snapshotTimestamp": "2026-10-25T00:00:00Z",
+  "oldMaster": "0:0000000000000000000000000000000000000000000000000000000000000000",
+  "snapshotBlock": "synthetic-fixture-block-1",
+  "snapshotTimestamp": "2026-10-25T00:00:00.000Z",
   "records": [
     {
-      "id": "holder:<stable-record-id>",
+      "id": "holder:synthetic-fixture",
       "assetClass": "qsr",
-      "beneficiary": "<internal-address>",
+      "beneficiary": "0:1111111111111111111111111111111111111111111111111111111111111111",
       "amount": "1000000",
       "status": "eligible",
-      "source": "<transaction-or-getter-reference>",
+      "source": "synthetic-fixture:record-1",
       "metadata": {
-        "oldWallet": "<old-wallet-address>"
+        "oldWallet": "0:2222222222222222222222222222222222222222222222222222222222222222"
       }
     }
   ],
