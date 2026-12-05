@@ -43,7 +43,6 @@ fun main() {
                 bounce: BounceMode.NoBounce,
                 value: grams("1"),
                 dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
-                body: Deploy { queryId: 0 },
             }),
         );
         assert (sent.waitForFirstTransaction() != null) throw 234;
