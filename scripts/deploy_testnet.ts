@@ -116,7 +116,9 @@ export function runDeployment(env: NodeJS.ProcessEnv = process.env): number {
     if (!existsSync(deploymentScript)) {
       throw new Error("Tolk deploy script is missing from the repository.");
     }
-    if (!existsSync(join(tolkRoot, "build", "synchronized", "wrappers", "QuasarMasterCore.gen.tolk"))) {
+    if (
+      !existsSync(join(tolkRoot, "build", "synchronized", "wrappers", "QuasarMasterCore.gen.tolk"))
+    ) {
       throw new Error("Generated Tolk artifacts are missing; run `npm run build` first.");
     }
     const acton = locateActon();

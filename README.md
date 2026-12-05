@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> **QUASAR не запущен в production.** Не отправляйте реальные средства и не воспринимайте APY, rewards или другие расчётные показатели как обещание доходности. Официальных deployment addresses не существует. До deployment обязательны testnet rehearsal и подписанное решение о выпуске.
+> **QUASAR не запущен в production и не имеет mainnet-адресов.** Не отправляйте реальные средства и не воспринимайте APY, rewards или другие расчётные показатели как обещание доходности. В TON **testnet** развёрнут только базовый core-контракт `QuasarMasterCore` (`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`); legacy-функциональность (`QuasarMaster`: governance, staking, vesting, referrals, buyback, DeFi) в него **не входит**. До production deployment обязательны testnet rehearsal и подписанное решение о выпуске.
 
 > [!IMPORTANT]
 > Активное поколение контрактов — только Tolk/Acton. Оно **не** является автоматически совместимым со старым Tact-поколением: отличаются код, storage schema, `StateInit`, адреса и ABI. Старые адреса и состояние нельзя считать совместимыми без отдельного migration plan.
@@ -55,8 +55,9 @@ QUASAR — инженерный прототип токена QSR и связа�
 | Язык контрактов | Tolk (Acton 1.2.1) |
 | Версия проекта | `3.0.0` (`package.json`, `tolk/Acton.toml`) |
 | Toolchain | Acton `1.2.1`, закреплён в `tolk/Acton.toml` (`[toolchain]`) |
-| Production deployment | Нет опубликованных официальных адресов |
-| Deployment config | `website/deployment.json` отсутствует намеренно |
+| Production (mainnet) deployment | Нет опубликованных адресов |
+| Testnet deployment | `QuasarMasterCore` в TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) |
+| Deployment config | [`website/deployment.json`](website/deployment.json) публикует только testnet-адрес core |
 | Legacy Tact sources | Удалены из активного репозитория |
 | CI deployment / broadcast | Не выполняются |
 | Website (GitHub Pages) | Публикуется только вручную (`workflow_dispatch`), статика без транзакций |
@@ -70,6 +71,7 @@ QUASAR — инженерный прототип токена QSR и связа�
 ```mermaid
 flowchart LR
     User["Пользовательский wallet"] --> Wallet["QuasarWallet<br/>Jetton wallet"]
+    Wallet <--> Core["QuasarMasterCore<br/>deployed TEP-74 core"]
     Wallet <--> Master["QuasarMaster<br/>Jetton master и учёт"]
     Wallet <--> DeFi["QuasarDeFi<br/>CPMM, LP и farming"]
     Master <--> DeFi
@@ -82,7 +84,8 @@ flowchart LR
 
 | Контракт | Исходник | Назначение |
 | --- | --- | --- |
-| `QuasarMaster` | [`tolk/contracts/QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Jetton master: supply, mint/burn, fees, staking, vesting, referrals, governance и AI hooks. |
+| `QuasarMasterCore` | [`tolk/contracts/QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | **Развёрнутый в testnet** компактный TEP-74/TEP-89 core: supply, owner-only mint, burn, wallet discovery, `get_max_supply`. |
+| `QuasarMaster` | [`tolk/contracts/QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Legacy jetton master: supply, mint/burn, fees, staking, vesting, referrals, governance и AI hooks. В testnet не развёрнут. |
 | `QuasarWallet` | [`tolk/contracts/QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet: TEP-74 transfer/burn/notification paths, bounce-safe accounting. |
 | `QuasarDeFi` | [`tolk/contracts/QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions, farming, deferred payouts. |
 | `QuasarAdminTimelock` | [`tolk/contracts/QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed/cancellable admin calls с проверкой targets и storage. |
@@ -288,6 +291,7 @@ Workflow-файлы:
 - [`dapp-ci.yml`](.github/workflows/dapp-ci.yml) — отдельная dApp-проверка;
 - [`security-depth.yml`](.github/workflows/security-depth.yml) — углублённые security gates;
 - [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) — ручная публикация статики;
+- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — ручной testnet deploy/preflight с guarded broadcast;
 - [`release.yml`](.github/workflows/release.yml) — проверка и публикация релиза;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — синхронизация TON Docs.
 
@@ -309,14 +313,36 @@ ABI snapshots в [`docs/abi/`](docs/abi/) фиксируют внешний ин
 
 ## Deployment safety
 
-Официальные deployment addresses и tracked `website/deployment.json` отсутствуют, поэтому web UI не должен считаться подключённым к production contracts.
+Единственный опубликованный адрес — testnet-деплой `QuasarMasterCore`:
+
+```text
+Network: TON testnet
+QuasarMasterCore:
+kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+```
+
+Mainnet-адресов нет. `website/deployment.json` содержит только этот testnet-core, поэтому web UI работает с testnet и **не** должен считаться подключённым к production contracts. On-chain проверка (выполнена для этого адреса через `testnet.toncenter.com`, `runGetMethod`):
+
+| Getter | Результат |
+| --- | --- |
+| `get_jetton_data` | `totalSupply = 0`, `mintable = true`, admin/wallet-owner `kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS` (`0:3271a3…44cb`), TEP-64 content URL, wallet code cell |
+| `get_wallet_address(owner)` | детерминированный адрес `QuasarWallet` из `StateInit` |
+| `get_max_supply` | `1000000000000000000` (= `QUASAR_MAX_SUPPLY`) |
+
+Broadcast в TON testnet остаётся ручным: только `workflow_dispatch` в [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) с `broadcast=true`, и только при одновременном выполнении условий:
+
+1. обязательный GitHub Environment `testnet` с branch policy (`main`, `ai/testnet-broadcast`);
+2. явный `owner_address` во входных параметрах;
+3. ветка запуска входит в `BROADCAST_BRANCH_ALLOWLIST` внутри workflow;
+4. deployer-баланс не меньше `min_deployer_balance_ton` (проверка `scripts/check_deployer_balance.py`, fail-closed);
+5. `WALLET_MNEMONIC` берётся только из Environment secret и никогда не попадает в `wallets.toml`, логи или `.env`.
 
 Перед любым testnet/mainnet deployment необходимы:
 
 1. чистая воспроизводимая сборка конкретного release commit;
 2. ABI, wrappers и code-hash review;
 3. testnet rehearsal успешных, отказных и bounce-сценариев;
-4. отдельный migration/state-transition plan;
+4. отдельный migration/state-transition plan ([`docs/CORE_VS_LEGACY_MIGRATION.md`](docs/CORE_VS_LEGACY_MIGRATION.md));
 5. проверка admin, guardian, treasury и oracle keys;
 6. подписанное решение о выпуске.
 
@@ -339,6 +365,7 @@ npm run deployment:preflight
 
 - [`docs/MAINNET_READINESS_CHECKLIST.md`](docs/MAINNET_READINESS_CHECKLIST.md) — release/mainnet checklist;
 - [`docs/TESTNET_DEPLOY_CHECKLIST.md`](docs/TESTNET_DEPLOY_CHECKLIST.md) — testnet rehearsal;
+- [`docs/CORE_VS_LEGACY_MIGRATION.md`](docs/CORE_VS_LEGACY_MIGRATION.md) — core vs legacy Master: что уже развёрнуто и как мигрировать остальное;
 - [`docs/TESTNET_SMOKE_RUNBOOK.md`](docs/TESTNET_SMOKE_RUNBOOK.md) — smoke runbook;
 - [`docs/STATE_MIGRATION_PLAN.md`](docs/STATE_MIGRATION_PLAN.md) — snapshot, claim, reconciliation, rollback, go/no-go;
 - [`docs/MIGRATION_SNAPSHOT_TOOL.md`](docs/MIGRATION_SNAPSHOT_TOOL.md) — fail-closed snapshot/Merkle tooling;
@@ -406,6 +433,14 @@ UQCZ10Eh8IJ5sFC6JKn-YralMF45Bk5fkNT6SqTHSIRGxfQv
 и прогона deployment-preflight. Образ **не подписывает транзакции** и не
 содержит кошельковых ключей — сам выпуск контрактов в сеть TON выполняется
 отдельным утверждённым процессом (см. `docs/TESTNET_DEPLOY_CHECKLIST.md`).
+
+Текущее состояние: `QuasarMasterCore` развёрнут в **TON testnet** по адресу
+`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. Повторный broadcast
+запускается только вручную: Actions → `QUASAR Testnet Deployment Check` →
+`broadcast=true`, ветка `ai/testnet-broadcast` или `main`, обязательный
+`owner_address`. Workflow откажется работать без environment `testnet`,
+без explicit owner, при балансе deployer ниже порога и при запуске с
+`broadcast=true` из произвольной ветки.
 
 ### Локальная сборка
 
