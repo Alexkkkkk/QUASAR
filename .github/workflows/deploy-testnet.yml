@@ -16,6 +16,11 @@ on:
         description: Optional Unix timestamp for reproducible StateInit address calculation
         required: false
         type: string
+      broadcast:
+        description: Explicitly broadcast the deployment to TON testnet
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -61,7 +66,8 @@ jobs:
           STATEINIT_TIME: ${{ inputs.stateinit_time }}
         run: npm run deployment:dry-run
 
-      - name: Record broadcast status
+      - name: Record dry-run status
+        if: ${{ !inputs.broadcast }}
         run: |
           {
             echo '## Testnet deployment check'
@@ -69,3 +75,30 @@ jobs:
             echo '- StateInit address was calculated locally by Acton/Tolk.'
             echo '- No wallet key was opened, and no signing, RPC submission or broadcast was performed.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure broadcast wallet profile
+        if: ${{ inputs.broadcast }}
+        run: |
+          cat > tolk/wallets.toml <<'EOF'
+          [wallets.quasar-testnet-deployer]
+          type = "v4r2"
+          workchain = 0
+          keys = { mnemonic-env = "WALLET_MNEMONIC" }
+          EOF
+
+      - name: Broadcast deployment to TON testnet
+        if: ${{ inputs.broadcast }}
+        env:
+          NETWORK: testnet
+          BROADCAST: "1"
+          DRY_RUN: "0"
+          METADATA_URL: ${{ inputs.metadata_url }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:run
+
+      - name: Record broadcast status
+        if: ${{ inputs.broadcast }}
+        run: |
+          echo '## Testnet deployment broadcast requested and completed by the deployment command.' >> "$GITHUB_STEP_SUMMARY"
