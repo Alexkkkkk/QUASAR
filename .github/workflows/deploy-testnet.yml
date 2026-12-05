@@ -9,13 +9,23 @@ on:
         default: https://alexkkkkk.github.io/QUASAR/metadata.json
         type: string
       owner_address:
-        description: Optional public TON owner address for an exact dry-run
+        description: Public TON owner address (required for broadcast=true)
         required: false
         type: string
       stateinit_time:
         description: Optional Unix timestamp for reproducible StateInit address calculation
         required: false
         type: string
+      min_deployer_balance_ton:
+        description: Minimum deployer balance in TON before a broadcast is allowed
+        required: false
+        default: "1"
+        type: string
+      broadcast:
+        description: Explicitly broadcast the deployment to TON testnet
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -26,6 +36,9 @@ concurrency:
 
 jobs:
   preflight-and-dry-run:
+    # The `testnet` environment carries a branch policy (Settings -> Environments)
+    # plus the WALLET_MNEMONIC secret. Without it GitHub refuses to start the job
+    # at all, which is the required manual confirmation gate.
     runs-on: ubuntu-latest
     environment: testnet
     timeout-minutes: 45
@@ -47,6 +60,17 @@ jobs:
       - name: Set up pinned Acton toolchain
         run: ./scripts/setup-toolchain.sh
 
+      - name: Guard the broadcast dispatch
+        if: ${{ inputs.broadcast }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          # broadcast=true is accepted only from these refs. A dispatch from any
+          # other branch fails here, before a wallet key is ever opened.
+          BROADCAST_BRANCH_ALLOWLIST: "main,ai/testnet-broadcast"
+          OWNER_ADDRESS_INPUT: ${{ inputs.owner_address }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: python3 scripts/check_broadcast_dispatch.py
+
       - name: Run deployment preflight
         run: npm run deployment:preflight
 
@@ -61,11 +85,55 @@ jobs:
           STATEINIT_TIME: ${{ inputs.stateinit_time }}
         run: npm run deployment:dry-run
 
-      - name: Record broadcast status
+      - name: Record dry-run status
+        if: ${{ !inputs.broadcast }}
         run: |
           {
             echo '## Testnet deployment check'
             echo '- Build, ABI, security and Tolk checks completed.'
             echo '- StateInit address was calculated locally by Acton/Tolk.'
             echo '- No wallet key was opened, and no signing, RPC submission or broadcast was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure broadcast wallet profile
+        if: ${{ inputs.broadcast }}
+        run: |
+          cat > tolk/wallets.toml <<'EOF'
+          [wallets.quasar-testnet-deployer]
+          kind = "v4r2"
+          workchain = 0
+          keys = { mnemonic-env = "WALLET_MNEMONIC" }
+          EOF
+
+      - name: Verify deployer balance before opening the wallet
+        if: ${{ inputs.broadcast }}
+        working-directory: tolk
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: |
+          set -euo pipefail
+          acton wallet list --json --balance \
+            | python3 ../scripts/check_deployer_balance.py --minimum-ton "${MIN_BALANCE}"
+
+      - name: Broadcast deployment to TON testnet
+        if: ${{ inputs.broadcast }}
+        env:
+          NETWORK: testnet
+          BROADCAST: "1"
+          DRY_RUN: "0"
+          METADATA_URL: ${{ inputs.metadata_url }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:run
+
+      - name: Record broadcast status
+        if: ${{ inputs.broadcast }}
+        run: |
+          {
+            echo '## Testnet broadcast'
+            echo '- Environment gate: testnet (branch policy + WALLET_MNEMONIC secret).'
+            echo '- Guards passed: branch allowlist, explicit owner address, deployer balance.'
+            echo '- The deployment command recorded its own result in the log above.'
           } >> "$GITHUB_STEP_SUMMARY"

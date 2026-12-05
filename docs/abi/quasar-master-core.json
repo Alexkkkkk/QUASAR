@@ -1,0 +1,169 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarMasterCore",
+  "getters": [
+    {
+      "arguments": [],
+      "methodId": 106029,
+      "name": "get_jetton_data",
+      "returns": {
+        "optional": false,
+        "type": "struct:CoreJettonData"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 94740,
+      "name": "get_max_supply",
+      "returns": {
+        "optional": false,
+        "type": "int"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "owner",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "methodId": 103289,
+      "name": "get_wallet_address",
+      "returns": {
+        "optional": false,
+        "type": "address"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "sender",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "responseDestination",
+          "type": {
+            "optional": true,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "BurnNotification",
+      "opcode": "0x7bdd97de"
+    },
+    {
+      "fields": [
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "receiver",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "Mint",
+      "opcode": "0x642b7d07"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "ownerAddress",
+          "type": {
+            "optional": false,
+            "type": "any_address"
+          }
+        },
+        {
+          "name": "includeAddress",
+          "type": {
+            "optional": false,
+            "type": "bool"
+          }
+        }
+      ],
+      "name": "ProvideWalletAddress",
+      "opcode": "0x2c76b973"
+    }
+  ],
+  "schemaVersion": 3,
+  "types": {
+    "CoreJettonData": {
+      "fields": [
+        {
+          "name": "totalSupply",
+          "type": {
+            "optional": false,
+            "type": "int257"
+          }
+        },
+        {
+          "name": "mintable",
+          "type": {
+            "optional": false,
+            "type": "bool"
+          }
+        },
+        {
+          "name": "adminAddress",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "jettonContent",
+          "type": {
+            "optional": false,
+            "type": "cell"
+          }
+        },
+        {
+          "name": "jettonWalletCode",
+          "type": {
+            "optional": false,
+            "type": "cell"
+          }
+        }
+      ]
+    }
+  }
+}

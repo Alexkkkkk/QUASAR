@@ -7,9 +7,9 @@ import "@acton/env"
 import "@acton/io"
 import "@acton/emulation/network"
 import "@acton/emulation/scripts"
-import "@contracts/QuasarMaster"
+import "@contracts/QuasarMasterCore"
 import "@gen/QuasarWallet.code"
-import "@wrappers/QuasarMaster.gen"
+import "@wrappers/QuasarMasterCore.gen"
 
 const TESTNET_DEPLOYER_NAME = "quasar-testnet-deployer"
 const DEFAULT_METADATA_URL = "https://alexkkkkk.github.io/QUASAR/metadata.json"
@@ -27,8 +27,13 @@ fun main() {
     }
     val ownerAddress = ownerOverride ?? deployer.address;
     val content = beginCell().storeUint(1, 8).storeString(metadataUrl).endCell();
-    val master = QuasarMaster.fromStorage(
-        newQuasarMasterStorageAt(ownerAddress, content, quasarWalletCompiledCode(), stateInitTime),
+    val master = QuasarMasterCore.fromStorage(
+        newQuasarMasterCoreStorageAt(
+            ownerAddress,
+            content,
+            quasarWalletCompiledCode(),
+            stateInitTime,
+        ),
     );
 
     if (!broadcast) {
@@ -43,7 +48,6 @@ fun main() {
                 bounce: BounceMode.NoBounce,
                 value: grams("1"),
                 dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
-                body: Deploy { queryId: 0 },
             }),
         );
         assert (sent.waitForFirstTransaction() != null) throw 234;

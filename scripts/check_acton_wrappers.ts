@@ -11,6 +11,7 @@ const generated = resolve(process.argv[2] ?? join(root, "tolk/build/synchronized
 const contracts = [
   ["QuasarWallet", "quasar-wallet.json"],
   ["QuasarMaster", "quasar-master.json"],
+  ["QuasarMasterCore", "quasar-master-core.json"],
   ["QuasarDeFi", "quasar-defi.json"],
   ["QuasarAdminTimelock", "quasar-admin-timelock.json"],
 ] as const;
