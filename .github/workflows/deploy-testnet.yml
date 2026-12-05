@@ -86,6 +86,12 @@ jobs:
           keys = { mnemonic-env = "WALLET_MNEMONIC" }
           EOF
 
+      - name: Show broadcast wallet address and balance
+        if: ${{ inputs.broadcast }}
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: acton wallet list --json --balance
+
       - name: Broadcast deployment to TON testnet
         if: ${{ inputs.broadcast }}
         env:
