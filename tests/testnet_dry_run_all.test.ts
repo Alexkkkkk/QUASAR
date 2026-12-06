@@ -14,10 +14,17 @@ test("offline dry-run accepts a pinned testnet configuration", () => {
   assert.equal(config.minDelay, "259200");
 });
 
+test("offline dry-run supplies owner and StateInit defaults from reviewed metadata", () => {
+  const config = parseConfig({});
+  assert.equal(config.owner, "kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS");
+  assert.equal(config.stateInitTime, "1796515200");
+});
+
 test("offline dry-run refuses broadcast flags, non-testnet and secrets", () => {
   assert.throws(() => parseConfig(base({ NETWORK: "mainnet" })), /exactly testnet/);
   assert.throws(() => parseConfig(base({ BROADCAST: "1" })), /refuses broadcast/);
   assert.throws(() => parseConfig(base({ WALLET_MNEMONIC: "redacted" })), /secret-bearing/);
+  assert.throws(() => parseConfig(base({ MIN_DELAY: "86400" })), /at least 259200/);
 });
 
 test("offline dry-run bounds StateInit time and validates addresses", () => {

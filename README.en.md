@@ -168,6 +168,7 @@ Boundaries: the example regressions are marked `skipUnless` and run only where A
 | Node.js | 22 or 24 | `package.json` → `engines`, `.nvmrc` |
 | npm | 11 | `package.json` → `packageManager` (`npm@11.6.2`) |
 | Python | 3.11+ | Needed by `scripts/*.py`, `tomllib` |
+| Ruff | 0.17.6 | `requirements.txt` for `lint:py` |
 | Acton CLI | 1.2.1 | `tolk/Acton.toml` → `[toolchain]` |
 | Git | any current release | — |
 
@@ -178,7 +179,8 @@ git clone https://github.com/Alexkkkkk/QUASAR.git
 cd QUASAR
 npm ci
 python3 -m pip install -r requirements.txt
-npm run acton:init
+./scripts/setup-toolchain.sh
+npm run build
 ```
 
 Acton is installed separately — from the [official instructions](https://ton-blockchain.github.io/acton/docs/installation) or with the repository script, which reads the version straight from `tolk/Acton.toml`:

@@ -1,7 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Address } from "@ton/core";
 
 const ZERO = /^0:0{64}$/;
+export const DEFAULT_STATE_INIT_TIME = "1796515200";
+const ROOT = resolve(import.meta.dirname, "..");
 
 type DryRunConfig = {
   owner: string;
@@ -36,23 +40,36 @@ function parseUint(value: string | undefined, label: string): string {
   return String(number);
 }
 
+function defaultOwner(): string | undefined {
+  try {
+    const metadata = JSON.parse(readFileSync(resolve(ROOT, "website/deployment.json"), "utf8")) as {
+      contracts?: { master?: { ownerAddress?: string } };
+    };
+    return metadata.contracts?.master?.ownerAddress;
+  } catch {
+    return undefined;
+  }
+}
+
 export function parseConfig(env: NodeJS.ProcessEnv): DryRunConfig {
   if ((env.NETWORK ?? "testnet") !== "testnet") fail("NETWORK must be exactly testnet");
   if (env.BROADCAST === "1" || env.DRY_RUN === "0") fail("offline dry-run refuses broadcast flags");
   if (env.WALLET_MNEMONIC || env.ORACLE_SIGNING_KEY || env.TONCENTER_API_KEY) {
     fail("secret-bearing environment variables are not accepted");
   }
-  const stateInitTime = parseUint(env.STATEINIT_TIME, "STATEINIT_TIME");
+  const stateInitTime = parseUint(env.STATEINIT_TIME ?? DEFAULT_STATE_INIT_TIME, "STATEINIT_TIME");
   if (Number(stateInitTime) > 0xffffffff - 31536000) {
     fail("STATEINIT_TIME must leave room for the one-year farm window");
   }
+  const minDelay = parseUint(env.MIN_DELAY ?? "259200", "MIN_DELAY");
+  if (Number(minDelay) < 259200) fail("MIN_DELAY must be at least 259200 seconds (72 hours)");
   return {
-    owner: parseAddress(env.OWNER_ADDRESS, "OWNER_ADDRESS"),
+    owner: parseAddress(env.OWNER_ADDRESS ?? defaultOwner(), "OWNER_ADDRESS"),
     stateInitTime,
     ...(env.QSR_MASTER_ADDRESS
       ? { master: parseAddress(env.QSR_MASTER_ADDRESS, "QSR_MASTER_ADDRESS") }
       : {}),
-    minDelay: parseUint(env.MIN_DELAY ?? "259200", "MIN_DELAY"),
+    minDelay,
   };
 }
 

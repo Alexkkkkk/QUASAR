@@ -48,13 +48,19 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 
 ## 5. Как запустить этап B
 
-1. Положить `WALLET_MNEMONIC` в Environment secret `testnet` (Settings → Environments → testnet).
-2. Пополнить деплоер-кошелёк ≥ `min_deployer_balance_ton` с testnet-крана.
-3. До любого broadcast выполнить `OWNER_ADDRESS=<address> STATEINIT_TIME=<unix> npm run testnet:dry-run:all` и независимо сверить четыре рассчитанных адреса.
-4. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
-5. Дождаться успешного прогона; адреса появятся в workflow logs и должны быть перенесены в утверждённый deployment evidence.
-6. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
-7. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
+1. На clean checkout выполнить `npm ci`, `python3 -m pip install -r requirements.txt`,
+   `./scripts/setup-toolchain.sh` и `npm run build`.
+2. Без секретов выполнить `npm run testnet:dry-run:all`. Скрипт использует owner из
+   `website/deployment.json` и pinned `STATEINIT_TIME=1796515200`; явные значения можно
+   передать как `OWNER_ADDRESS=<address> STATEINIT_TIME=<unix> MIN_DELAY=259200`.
+3. Независимо сверить четыре рассчитанных адреса и зафиксировать входы, code hashes,
+   StateInit hashes и статус уже существующего Master в evidence.
+4. Положить `WALLET_MNEMONIC` в Environment secret `testnet` (Settings → Environments → testnet).
+5. Пополнить деплоер-кошелёк ≥ `min_deployer_balance_ton` с testnet-крана.
+6. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
+7. Дождаться успешного прогона; адреса появятся в workflow logs и должны быть перенесены в утверждённый deployment evidence.
+8. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
+9. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
 
 ## 6. Критерии готовности репетиции
 
