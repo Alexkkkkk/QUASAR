@@ -218,7 +218,7 @@
     [TON cells](https://docs.ton.org/foundations/serialization/cells),
     [Tolk serialization](https://docs.ton.org/tolk/types/overall-serialization).
 
-- [~] **T-35 Core-backed Wallet `FeeTransfer` is intentionally rejected; transfer fee is not collected.**
+- [~] **T-41 Core-backed Wallet `FeeTransfer` is intentionally rejected; transfer fee is not collected.**
   - Файлы: `tolk/contracts/QuasarMasterCore.tolk:77-85,87-92`,
     `tolk/contracts/QuasarWallet.tolk:354-399`,
     `tolk/tests/quasar-master-core.test.tolk`.
@@ -238,7 +238,7 @@
     [TON message handling](https://docs.ton.org/tolk/features/message-handling),
     [internal messages](https://docs.ton.org/foundations/messages/internal).
 
-- [ ] **T-36 Независимые governance/staking/vesting/referrals/buyback contracts для Core ещё не реализованы.**
+- [ ] **T-42 Независимые governance/staking/vesting/referrals/buyback contracts для Core ещё не реализованы.**
   - Архитектурное решение: `docs/CORE_VS_LEGACY_MIGRATION.md`; Core остаётся
     immutable. Отдельный AdminTimelock сам по себе не даёт holder governance и не
     может расширить Core ABI. Не считать legacy `QuasarMaster.tolk` модульной

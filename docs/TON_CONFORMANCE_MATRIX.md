@@ -241,11 +241,11 @@ wallet's independent `FeeTransfer` leg reaches the Core, which rejects the
 unknown opcode (exit code 63); TON returns the bounced fee message to the wallet.
 The wallet restores only that fee. The parallel `InternalTransfer` leg succeeds,
 the recipient's derived wallet receives the principal, and `totalSupply` is
-unchanged. Consequently, the current deployed Core/Wallet pair does **not**
-collect the wallet's nominal transfer fee. This does not block principal
-settlement, but fee revenue must not be assumed. Fixing it in place would require
-changing the deployed Core's code or embedded wallet code/derivation, both outside
-this immutable-Core design; any compatible future fee generation needs separate
-addresses and migration/release review. This is emulator evidence, not a live
-network guarantee. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+unchanged. This emulator trace shows that the locally compiled Core/Wallet build
+does **not** collect the wallet's nominal transfer fee. It does not establish the
+behavior or code identity of any deployed Core/Wallet pair; verify deployed code
+and embedded wallet derivation independently before drawing that conclusion. The
+trace does not block principal settlement in the tested build, but fee revenue
+must not be assumed from this evidence. Any compatible future fee generation
+needs separate addresses and migration/release review. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
 [TON message handling](https://docs.ton.org/tolk/features/message-handling).
