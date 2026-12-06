@@ -347,3 +347,51 @@ get fun `test core bounce: a bounced mint transfer does not roll supply back`() 
     // inbound transfer. This is not a claim that the accounting is final.
     expect(core.getJettonData().totalSupply).toEqual(amount);
 }
+
+get fun `test core-wallet integration: unsupported FeeTransfer bounces while jetton principal settles`() {
+    testing.setNow(100);
+    val (core, owner) = setupCore();
+    val recipient = testing.treasury("core-wallet-recipient");
+    val response = testing.treasury("core-wallet-response");
+    val initialSupply: coins = 1000;
+    val transferAmount: coins = 100;
+
+    expect(
+        net.send(owner.address, mintRequest(core, initialSupply, owner.address)),
+    ).toHaveSuccessfulTx<Mint>({ to: core.address });
+
+    val senderWallet = core.getWalletAddress(owner.address);
+    val recipientWallet = core.getWalletAddress(recipient.address);
+    val transfer = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: senderWallet,
+            body: TokenTransfer {
+                queryId: 7001,
+                amount: transferAmount,
+                destination: recipient.address,
+                responseDestination: response.address,
+                customPayload: null,
+                forwardTonAmount: 0,
+                forwardPayload: createEmptySlice(),
+            },
+        }),
+    );
+
+    // The immutable Core does not recognize FeeTransfer, so TON bounces that
+    // independent fee leg. Wallet bounce handling restores only the fee while
+    // the standard InternalTransfer carrying principal succeeds independently.
+    expect(transfer).toHaveSuccessfulTx<TokenTransfer>({ to: senderWallet });
+    expect(transfer).toHaveFailedTx<FeeTransfer>({ to: core.address, exitCode: 63 });
+    expect(transfer).toHaveSuccessfulTx<FeeTransfer>({ to: senderWallet, bounced: true });
+    expect(transfer).toHaveSuccessfulTx<InternalTransfer>({ to: recipientWallet });
+    val senderData: JettonWalletData = net.runGetMethod(senderWallet, "get_wallet_data");
+    val recipientData: JettonWalletData = net.runGetMethod(recipientWallet, "get_wallet_data");
+    val fee: coins = max(1, (transferAmount * QUASAR_WALLET_FEE_BPS) / 10000);
+    expect(senderData.balance).toEqual(initialSupply - transferAmount);
+    expect(recipientData.balance).toEqual(transferAmount);
+    expect(core.getJettonData().totalSupply).toEqual(initialSupply);
+    expect(fee > 0).toEqual(true);
+}
