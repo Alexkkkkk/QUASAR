@@ -48,6 +48,7 @@
     "test:tolk:mutation": "cd tolk && acton test --mutate-contract QuasarMaster --mutate --mutation-levels critical --mutation-workers 2 --mutation-timeout 120 --mutation-minimum-percent 0",
     "test:tolk:traces": "cd tolk && acton test --save-test-trace build/synchronized/traces",
     "testnet:smoke": "tsx scripts/testnet_smoke.ts",
+    "testnet:rehearsal:check": "tsx scripts/testnet_rehearsal_check.ts",
     "ton:docs:check": "python3 scripts/sync_ton_docs.py --check",
     "ton:docs:sync": "python3 scripts/sync_ton_docs.py",
     "tonconnect:smoke": "tsx scripts/check_tonconnect.ts",

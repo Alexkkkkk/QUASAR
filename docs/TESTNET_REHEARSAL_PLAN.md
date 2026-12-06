@@ -1,7 +1,9 @@
 # QUASAR — Testnet Rehearsal Plan (Tolk generation)
 
-Статус: план подготовлен; реальный testnet-broadcast выполняется вручную через
-`workflow_dispatch` в `.github/workflows/deploy-testnet.yml`.
+Статус: multi-contract testnet-broadcast pipeline подготовлен; реальный запуск
+остаётся ручным и выполняется только через `workflow_dispatch` в
+`.github/workflows/deploy-testnet.yml`. Полный PASS требует evidence gate из
+[`TESTNET_REHEARSAL_EVIDENCE.md`](TESTNET_REHEARSAL_EVIDENCE.md).
 Дата: 2026-12-06.
 
 ## 1. Цель
@@ -16,8 +18,8 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 
 | Этап | Где | Что даёт | Статус |
 |---|---|---|---|
-| A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | частично заблокирован: сборка Tolk требует CLI `acton`, которого нет в среде; выполнимы только TS-тесты, не зависящие от сборки (`migration:snapshot`, `migration:release-check`) |
-| B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | реальные транзакции, traces, адреса в `website/deployment.json` | ожидает запуска пользователем (см. раздел 5) |
+| A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | Tolk suite проходит после установки закреплённого Acton 1.2.1 |
+| B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | последовательный Master → Wallet → DeFi → Timelock deployment, реальные транзакции и traces | ожидает запуска пользователем (см. раздел 5) |
 
 ## 3. Обязательные условия запуска этапа B (из ТЗ, п.3)
 
@@ -49,9 +51,13 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 3. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
 4. Дождаться успешного прогона; адреса появятся в `website/deployment.json`.
 5. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
+6. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
 
 ## 6. Критерии готовности репетиции
 
 - Все сценарии матрицы имеют статус `PASS` в testnet (не только в эмуляторе).
 - Traces транзакций приложены к отчёту.
 - Отклонения от emulator-результатов задокументированы и разобраны.
+- Публичные адреса owner/admin/guardian/treasury/oracle сверены с manifest; private
+  keys и mnemonic отсутствуют в evidence.
+- Валидатор rehearsal evidence завершился статусом `GO`.
