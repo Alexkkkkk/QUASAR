@@ -81,6 +81,20 @@ test("DeFi deployment pins a uint32 StateInit time with room for the farm year",
   );
 });
 
+test("DeFi deployment rejects the zero owner address", () => {
+  assert.throws(
+    () =>
+      parseModuleDeploymentConfig(
+        base("defi", {
+          OWNER_ADDRESS: `0:${"0".repeat(64)}`,
+          QSR_MASTER_ADDRESS: master,
+          STATEINIT_TIME: "1790000000",
+        }),
+      ),
+    /OWNER_ADDRESS must not be the zero TON address/,
+  );
+});
+
 test("timelock deployment enforces a minimum 72-hour admin delay", () => {
   const config = parseModuleDeploymentConfig(
     base("timelock", { ADMIN_ADDRESS: owner, MASTER_ADDRESS: master, DEFI_ADDRESS: defi }),

@@ -40,11 +40,16 @@ function parseAddress(
     if (required) throw new Error(`${name} is required and must be a public TON address.`);
     return undefined;
   }
+  let address: Address;
   try {
-    return Address.parse(normalized).toString({ testOnly: true });
+    address = Address.parse(normalized);
   } catch {
     throw new Error(`${name} must be a valid TON address; never supply a seed phrase here.`);
   }
+  if (address.hash.every((byte) => byte === 0)) {
+    throw new Error(`${name} must not be the zero TON address.`);
+  }
+  return address.toString({ testOnly: true });
 }
 
 function parseUint32(
