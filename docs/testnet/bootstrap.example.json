@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "profile": "fresh-testnet-bootstrap",
+  "network": "ton-testnet",
+  "releaseCommit": "REPLACE_WITH_REVIEWED_40_CHAR_COMMIT",
+  "actonVersion": "1.2.1",
+  "roles": {
+    "owner": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",
+    "admin": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",
+    "emergencyGuardian": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",
+    "treasury": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",
+    "aiOracle": "REPLACE_WITH_APPROVED_TESTNET_ADDRESS_OR_DISABLED"
+  },
+  "metadataUri": "REPLACE_WITH_REVIEWED_TEP64_TESTNET_METADATA_URI",
+  "initialMintBaseUnits": "0",
+  "initialTonLiquidityNano": "0",
+  "initialQsrLiquidityBaseUnits": "0",
+  "timelockMinDelaySeconds": 259200,
+  "signing": {
+    "mode": "external-user-controlled-testnet-wallet",
+    "privateKeyIncluded": false
+  },
+  "broadcastEnabled": false,
+  "notes": [
+    "Только пример: замените placeholders и проведите независимую проверку.",
+    "Нулевые initial mint/liquidity — предлагаемый безопасный default, ещё не одобренная владельцем настройка deployment.",
+    "Не добавляйте mnemonic, private key, API token, значение .env или GitHub Actions secret."
+  ]
+}

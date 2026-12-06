@@ -20,6 +20,13 @@ QUASAR не выполняет in-place upgrade старого Tact-контра
 
 До реализации claim registry, snapshot tooling и testnet rehearsal миграция **не готова к выполнению**.
 
+Этот план применим только при наличии старого on-chain состояния или иных
+обязательств, которые действительно требуется перенести. По текущему сообщению
+владельца проекта прежних QUASAR deployment не было; первый Tolk testnet запуск
+является свежим bootstrap, а не state migration. Для него см. отдельный
+[`TESTNET_BOOTSTRAP_PLAN.md`](TESTNET_BOOTSTRAP_PLAN.md). Не создавайте фиктивный
+legacy snapshot, claim root или адреса старых контрактов.
+
 ## 2. Область миграции
 
 В snapshot должны попасть не только текущие балансы, но и все экономические обязательства, которые могут быть предъявлены после cutover.
@@ -112,7 +119,7 @@ Migration is **NO-GO** until every item below is complete:
 - [ ] New Tolk code, BOCs, StateInit builders, ABI snapshots and wrappers are frozen by release commit.
 - [ ] `npm ci`, `npm run acton:init`, `npm run lint`, `npm test`, `npm run abi:verify`, `npm run abi:dapp` and `python3 scripts/sync_acton.py --check` pass on that commit.
 - [ ] A claim registry or equivalent reviewed distribution mechanism exists; this repository currently does not provide a generic migration registry.
-- [ ] Snapshot schema and canonical serialization are versioned.
+- [ ] Snapshot schema and canonical serialization are versioned; the offline V3 format and integrity checker are documented in [`docs/MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md).
 - [ ] Independent snapshot reproduction matches the primary export byte-for-byte or by approved normalized hash.
 - [ ] Supply, reserves, LP, farm, vesting, staking, referral and pending payout reconciliation all balance.
 - [ ] Migration replay protection and claim idempotency tests pass.
@@ -176,7 +183,7 @@ Use deterministic UTF-8 JSON or a formally specified binary format with:
 - explicit `null` versus absent fields;
 - explicit asset class and version;
 - no timestamps generated during hashing;
-- a domain prefix such as `QUASAR-MIGRATION-V1`.
+- the versioned domain prefix `QUASAR-MIGRATION-V3` used by the offline snapshot exporter.
 
 Publish the root and the exact exporter commit. Keep the full raw export in restricted evidence storage; publish only the approved public subset and hashes.
 
