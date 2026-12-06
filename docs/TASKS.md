@@ -218,6 +218,39 @@
     [TON cells](https://docs.ton.org/foundations/serialization/cells),
     [Tolk serialization](https://docs.ton.org/tolk/types/overall-serialization).
 
+- [~] **T-41 Core-backed Wallet `FeeTransfer` is intentionally rejected; transfer fee is not collected.**
+  - Файлы: `tolk/contracts/QuasarMasterCore.tolk:77-85,87-92`,
+    `tolk/contracts/QuasarWallet.tolk:354-399`,
+    `tolk/tests/quasar-master-core.test.tolk`.
+  - Подтверждено новым Acton trace: Core отклоняет неизвестный `FeeTransfer`
+    (exit code 63); TON bounce возвращается в Wallet и корректно восстанавливает
+    только fee, а независимый `InternalTransfer` успешно доставляет principal.
+    Supply при этом не меняется. Следствие: для уже развернутого Core нельзя
+    считать 30 bps собранными. Исправление Core запрещено: адрес/StateInit и
+    публичное состояние неизменяемы. Нельзя тихо менять Wallet code, поскольку
+    Core хранит его code cell и derived wallet addresses.
+  - Приёмка текущего evidence: Core-backed regression тестирует отказ, bounce,
+    успешную доставку principal и балансы обеих сторон. Будущая версия fee-path
+    требует отдельного совместимого master/Wallet поколения с новыми адресами,
+    оценкой миграции и явным release decision; не заявлять доход от transfer fees
+    для текущего Core. Этот finding не блокирует TEP-74 principal transfer.
+  - Источники: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+    [TON message handling](https://docs.ton.org/tolk/features/message-handling),
+    [internal messages](https://docs.ton.org/foundations/messages/internal).
+
+- [ ] **T-42 Независимые governance/staking/vesting/referrals/buyback contracts для Core ещё не реализованы.**
+  - Архитектурное решение: `docs/CORE_VS_LEGACY_MIGRATION.md`; Core остаётся
+    immutable. Отдельный AdminTimelock сам по себе не даёт holder governance и не
+    может расширить Core ABI. Не считать legacy `QuasarMaster.tolk` модульной
+    реализацией либо развёртывать его рядом с Core без supply/migration плана.
+  - До отдельной реализации и suite для каждого модуля: principal custody и
+    bounce-restoration инварианты; профинансированный reward/reward pool cap;
+    linear non-revocable-earned vesting; single-level referral из отдельного
+    funded cap; buyback только из профинансированного QSR с min-output/slippage
+    bounds и опциональным реальным Core burn. Ставки, сроки, лимиты, роли и адреса
+    остаются отключёнными/неутверждёнными. Тимелок allowlist должен ограничивать
+    не только target address, но и typed action/opcode.
+
 ---
 
 ## Актуальная адаптация Tolk — 2026-10-23, #293
