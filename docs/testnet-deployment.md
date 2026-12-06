@@ -16,6 +16,26 @@ The dry-run defaults to `NETWORK=testnet`, calculates the Master address locally
 
 The GitHub Actions workflow `.github/workflows/deploy-testnet.yml` is intentionally dry-run-only. It has read-only repository permissions and does not receive wallet or API secrets.
 
+## Existing Core modules: wallet, DeFi and AdminTimelock
+
+The module runner adds isolated `wallet`, `defi` and `timelock` targets. All three default to local dry-run and require `NETWORK=testnet`; the runner rejects mainnet. Build artifacts must first be generated with `npm run build`.
+
+`QuasarWallet` is not one global contract. It is a deterministic wallet for a particular `(owner, Core master)` pair. The wallet target computes the exact StateInit address using the same wallet code and constructor data as `QuasarMasterCore.get_wallet_address`, then can initialize only that owner's empty wallet. It does not mint tokens or alter Core supply. The deployment message funds that wallet with 1 testnet TON, which remains in the wallet account.
+
+`QuasarDeFi` is deployed with the selected owner and the existing Core address as `QSR_MASTER_ADDRESS`. `STATEINIT_TIME` is required so the farm's time-dependent constructor fields stay identical between dry-run and broadcast. Its one-year farm time window is set from that timestamp; farm rewards are not funded and the farm remains disabled.
+
+`QuasarAdminTimelock` is deployed only after the intended Core and DeFi addresses are known. It requires `ADMIN_ADDRESS`, `MASTER_ADDRESS`, and `DEFI_ADDRESS`; `MIN_DELAY` defaults to 259200 seconds and cannot be less than 72 hours. The script does not change any Core/DeFi admin, owner or guardian keys.
+
+Example read-only address calculations (replace the example addresses with public testnet addresses):
+
+```sh
+NETWORK=testnet MODULE=wallet OWNER_ADDRESS='0:<owner-hash>' QSR_MASTER_ADDRESS='0:<core-hash>' npm run deployment:modules:dry-run
+NETWORK=testnet MODULE=defi OWNER_ADDRESS='0:<owner-hash>' QSR_MASTER_ADDRESS='0:<core-hash>' STATEINIT_TIME=1790000000 npm run deployment:modules:dry-run
+NETWORK=testnet MODULE=timelock ADMIN_ADDRESS='0:<admin-hash>' MASTER_ADDRESS='0:<core-hash>' DEFI_ADDRESS='0:<defi-address-from-dry-run>' MIN_DELAY=259200 npm run deployment:modules:dry-run
+```
+
+After review, each target has a separate explicit broadcast entry point. It requires `BROADCAST=1`, `DRY_RUN=0`, the public `DEPLOYER_ADDRESS`, and the local Acton profile `quasar-testnet-deployer`; the wallet key remains outside the repository. Each target refuses an already initialized address and sends 1 testnet TON. DeFi and AdminTimelock send their `Deploy` acknowledgement; the deterministic user wallet is activated with an empty-body top-up. These scripts do not add liquidity, mint tokens, fund rewards, execute governance calls or perform a full testnet rehearsal. Do not publish the calculated addresses as deployed until a transaction and post-deploy getters have been independently verified.
+
 ## Explicit testnet broadcast
 
 Broadcasting requires a dedicated Acton wallet profile named `quasar-testnet-deployer`, configured locally in Acton's supported `tolk/wallets.toml` or global wallet configuration. Keep that configuration out of Git. Fund the wallet with testnet TON and review the address printed by a dry-run before continuing.
