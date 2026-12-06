@@ -232,3 +232,20 @@ serialization behavior and do not substitute for a full protocol review.
 `tolk/` фиксирует Acton 1.2.1. `scripts/acton_abi.py` создаёт и проверяет compiler-derived snapshots incoming message names/opcodes/field order/wire types и getter IDs/arguments/return types. `scripts/check_acton_wrappers.ts` проверяет, что TypeScript wrappers содержат serializer каждого публичного сообщения с утверждённым opcode. Этот interface gate не подменяет проверку полного поведения и storage.
 
 `tolk/scripts/local-smoke.tolk` реализует самостоятельный `main()` по [официальной модели Acton scripting](https://ton-blockchain.github.io/acton/docs/scripting/overview): эмулированный wallet, local deploy/mint, проверка null из wait helpers и чтение getters. Broadcast отклоняется до открытия wallet. `scripts/sync_acton.py` публикует полный проверенный набор артефактов атомарно и выявляет drift offline. Tolk storage — отдельный ref-chain layout, не in-place upgrade Tact; bytecode/code hashes и адреса меняются. В этом increment не выполнялись реальные deployment, отправка транзакций или публикация адресов.
+
+## Core-backed Wallet fee leg — Acton trace evidence (2026-12-06)
+
+`tolk/tests/quasar-master-core.test.tolk` deploys the immutable Core, mints QSR
+to its owner's derived wallet, then performs a normal TEP-74 transfer. The
+wallet's independent `FeeTransfer` leg reaches the Core, which rejects the
+unknown opcode (exit code 63); TON returns the bounced fee message to the wallet.
+The wallet restores only that fee. The parallel `InternalTransfer` leg succeeds,
+the recipient's derived wallet receives the principal, and `totalSupply` is
+unchanged. Consequently, the current deployed Core/Wallet pair does **not**
+collect the wallet's nominal transfer fee. This does not block principal
+settlement, but fee revenue must not be assumed. Fixing it in place would require
+changing the deployed Core's code or embedded wallet code/derivation, both outside
+this immutable-Core design; any compatible future fee generation needs separate
+addresses and migration/release review. This is emulator evidence, not a live
+network guarantee. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+[TON message handling](https://docs.ton.org/tolk/features/message-handling).
