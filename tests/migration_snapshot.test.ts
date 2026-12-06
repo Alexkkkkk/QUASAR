@@ -107,7 +107,11 @@ test("Merkle proofs are bound to the network, master, block, and timestamp", () 
     const otherSnapshot = build({ ...input, ...change });
     assert.notEqual(otherSnapshot.merkleRoot, snapshot.merkleRoot);
     assert.equal(
-      verifyMerkleProof(snapshot.leaves[0].hash, snapshot.leaves[0].proof, otherSnapshot.merkleRoot),
+      verifyMerkleProof(
+        snapshot.leaves[0].hash,
+        snapshot.leaves[0].proof,
+        otherSnapshot.merkleRoot,
+      ),
       false,
     );
   }
