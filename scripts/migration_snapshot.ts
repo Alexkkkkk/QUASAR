@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { Address } from "@ton/core";
 
-const DOMAIN = "QUASAR-MIGRATION-V2";
-const SCHEMA_VERSION = 2;
+const DOMAIN = "QUASAR-MIGRATION-V3";
+const SCHEMA_VERSION = 3;
 const ASSET_CLASSES = [
   "qsr",
   "custody-ton",
@@ -274,10 +274,17 @@ function totals(records: SnapshotRecord[]): Record<string, AssetTotals> {
   );
 }
 
-function leaf(record: SnapshotRecord): string {
+function leaf(
+  record: SnapshotRecord,
+  identity: Pick<InputDocument, "network" | "oldMaster" | "snapshotBlock" | "snapshotTimestamp">,
+): string {
   const normalized = {
     domain: DOMAIN,
     schemaVersion: SCHEMA_VERSION,
+    network: identity.network,
+    oldMaster: identity.oldMaster,
+    snapshotBlock: identity.snapshotBlock,
+    snapshotTimestamp: identity.snapshotTimestamp,
     id: record.id,
     assetClass: record.assetClass,
     beneficiary: record.beneficiary,
@@ -336,7 +343,7 @@ function build(value: InputDocument | unknown): SnapshotDocument {
   }
 
   const hashedLeaves = input.records
-    .map((record) => ({ id: record.id, hash: leaf(record) }))
+    .map((record) => ({ id: record.id, hash: leaf(record, input) }))
     .sort((a, b) => compareText(a.id, b.id));
   const tree = buildMerkleTree(hashedLeaves);
   const leaves = hashedLeaves.map(({ id, hash }) => ({

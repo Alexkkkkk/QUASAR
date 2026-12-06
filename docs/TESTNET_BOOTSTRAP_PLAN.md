@@ -8,7 +8,7 @@
 
 Активные контракты проекта уже переведены на Tolk/Acton. Первый запуск создаёт новый набор Tolk-контрактов в testnet; исторические Tact deployment-инструкции из `legacy Tact artifacts` не используются.
 
-Если старого deployment и внешних подтверждённых обязательств нет, для bootstrap не нужны старый snapshot, migration root, claim registry или Merkle claims. Offline snapshot V2 из [`MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md) и PR #401 остаётся инструментом для отдельной будущей миграции, если появится реальное исходное состояние или утверждённые внешние обязательства. Synthetic fixture не является snapshot реальной сети.
+Если старого deployment и внешних подтверждённых обязательств нет, для bootstrap не нужны старый snapshot, migration root, claim registry или Merkle claims. Offline snapshot V3 из [`MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md) и PR #401 остаётся инструментом для отдельной будущей миграции, если появится реальное исходное состояние или утверждённые внешние обязательства. Synthetic fixture не является snapshot реальной сети.
 
 Если обнаружатся off-chain обещания, holders или иные обязательства, bootstrap приостанавливается: сначала governance определяет их судьбу и отдельный migration/claim plan.
 

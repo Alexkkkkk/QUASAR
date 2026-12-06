@@ -1,7 +1,7 @@
 {
   "snapshot": {
-    "schemaVersion": 2,
-    "domain": "QUASAR-MIGRATION-V2",
+    "schemaVersion": 3,
+    "domain": "QUASAR-MIGRATION-V3",
     "network": "testnet",
     "oldMaster": "<old-master-address>",
     "snapshotBlock": "<finalized-block-id>",
