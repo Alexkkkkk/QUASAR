@@ -1,0 +1,57 @@
+# QUASAR — Testnet Rehearsal Plan (Tolk generation)
+
+Статус: план подготовлен; реальный testnet-broadcast выполняется вручную через
+`workflow_dispatch` в `.github/workflows/deploy-testnet.yml`.
+Дата: 2026-12-06.
+
+## 1. Цель
+
+Воспроизводимо развернуть в TON testnet все контракты поколения Tolk
+(QuasarMaster, QuasarWallet, QuasarDeFi, QuasarAdminTimelock) и подтвердить
+поведение в реальной сети через полную репетицию успешных, отказных и
+bounce-сценариев. ABI-проверки и совпадение хешей сборки поведенческую
+корректность НЕ доказывают — репетиция обязательна.
+
+## 2. Два этапа
+
+| Этап | Где | Что даёт | Статус |
+|---|---|---|---|
+| A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | частично заблокирован: сборка Tolk требует CLI `acton`, которого нет в среде; выполнимы только TS-тесты, не зависящие от сборки (`migration:snapshot`, `migration:release-check`) |
+| B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | реальные транзакции, traces, адреса в `website/deployment.json` | ожидает запуска пользователем (см. раздел 5) |
+
+## 3. Обязательные условия запуска этапа B (из ТЗ, п.3)
+
+1. `owner_address` передаётся во входных данных workflow.
+2. Ветка запуска входит в `BROADCAST_BRANCH_ALLOWLIST` (например `main`, `ai/testnet-broadcast`).
+3. Баланс деплоера ≥ `min_deployer_balance_ton`, проверка `scripts/check_deployer_balance.py` (fail-closed).
+4. `WALLET_MNEMONIC` — только GitHub Environment secret; не в `wallets.toml`, логах и `.env`.
+5. Обязательный GitHub Environment `testnet` с branch policy.
+6. Чистая воспроизводимая сборка конкретного release-коммита.
+
+## 4. Состав репетиции
+
+Три категории сценариев для каждого контракта — полный перечень в
+[REHEARSAL_SCENARIO_MATRIX.md](REHEARSAL_SCENARIO_MATRIX.md):
+- **4.1 Happy path** — минт/перевод/сжигание (Master, Wallet); позиции ликвидности,
+  свопы, фармин (DeFi); отложенное исполнение после задержки (AdminTimelock);
+  сверка getters со сгенерированными wrappers.
+- **4.2 Failure paths** — неавторизованный админ-вызов; перевод с недостаточным
+  балансом; исполнение timelock до истечения задержки / с неверным target;
+  срабатывание source-level security invariants.
+- **4.3 Bounce** — неверный формат сообщения / недостаточная цена газа → bounce;
+  bounce-safe accounting в QuasarWallet; поведение Master и DeFi при получении
+  bounce от других контрактов.
+
+## 5. Как запустить этап B
+
+1. Положить `WALLET_MNEMONIC` в Environment secret `testnet` (Settings → Environments → testnet).
+2. Пополнить деплоер-кошелёк ≥ `min_deployer_balance_ton` с testnet-крана.
+3. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
+4. Дождаться успешного прогона; адреса появятся в `website/deployment.json`.
+5. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
+
+## 6. Критерии готовности репетиции
+
+- Все сценарии матрицы имеют статус `PASS` в testnet (не только в эмуляторе).
+- Traces транзакций приложены к отчёту.
+- Отклонения от emulator-результатов задокументированы и разобраны.
