@@ -168,6 +168,7 @@ npm test           # scripts/vitest-compat.mjs
 | Node.js | 22 или 24 | `package.json` → `engines`, `.nvmrc` |
 | npm | 11 | `package.json` → `packageManager` (`npm@11.6.2`) |
 | Python | 3.11+ | Нужен для `scripts/*.py`, `tomllib` |
+| Ruff | 0.17.6 | `requirements.txt` для `lint:py` |
 | Acton CLI | 1.2.1 | `tolk/Acton.toml` → `[toolchain]` |
 | Git | любая актуальная | — |
 
@@ -178,7 +179,8 @@ git clone https://github.com/Alexkkkkk/QUASAR.git
 cd QUASAR
 npm ci
 python3 -m pip install -r requirements.txt
-npm run acton:init
+./scripts/setup-toolchain.sh
+npm run build
 ```
 
 Acton устанавливается отдельно — из [официальной инструкции](https://ton-blockchain.github.io/acton/docs/installation) или скриптом репозитория, который читает версию прямо из `tolk/Acton.toml`:

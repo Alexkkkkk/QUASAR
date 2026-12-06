@@ -85,6 +85,13 @@ jobs:
           STATEINIT_TIME: ${{ inputs.stateinit_time }}
         run: npm run deployment:dry-run
 
+      - name: Calculate all contract StateInit addresses (offline only)
+        if: ${{ !inputs.broadcast && inputs.owner_address != '' && inputs.stateinit_time != '' }}
+        env:
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run testnet:dry-run:all
+
       - name: Record dry-run status
         if: ${{ !inputs.broadcast }}
         run: |
@@ -126,7 +133,50 @@ jobs:
           OWNER_ADDRESS: ${{ inputs.owner_address }}
           STATEINIT_TIME: ${{ inputs.stateinit_time }}
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
-        run: npm run deployment:run
+        run: |
+          set -euo pipefail
+          npm run deployment:run | tee /tmp/quasar-core-deploy.log
+          master_address="$(sed -n 's/.*master=\([^[:space:]]*\).*/\1/p' /tmp/quasar-core-deploy.log | tail -n 1)"
+          stateinit_time="$(sed -n 's/.* time=\([0-9][0-9]*\) master=.*/\1/p' /tmp/quasar-core-deploy.log | tail -n 1)"
+          test -n "$master_address"
+          test -n "$stateinit_time"
+          {
+            echo "QSR_MASTER_ADDRESS=$master_address"
+            echo "STATEINIT_TIME=$stateinit_time"
+          } >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarWallet deterministic wallet
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: wallet
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:modules:run | tee /tmp/quasar-wallet-deploy.log
+
+      - name: Broadcast QuasarDeFi
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: defi
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:modules:run | tee /tmp/quasar-defi-deploy.log
+          defi_address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-defi-deploy.log | tail -n 1)"
+          test -n "$defi_address"
+          echo "DEFI_ADDRESS=$defi_address" >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarAdminTimelock
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: timelock
+          ADMIN_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          MIN_DELAY: "259200"
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:modules:run | tee /tmp/quasar-timelock-deploy.log
 
       - name: Record broadcast status
         if: ${{ inputs.broadcast }}
