@@ -48,10 +48,11 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 
 1. Положить `WALLET_MNEMONIC` в Environment secret `testnet` (Settings → Environments → testnet).
 2. Пополнить деплоер-кошелёк ≥ `min_deployer_balance_ton` с testnet-крана.
-3. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
-4. Дождаться успешного прогона; адреса появятся в `website/deployment.json`.
-5. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
-6. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
+3. До любого broadcast выполнить `OWNER_ADDRESS=<address> STATEINIT_TIME=<unix> npm run testnet:dry-run:all` и независимо сверить четыре рассчитанных адреса.
+4. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
+5. Дождаться успешного прогона; адреса появятся в workflow logs и должны быть перенесены в утверждённый deployment evidence.
+6. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
+7. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
 
 ## 6. Критерии готовности репетиции
 

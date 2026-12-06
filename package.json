@@ -49,6 +49,7 @@
     "test:tolk:traces": "cd tolk && acton test --save-test-trace build/synchronized/traces",
     "testnet:smoke": "tsx scripts/testnet_smoke.ts",
     "testnet:rehearsal:check": "tsx scripts/testnet_rehearsal_check.ts",
+    "testnet:dry-run:all": "tsx scripts/testnet_dry_run_all.ts",
     "ton:docs:check": "python3 scripts/sync_ton_docs.py --check",
     "ton:docs:sync": "python3 scripts/sync_ton_docs.py",
     "tonconnect:smoke": "tsx scripts/check_tonconnect.ts",
