@@ -28,7 +28,9 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 3. Баланс деплоера ≥ `min_deployer_balance_ton`, проверка `scripts/check_deployer_balance.py` (fail-closed).
 4. `WALLET_MNEMONIC` — только GitHub Environment secret; не в `wallets.toml`, логах и `.env`.
 5. Обязательный GitHub Environment `testnet` с branch policy.
-6. Чистая воспроизводимая сборка конкретного release-коммита.
+6. В dry-run режиме при заданных `owner_address` и `stateinit_time` workflow рассчитывает
+   StateInit-адреса всех четырёх контрактов без открытия ключа и без network calls.
+7. Чистая воспроизводимая сборка конкретного release-коммита.
 
 ## 4. Состав репетиции
 

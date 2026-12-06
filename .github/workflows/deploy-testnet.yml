@@ -85,6 +85,13 @@ jobs:
           STATEINIT_TIME: ${{ inputs.stateinit_time }}
         run: npm run deployment:dry-run
 
+      - name: Calculate all contract StateInit addresses (offline only)
+        if: ${{ !inputs.broadcast && inputs.owner_address != '' && inputs.stateinit_time != '' }}
+        env:
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run testnet:dry-run:all
+
       - name: Record dry-run status
         if: ${{ !inputs.broadcast }}
         run: |
