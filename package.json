@@ -87,7 +87,7 @@
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "husky": "^9.1.7",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
