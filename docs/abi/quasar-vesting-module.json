@@ -1,0 +1,334 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarVestingModule",
+  "getters": [
+    {
+      "arguments": [],
+      "methodId": 115160,
+      "name": "get_vesting_config",
+      "returns": {
+        "items": [
+          {
+            "optional": false,
+            "type": "address"
+          },
+          {
+            "optional": false,
+            "type": "bool"
+          }
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "id",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "methodId": 92739,
+      "name": "get_vesting_payout",
+      "returns": {
+        "optional": true,
+        "type": "struct:VestingPayout"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "id",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "methodId": 66877,
+      "name": "get_vesting_schedule",
+      "returns": {
+        "optional": true,
+        "type": "struct:VestingSchedule"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [
+        {
+          "name": "scheduleId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ClaimVested",
+      "opcode": "0x71a31003"
+    },
+    {
+      "fields": [
+        {
+          "name": "qsrMaster",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "ConfigureVesting",
+      "opcode": "0x71a31001"
+    },
+    {
+      "fields": [
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "startAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "cliffAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "endAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        }
+      ],
+      "name": "CreateVestingSchedule",
+      "opcode": "0x71a31002"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "PayoutEscrowed",
+      "opcode": "0x7d3e6a11"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": true,
+            "type": "address"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ],
+      "name": "PoolPayoutState",
+      "opcode": "0x2f8c4d51"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ReconcileVestingPayout",
+      "opcode": "0x71a31004"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "from",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "forwardPayload",
+          "type": {
+            "optional": false,
+            "type": "remaining"
+          }
+        }
+      ],
+      "name": "TokenNotification",
+      "opcode": "0x7362d09c"
+    }
+  ],
+  "schemaVersion": 4,
+  "types": {
+    "VestingPayout": {
+      "fields": [
+        {
+          "name": "scheduleId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ]
+    },
+    "VestingSchedule": {
+      "fields": [
+        {
+          "name": "sponsor",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "startAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "cliffAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "endAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "claimed",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "activePayout",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ]
+    }
+  }
+}

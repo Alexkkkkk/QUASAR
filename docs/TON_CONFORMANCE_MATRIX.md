@@ -27,11 +27,34 @@ Escrow-схема выплат QSR заменяет прямую пересыл�
 [bounce handling](https://docs.ton.org/tolk/features/message-handling),
 [security techniques](https://docs.ton.org/contracts/techniques/security).
 
+## Независимые Core-модули — issue #417
+
+`QuasarMasterCore` остаётся неизменным; staking, vesting и referrals реализованы
+как отдельные Tolk-контракты с собственными ABI и storage. Контракты принимают
+QSR только через notification от вычисленного wallet данного модуля, учитывают
+полученную сумму, а не пользовательский `query_id`, и маршрутизируют выплаты
+через wallet `PoolPayout` escrow. `PayoutEscrowed`/authenticated payout-state
+сверяют сумму и beneficiary; `state 0` не трактуется как доказательство
+отсутствия/неполучения выплаты. Эмулируемые bounce-тесты проверяют восстановление
+или сохранение entitlement; это не live-network/security-review доказательство.
+
+Staking требует однократной конфигурации мастера, lock duration и reward rate;
+reward ограничен отдельно профинансированным пулом. Vesting schedules требуют
+funded sponsor deposit и реализуют cliff с линейным accrual. Referral attribution
+однократная и single-level, qualifier доверенный, reward ограничен отдельно
+профинансированным cap. Holder voting governance не добавлено. Buyback integration
+не считается завершённой: безопасный payout correlation/settlement receipt для
+отдельного модуля остаётся открытой задачей. Не утверждать deployed status или
+автоматический Core burn. Источники: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+[internal messages](https://docs.ton.org/foundations/messages/internal),
+[bounce handling](https://docs.ton.org/tolk/features/message-handling).
+
 ## Актуальные Tolk-регрессии — 2026-10-23, #293
 
-`docs/abi/` schema 3 фиксирует порядок и типы полей публичных getter-структур,
+`docs/abi/` schema 4 фиксирует порядок и типы полей публичных getter-структур,
 а не только имена. Snapshot сохраняет параметры typed cells/maps и различает
-`any_address` и internal `address`. Codec-регрессии находятся в
+`any_address` и internal `address`, а также сохраняет ordered tuple getter returns.
+Codec-регрессии находятся в
 `tests/test_acton_abi.py`; контрактный ABI описан в
 [TON Docs](https://docs.ton.org/tolk/features/contract-abi).
 
