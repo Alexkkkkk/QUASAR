@@ -124,7 +124,7 @@
       "opcode": "0x2c76b973"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "types": {
     "CoreJettonData": {
       "fields": [

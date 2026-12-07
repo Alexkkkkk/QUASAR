@@ -238,18 +238,35 @@
     [TON message handling](https://docs.ton.org/tolk/features/message-handling),
     [internal messages](https://docs.ton.org/foundations/messages/internal).
 
-- [ ] **T-42 Независимые governance/staking/vesting/referrals/buyback contracts для Core ещё не реализованы.**
-  - Архитектурное решение: `docs/CORE_VS_LEGACY_MIGRATION.md`; Core остаётся
-    immutable. Отдельный AdminTimelock сам по себе не даёт holder governance и не
-    может расширить Core ABI. Не считать legacy `QuasarMaster.tolk` модульной
-    реализацией либо развёртывать его рядом с Core без supply/migration плана.
-  - До отдельной реализации и suite для каждого модуля: principal custody и
-    bounce-restoration инварианты; профинансированный reward/reward pool cap;
-    linear non-revocable-earned vesting; single-level referral из отдельного
-    funded cap; buyback только из профинансированного QSR с min-output/slippage
-    bounds и опциональным реальным Core burn. Ставки, сроки, лимиты, роли и адреса
-    остаются отключёнными/неутверждёнными. Тимелок allowlist должен ограничивать
-    не только target address, но и typed action/opcode.
+- [~] **T-42 Отдельные tokenomics-модули вокруг immutable Core; governance и buyback integration открыты.**
+  - Архитектурное решение: `docs/CORE_VS_LEGACY_MIGRATION.md`; Core не меняется.
+    В этой ветке добавлены `QuasarStakingModule`, `QuasarVestingModule` и
+    `QuasarReferralModule` с отдельными storage/ABI и Acton suites. Проверены
+    аутентификация derived QSR wallet notifications, accounting фактически
+    полученных депозитов без дедупликации по пользовательскому TEP-74
+    `query_id`, escrow payout acknowledgements, безопасная сверка и bounce
+    regressions. Целевые suites: 10 staking, 5 vesting, 6 referrals; полный
+    локальный Acton suite до обновления этой записи: 146/146 в 12 файлах.
+  - Staking отключён до одноразовой owner-конфигурации QSR master, lock duration
+    и reward rate; награды ограничены профинансированным available reward pool.
+    Повторный депозит при активной позиции остаётся отдельно выводимым
+    unallocated principal, не меняя reward/lock clock. Vesting schedule создаётся
+    только из ранее профинансированного sponsor balance, имеет cliff и линейный
+    accrual, а claimed amount фиксируется после подтверждения escrow. Referral
+    требует trusted qualifier, необратимо фиксирует single-level attribution и
+    выплачивает только из отдельно профинансированного cap.
+  - **Не завершено:** holder governance не реализовано; AdminTimelock не является
+    holder voting. Buyback-модуль не закрыт: существующий `SwapToQsr` не даёт
+    безопасной корреляции payout ID/достаточного settlement receipt для
+    модульного execution. Не добавлять generic arbitrary-call dispatcher,
+    оптимистичный swap/burn или неподтверждённую доставку. Требуются typed
+    allowlist/actions и надёжный settlement protocol до включения governance или
+    buyback.
+  - **Release gate:** ставки, даты, роли, trusted qualifier и адреса должны быть
+    отдельно утверждены; контракты не развёрнуты и транзакций не отправляли.
+    Перед testnet deployment нужны полный CI, security review, конфигурационный
+    план и deployment evidence; этот task не утверждает безопасность или
+    production readiness. Изменённый bytecode сдвигает адреса новых модулей.
 
 ---
 

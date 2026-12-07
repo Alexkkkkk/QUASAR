@@ -33,6 +33,21 @@ display-name = "QUASAR Admin Timelock"
 src = "contracts/QuasarAdminTimelock.tolk"
 depends = []
 
+[contracts.QuasarStakingModule]
+display-name = "QUASAR Staking Module"
+src = "contracts/QuasarStakingModule.tolk"
+depends = ["QuasarWallet"]
+
+[contracts.QuasarVestingModule]
+display-name = "QUASAR Vesting Module"
+src = "contracts/QuasarVestingModule.tolk"
+depends = ["QuasarWallet"]
+
+[contracts.QuasarReferralModule]
+display-name = "QUASAR Referral Module"
+src = "contracts/QuasarReferralModule.tolk"
+depends = ["QuasarWallet"]
+
 [build]
 out-dir = "build/synchronized/artifacts"
 gen-dir = "build/synchronized/gen"

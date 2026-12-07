@@ -840,7 +840,7 @@
       "opcode": "0x7362d09c"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "types": {
     "DeFiReserveSnapshot": {
       "fields": [
