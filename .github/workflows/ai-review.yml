@@ -5,7 +5,7 @@ name: QUASAR AI review
 # fail-closed verdict. GitHub's branch rules remain the only merge authority.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     branches: [main]
   workflow_dispatch:
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   verdict:
     name: AI review
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
