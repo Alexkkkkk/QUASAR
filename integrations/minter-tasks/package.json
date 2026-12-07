@@ -15,7 +15,7 @@
     "bignumber.js": "^11.1.5",
     "buffer": "^6.0.3",
     "notistack": "^2.0.5",
-    "qrcode.react": "^3.0.2",
+    "qrcode.react": "^4.2.0",
     "react": "^18.0.0",
     "react-copy-to-clipboard": "^5.1.0",
     "react-device-detect": "^2.2.2",
