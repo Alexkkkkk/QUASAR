@@ -60,9 +60,7 @@ def type_shape(
         return {
             "type": "tuple",
             "optional": False,
-            "items": [
-                type_shape(abi, item, seen | {index}) for item in value["items_ty_idx"]
-            ],
+            "items": [type_shape(abi, item, seen | {index}) for item in value["items_ty_idx"]],
         }
     if kind == "cellOf":
         return {
