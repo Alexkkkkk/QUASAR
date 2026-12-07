@@ -1,5 +1,6 @@
 import {
   SendTransactionRequest,
+  SendTransactionRequestWithMessages,
   SendTransactionResponse,
   TonConnectUI,
 } from "@tonconnect/ui-react";
@@ -47,14 +48,25 @@ export class TransactionOnchainError extends Error {
   }
 }
 
+/**
+ * Raw `messages[]` request shape.
+ *
+ * `@tonconnect/ui-react` v6 turned `SendTransactionRequest` into a union of a
+ * raw-messages form and an `items` form, so `messages` became optional and can
+ * no longer be indexed. The dApp only ever builds the raw form, so the concrete
+ * variant is named here instead of casting at every call site.
+ */
+export type TransactionMessageRequest = SendTransactionRequestWithMessages;
+export type TransactionMessage = TransactionMessageRequest["messages"][number];
+
 let transactionInProgress = false;
 
 export function buildTransactionRequest(
   network: Network,
   sender: Address | string,
-  messages: SendTransactionRequest["messages"],
+  messages: TransactionMessageRequest["messages"],
   nowSeconds = Math.floor(Date.now() / 1000),
-): SendTransactionRequest {
+): TransactionMessageRequest {
   return {
     validUntil: nowSeconds + TRANSACTION_TTL_SECONDS,
     network: NETWORK_CONFIG[network].chain,
@@ -68,7 +80,7 @@ export function buildTransactionMessage(
   network: Network,
   amount: string,
   options?: { stateInit?: string; payload?: string },
-): SendTransactionRequest["messages"][number] {
+): TransactionMessage {
   return {
     address: formatAddress(address, network),
     amount,
@@ -297,7 +309,7 @@ function assertCurrentNetwork(network: Network, request: SendTransactionRequest)
 export async function sendTransactionAndTrack(
   connection: TonConnectUI,
   network: Network,
-  request: SendTransactionRequest,
+  request: TransactionMessageRequest,
   target: Address | string,
 ): Promise<TransactionOutcome> {
   if (transactionInProgress) throw new Error("Another transaction is already in progress");
