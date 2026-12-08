@@ -2,7 +2,7 @@
   "name": "QUASAR",
   "symbol": "QSR",
   "decimals": 9,
-  "totalSupply": 0,
+  "totalSupply": 2,
   "network": "testnet",
   "contracts": {
     "master": {
@@ -10,5 +10,6 @@
       "name": "QuasarMasterCore",
       "ownerAddress": "kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS"
     }
-  }
+  },
+  "deployedAt": "2026-12-06T09:15:24Z"
 }

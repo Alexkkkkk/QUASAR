@@ -328,13 +328,17 @@ ABI snapshots в [`docs/abi/`](docs/abi/) фиксируют внешний ин
 Network: TON testnet
 QuasarMasterCore:
 kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+Deployed (first on-chain tx): 2026-12-06T09:15:24Z
+Deploy transaction: lt 114420482000003 / zcobwoKetLeDPadSJmsKxvv89+XKZ0Adoq5tDJUN+Yo=
+State: active, balance 1.394 TON
+totalSupply: 2000000000 (= 2 QSR, decimals 9), mintable = true
 ```
 
 Mainnet-адресов нет. `website/deployment.json` содержит только этот testnet-core, поэтому web UI работает с testnet и **не** должен считаться подключённым к production contracts. On-chain проверка (выполнена для этого адреса через `testnet.toncenter.com`, `runGetMethod`):
 
 | Getter | Результат |
 | --- | --- |
-| `get_jetton_data` | `mintable = true`, admin/wallet-owner `kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS` (`0:3271a3…44cb`), TEP-64 content URL, wallet code cell; `totalSupply` is live state and is checked by `npm run testnet:smoke` to stay within `0..get_max_supply` |
+| `get_jetton_data` | `mintable = true`, admin/wallet-owner `kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS` (`0:3271a3…44cb`), TEP-64 content URL, wallet code cell; `totalSupply = 2000000000` (= 2 QSR при `decimals = 9`) — это live state, `npm run testnet:smoke` проверяет его попадание в `0..get_max_supply` |
 | `get_wallet_address(owner)` | детерминированный адрес `QuasarWallet` из `StateInit` |
 | `get_max_supply` | `1000000000000000000` (= `QUASAR_MAX_SUPPLY`) |
 
