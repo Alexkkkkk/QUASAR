@@ -1,0 +1,109 @@
+name: QUASAR Testnet Deploy
+
+# Manual dispatch only. No push trigger, no schedule: a deploy must be deliberate.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   DEPLOYER_MNEMONIC   24 words of a DISPOSABLE testnet wallet
+#   TONCENTER_API_KEY   testnet key from https://toncenter.com/api/v2/
+#
+# Required repository variables (optional):
+#   METADATA_URL        TEP-64 off-chain metadata URL baked into init data
+#
+# KNOWN BLOCKER: the Acton 1.2.1 TypeScript wrappers call
+# invokeCustomPackToBuilder / invokeCustomUnpackFromSlice without defining them,
+# so `QuasarMasterStorage.toCell()` throws before any message is built.
+# Until that codegen gap is fixed, the "Init-data builder" step fails by design
+# and the broadcast step is never reached.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only derive the address, do not broadcast"
+        type: boolean
+        default: true
+      deploy_value:
+        description: "TON attached to the deploy message"
+        type: string
+        default: "0.5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quasar-testnet-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, verify, deploy to testnet
+    runs-on: ubuntu-latest
+    environment: testnet
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install npm dependencies
+        run: |
+          npm ci
+          npm i -D --no-audit --no-fund @ton/ton @ton/crypto
+
+      - name: Install pinned Acton toolchain
+        run: |
+          ./scripts/setup-toolchain.sh
+          echo "$HOME/.acton/bin" >> "$GITHUB_PATH"
+
+      - name: Reproducible build
+        run: npm run build
+
+      - name: Security invariants
+        run: npm run security:check
+
+      - name: ABI snapshot verification
+        run: |
+          npm run abi:verify
+          npm run abi:dapp
+
+      - name: Deployment preflight (must stay broadcast-free)
+        run: npm run deployment:preflight
+
+      - name: Contract tests (Acton emulator)
+        run: npm run test:tolk
+
+      - name: Init-data builder (dry run)
+        env:
+          DRY_RUN: "1"
+          NETWORK: testnet
+          METADATA_URL: ${{ vars.METADATA_URL || 'https://alexkkkkk.github.io/QUASAR/metadata.json' }}
+        run: npx tsx scripts/deploy_testnet.ts
+
+      - name: Broadcast to testnet
+        if: ${{ inputs.dry_run == false }}
+        env:
+          NETWORK: testnet
+          MNEMONIC: ${{ secrets.DEPLOYER_MNEMONIC }}
+          TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
+          DEPLOY_VALUE: ${{ inputs.deploy_value }}
+          METADATA_URL: ${{ vars.METADATA_URL || 'https://alexkkkkk.github.io/QUASAR/metadata.json' }}
+        run: npx tsx scripts/deploy_testnet.ts | tee deploy-output.txt
+
+      - name: Upload deploy report
+        if: ${{ inputs.dry_run == false }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: quasar-testnet-deploy-report
+          path: deploy-output.txt
+          retention-days: 30
