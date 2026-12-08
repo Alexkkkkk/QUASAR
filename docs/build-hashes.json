@@ -8,15 +8,15 @@
   "artifacts": [
     {
       "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
-      "sha256": "91856e03f72138871cd93eab0f8e280c5ad4e570ea94ead7cd065fe7ab181352"
+      "sha256": "5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
-      "sha256": "fb22b4b277f7132524687f62b569f11d7ef17e8fbe34218979f0065b998a1a15"
+      "sha256": "d2f4423e5b640a49eb046367ade20883d0d62dc213d0858038c5ed41652cbca8"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMaster.json",
-      "sha256": "9a88c9df8cbc60fa812196e112a12d2fd68ded2efac9c4a1f8428913aa767d56"
+      "sha256": "5bc40c16e7204d618d091d4857631614870ab6ccdeccc280f9509a8ff1ef971c"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
@@ -71,5 +71,5 @@
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
-  "generatedAt": "2026-12-07T03:54:25.215Z"
+  "generatedAt": "2026-12-08T17:08:53.163Z"
 }
