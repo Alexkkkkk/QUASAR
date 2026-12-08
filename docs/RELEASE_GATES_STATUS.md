@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-08. Branch of record: `ai/release-gates`. This file tracks every
+Date: 2026-12-08. Branch of record: `main` — release gates landed via PR #432 (merge commit `ce48950`). This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -18,9 +18,9 @@ it never substitutes a human signature or an on-chain fact.
 | 4 | Internal source-level review (Tolk lazy parse, bounces, replay, gas, authz) | **OPEN — HUMAN** | Execute `docs/INTERNAL_REVIEW_CHECKLIST.md` (all A/B/C lines signed by a reviewer who is not the author); findings go to evidence pack §6 | independent reviewer |
 | 5 | Signer/multisig policy defined | **CLOSED (policy doc)** | `docs/SIGNER_MULTISIG_POLICY.md`: 3-of-5 owner/admin via timelock, 2-of-3 guardian, 2-of-3 treasury, oracle 1+rotation ≤90d, hard rules §2 | — |
 | 6 | Signer policy executed on-chain (multisigs deployed, thresholds verified) | **OPEN — HUMAN** | Deploy role multisigs, verify on-chain, run pause drill on testnet; record in evidence pack §4 (`get_min_delay()` ≥ 259200 s) | governance |
-| 7 | Disposable testnet rehearsal — dry-run stage | **CLOSED (machine)** | `npm run rehearsal:dry-run` → RESULT: OK; scenario matrix mapped in `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage A | — |
+| 7 | Disposable testnet rehearsal — dry-run stage | **CLOSED (machine)** | Re-verified on main `ce48950` (2026-12-08, after #432/#413 merge): `npm run rehearsal:dry-run` → RESULT: OK, 9/9 executable gates PASS, incl. offline StateInit dry-run covering MasterCore/Wallet/DeFi/AdminTimelock; matrix in `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage A | — |
 | 8 | Disposable testnet rehearsal — on-chain stage (deploy, happy, reject, bounce, reconciliation) | **OPEN — HUMAN** | Execute `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage B (B1–B10) with a funded disposable wallet after the deployment decision; capture tx hashes per row | deployer + governance |
-| 9 | Deployment scripts for QuasarWallet / QuasarDeFi / QuasarAdminTimelock | **OPEN — CODE+HUMAN** | `tolk/scripts/deploy-testnet.tolk` covers MasterCore only; dedicated deploy entry points for the three contracts must be written, reviewed and dry-run before any broadcast | contract engineering |
+| 9 | Deployment scripts for QuasarWallet / QuasarDeFi / QuasarAdminTimelock | **CLOSED (code; broadcast still separately approved)** | Delivered by PR #413 (commit `01e2eab` on main): `tolk/scripts/deploy-wallet-testnet.tolk`, `deploy-defi-testnet.tolk`, `deploy-admin-timelock-testnet.tolk`; `deploy-testnet.yml` computes all four StateInit addresses offline on dry-run; broadcast remains manual-gated (environment + branch allowlist + balance guard) | — |
 | 10 | Monitoring spec + reference config | **CLOSED (spec/config)** | `docs/MONITORING_SPEC.md` + `monitoring/monitoring.example.json` (read-only monitors, thresholds, stale-data alarm) | — |
 | 11 | Monitoring deployed & alarm drill | **OPEN — HUMAN** | Fill addresses from approved `deployment.json`, route alerts, prove stale-data alarm; checklist in `MONITORING_SPEC.md` §4 | operations |
 | 12 | Release evidence pack prepared | **CLOSED (template)** | `docs/RELEASE_EVIDENCE_TEMPLATE.md` §0–§7 | — |
