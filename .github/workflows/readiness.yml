@@ -1,0 +1,84 @@
+name: QUASAR readiness
+
+# This workflow observes the current release surface without signing,
+# broadcasting, minting, deploying, or reading any wallet secret. A failure is
+# a signal that the reviewed source, published metadata, or deployed testnet
+# core has drifted and needs an explicit human release decision.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 3 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "tolk/**"
+      - "scripts/**"
+      - "website/deployment.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/readiness.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deterministic:
+    name: Reproducible preflight and deployed-core smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up pinned Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Run deterministic deployment preflight
+        run: npm run deployment:preflight
+
+      - name: Verify deployed QuasarMasterCore with read-only getters
+        run: npm run testnet:smoke
+
+      - name: Verify Pages JSON endpoints
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          base = "https://alexkkkkk.github.io/QUASAR"
+          for path in ("/metadata.json", "/tonconnect-manifest.json"):
+              url = base + path
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  content_type = response.headers.get("Content-Type", "")
+                  if "application/json" not in content_type:
+                      raise RuntimeError(f"{url}: unexpected Content-Type {content_type!r}")
+                  json.load(response)
+              print("PASS", url, content_type)
+          PY
+
+      - name: Record release boundary
+        run: |
+          {
+            echo "## QUASAR readiness boundary"
+            echo "- Deterministic source/build gates passed."
+            echo "- Deployed QuasarMasterCore getters passed in TON testnet."
+            echo "- Pages metadata and TON Connect manifest served as JSON."
+            echo "- No signing, broadcast, mint, deploy, or mainnet action was performed."
+            echo "- This check does not replace an independent audit or mainnet approval."
+          } >> "$GITHUB_STEP_SUMMARY"
