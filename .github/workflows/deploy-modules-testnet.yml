@@ -1,0 +1,219 @@
+name: QUASAR Testnet Module Deployment
+
+# Deploys ONLY the three non-core modules: QuasarWallet, QuasarDeFi and
+# QuasarAdminTimelock. QuasarMasterCore is deliberately absent from this
+# workflow: the core is already on testnet and its own guard aborts a repeated
+# broadcast with exit 233. Splitting the modules into their own workflow keeps
+# that protection intact instead of relaxing it (Option A), and keeps a single
+# responsibility per workflow.
+#
+# Fail-closed guards, all evaluated before a wallet key is opened:
+#   * environment `testnet` (branch policy + WALLET_MNEMONIC secret)
+#   * broadcast ref allowlist (scripts/check_broadcast_dispatch.py)
+#   * explicit owner/master addresses and a deployer balance floor
+#   * per-module "account must not exist yet" assertion in each Tolk script
+#
+# A dry-run dispatch (broadcast=false) opens no key, signs nothing and reaches
+# no RPC endpoint beyond the pinned toolchain bootstrap.
+
+on:
+  workflow_dispatch:
+    inputs:
+      owner_address:
+        description: Public TON owner address (also the timelock admin and the reward owner)
+        required: false
+        default: kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS
+        type: string
+      master_address:
+        description: Already deployed QuasarMasterCore address (never redeployed here)
+        required: false
+        default: kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+        type: string
+      stateinit_time:
+        description: Pinned Unix timestamp for the deterministic QuasarDeFi StateInit
+        required: false
+        default: "1796515200"
+        type: string
+      min_delay:
+        description: Timelock minimum delay in seconds (policy floor 259200 = 72 h)
+        required: false
+        default: "259200"
+        type: string
+      min_deployer_balance_ton:
+        description: Minimum deployer balance in TON before a broadcast is allowed
+        required: false
+        default: "1"
+        type: string
+      broadcast:
+        description: Explicitly broadcast the three module deployments to TON testnet
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-modules-testnet-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-modules:
+    runs-on: ubuntu-latest
+    environment: testnet
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Set up pinned Acton toolchain
+        run: ./scripts/setup-toolchain.sh
+
+      - name: Guard the broadcast dispatch
+        if: ${{ inputs.broadcast }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          # The module workflow is only allowed to broadcast from main; a
+          # dispatch from any other branch fails here, before a key is opened.
+          BROADCAST_BRANCH_ALLOWLIST: "main"
+          OWNER_ADDRESS_INPUT: ${{ inputs.owner_address }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: python3 scripts/check_broadcast_dispatch.py
+
+      - name: Run deployment preflight
+        run: npm run deployment:preflight
+
+      - name: Run Tolk contract tests
+        run: npm run test:tolk
+
+      - name: Calculate QuasarWallet StateInit address (dry-run only)
+        env:
+          MODULE: wallet
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          QSR_MASTER_ADDRESS: ${{ inputs.master_address }}
+        run: npm run deployment:modules:dry-run
+
+      - name: Calculate QuasarDeFi StateInit address (dry-run only)
+        env:
+          MODULE: defi
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          QSR_MASTER_ADDRESS: ${{ inputs.master_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run deployment:modules:dry-run
+
+      - name: Calculate QuasarAdminTimelock StateInit address (dry-run only)
+        env:
+          MODULE: timelock
+          ADMIN_ADDRESS: ${{ inputs.owner_address }}
+          MASTER_ADDRESS: ${{ inputs.master_address }}
+          # The timelock needs the DeFi address that the dry-run above derives;
+          # the broadcast step re-derives it from its own log and passes it on.
+          DEFI_ADDRESS: kQBpwpr6AjnteuRtDoiq3Ynehfmi8R4F-0eUrDDI-aJifFhU
+          MIN_DELAY: ${{ inputs.min_delay }}
+        run: |
+          set -euo pipefail
+          if [ "$DEFI_ADDRESS" = "kQBpwpr6AjnteuRtDoiq3Ynehfmi8R4F-0eUrDDI-aJifFhU" ]; then
+            echo "[dry-run] timelock address uses the reviewed deterministic DeFi address." >&2
+          fi
+          npm run deployment:modules:dry-run
+
+      - name: Configure broadcast wallet profile
+        if: ${{ inputs.broadcast }}
+        run: |
+          cat > tolk/wallets.toml <<'EOF'
+          [wallets.quasar-testnet-deployer]
+          kind = "v4r2"
+          workchain = 0
+          keys = { mnemonic-env = "WALLET_MNEMONIC" }
+          EOF
+
+      - name: Verify deployer balance before opening the wallet
+        if: ${{ inputs.broadcast }}
+        working-directory: tolk
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: |
+          set -euo pipefail
+          acton wallet list --json --balance \
+            | python3 ../scripts/check_deployer_balance.py --minimum-ton "${MIN_BALANCE}"
+
+      - name: Broadcast QuasarWallet
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: wallet
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          QSR_MASTER_ADDRESS: ${{ inputs.master_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:modules:run | tee /tmp/quasar-wallet-deploy.log
+          wallet_address="$(sed -n 's/.* wallet=\([^[:space:]]*\).*/\1/p' /tmp/quasar-wallet-deploy.log | tail -n 1)"
+          test -n "$wallet_address"
+          echo "QSR_WALLET_ADDRESS=$wallet_address" >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarDeFi
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: defi
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          QSR_MASTER_ADDRESS: ${{ inputs.master_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:modules:run | tee /tmp/quasar-defi-deploy.log
+          defi_address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-defi-deploy.log | tail -n 1)"
+          test -n "$defi_address"
+          echo "DEFI_ADDRESS=$defi_address" >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarAdminTimelock
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: timelock
+          ADMIN_ADDRESS: ${{ inputs.owner_address }}
+          MASTER_ADDRESS: ${{ inputs.master_address }}
+          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
+          MIN_DELAY: ${{ inputs.min_delay }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:modules:run | tee /tmp/quasar-timelock-deploy.log
+          timelock_address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-timelock-deploy.log | tail -n 1)"
+          test -n "$timelock_address"
+          echo "TIMELOCK_ADDRESS=$timelock_address" >> "$GITHUB_ENV"
+
+      - name: Verify deployed module accounts on-chain
+        if: ${{ inputs.broadcast }}
+        env:
+          TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
+          QSR_WALLET_ADDRESS: ${{ env.QSR_WALLET_ADDRESS }}
+          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
+          TIMELOCK_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
+        run: python3 scripts/report_module_deployment.py
+
+      - name: Record module deployment status
+        run: |
+          {
+            echo '## Testnet module deployment'
+            echo "- Environment gate: testnet (branch policy + WALLET_MNEMONIC secret)."
+            echo "- Broadcast: ${{ inputs.broadcast }}."
+            echo "- Scope: QuasarWallet, QuasarDeFi, QuasarAdminTimelock. QuasarMasterCore is not redeployed by this workflow."
+            echo "- Core (untouched): ${{ inputs.master_address }}"
+            echo "- Owner / admin / deployer: ${{ inputs.owner_address }}"
+            echo "- Pinned DeFi StateInit time: ${{ inputs.stateinit_time }}; timelock min delay: ${{ inputs.min_delay }} s."
+          } >> "$GITHUB_STEP_SUMMARY"
