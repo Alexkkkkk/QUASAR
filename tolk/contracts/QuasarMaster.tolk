@@ -1123,7 +1123,15 @@ fun QuasarMasterStorage.save(self) {
 }
 
 fun newQuasarMasterStorage(owner: address, content: cell, walletCode: cell): QuasarMasterStorage {
-    val now = blockchain.now();
+    return newQuasarMasterStorageAt(owner, content, walletCode, blockchain.now());
+}
+
+fun newQuasarMasterStorageAt(
+    owner: address,
+    content: cell,
+    walletCode: cell,
+    now: int,
+): QuasarMasterStorage {
     return {
         core: MasterCore {
             totalSupply: 0,

@@ -20,8 +20,12 @@ SNAPSHOT_DIR = ROOT / "docs" / "abi"
 CONTRACTS = {
     "QuasarWallet": "quasar-wallet.json",
     "QuasarMaster": "quasar-master.json",
+    "QuasarMasterCore": "quasar-master-core.json",
     "QuasarDeFi": "quasar-defi.json",
     "QuasarAdminTimelock": "quasar-admin-timelock.json",
+    "QuasarStakingModule": "quasar-staking-module.json",
+    "QuasarVestingModule": "quasar-vesting-module.json",
+    "QuasarReferralModule": "quasar-referral-module.json",
 }
 
 
@@ -52,6 +56,12 @@ def type_shape(
     if kind in {"intN", "uintN", "bitsN"}:
         prefix = {"intN": "int", "uintN": "uint", "bitsN": "bits"}[kind]
         return {"type": f"{prefix}{value['n']}", "optional": False}
+    if kind == "tensor":
+        return {
+            "type": "tuple",
+            "optional": False,
+            "items": [type_shape(abi, item, seen | {index}) for item in value["items_ty_idx"]],
+        }
     if kind == "cellOf":
         return {
             "type": "cell",
@@ -110,6 +120,8 @@ def public_structs(abi: dict[str, Any], shapes: list[dict[str, Any]]) -> dict[st
         for key in ("inner", "key", "value"):
             if key in shape:
                 visit(shape[key])
+        for item in shape.get("items", []):
+            visit(item)
         if not shape["type"].startswith("struct:"):
             return
         name = shape["type"].removeprefix("struct:")
@@ -176,7 +188,7 @@ def create_snapshot(abi: dict[str, Any]) -> dict[str, Any]:
     shapes.extend(field["type"] for getter in getters for field in getter["arguments"])
     shapes.extend(getter["returns"] for getter in getters)
     return {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "compiler": {
             "name": abi["compiler_name"],
             "version": abi["compiler_version"],

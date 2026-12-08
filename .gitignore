@@ -21,7 +21,8 @@ build/
 .idea/
 .vscode/
 build/deployment.json
-website/deployment.json
+# website/deployment.json is now tracked: it publishes the reviewed TON testnet
+# QuasarMasterCore address so the dApp and users have one source of truth.
 actionlint
 
 # Acton local workspace state. The IDE/LSP server, the localnet simulator and the

@@ -19,6 +19,22 @@
       "sha256": "9a88c9df8cbc60fa812196e112a12d2fd68ded2efac9c4a1f8428913aa767d56"
     },
     {
+      "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
+      "sha256": "b7f4f3cf078681aa0e2e581636d697d419ff43e5b82dff13c1dc0018d592a4fa"
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarReferralModule.json",
+      "sha256": "c210ebda7f6fa1f9df3e1b7d6a0f36753e4785d226142ddc6e2fce005683d034"
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarStakingModule.json",
+      "sha256": "f21aab6fdcb16ac55feefa4e95e734f8d41877fa9b04acc9b0202c780a086c92"
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarVestingModule.json",
+      "sha256": "f5fd2210f55dc25bca09d72daac0b278771a2499f93a7eea8043bc2504539b1d"
+    },
+    {
       "file": "tolk/build/synchronized/abi/QuasarWallet.json",
       "sha256": "d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3"
     },
@@ -35,9 +51,25 @@
       "sha256": "3a460b009ec679fa64c9e421894d07ffb81d38b00ff673205226b6a9c82ca91b"
     },
     {
+      "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
+      "sha256": "43be871a6832c6907a043943fcc9bac057cd66e4b66b6947bd6b419cdedb82f8"
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarReferralModule.boc",
+      "sha256": "397495c2d7fdc833846a00e738bc7977b071471068ae7e1851bf8c7aae95fde3"
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarStakingModule.boc",
+      "sha256": "aaecfcc28fc1170577e0991868c1835e9172757d5afea6d8fb0faa5e6399405c"
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarVestingModule.boc",
+      "sha256": "7581666a96973ee799b727d9b88b1b79be6149857bb015f1cafa859ced15d7c5"
+    },
+    {
       "file": "tolk/build/synchronized/boc/QuasarWallet.boc",
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
-  "generatedAt": "2026-12-01T05:11:21.758Z"
+  "generatedAt": "2026-12-07T03:54:25.215Z"
 }

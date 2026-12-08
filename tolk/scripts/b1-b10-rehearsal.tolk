@@ -53,7 +53,10 @@ fun main() {
             bounce: BounceMode.NoBounce,
             value: grams("1"),
             dest: master.address,
-            body: Mint { amount: 1, receiver: alice.address }.toCell(),
+            body: Mint {
+                amount: 1,
+                receiver: alice.address,
+            },
         }),
     );
     assert (mintAlice.waitForTrace() != null) throw 203;
@@ -80,7 +83,10 @@ fun main() {
             bounce: BounceMode.NoBounce,
             value: grams("1"),
             dest: master.address,
-            body: Mint { amount: 2, receiver: bob.address }.toCell(),
+            body: Mint {
+                amount: 2,
+                receiver: bob.address,
+            },
         }),
     );
     assert (mintBob.waitForTrace() != null) throw 204;

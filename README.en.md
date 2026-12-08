@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> **QUASAR is not deployed to production.** Do not send real funds and do not treat APY, rewards or any projected figure as a promise of return. No official deployment addresses exist. A testnet rehearsal and a signed release decision are mandatory before any deployment.
+> **QUASAR is not deployed to production and publishes no mainnet addresses.** Do not send real funds and do not treat APY, rewards or any projected figure as a promise of return. On TON **testnet** only the compact core `QuasarMasterCore` (`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`) is deployed; the legacy feature set (governance, staking, vesting, referrals, buyback, DeFi in `QuasarMaster`) is **not** part of it. A testnet rehearsal and a signed release decision are mandatory before any deployment.
 
 > [!IMPORTANT]
 > The active contract generation is Tolk/Acton only. It is **not** automatically compatible with the older Tact generation: code, storage schema, `StateInit`, addresses and ABI all differ. Old addresses and state must not be treated as compatible without a separate migration plan.
@@ -55,8 +55,9 @@ Prototype capabilities do not imply production readiness. The presence of AI Ora
 | Contract language | Tolk (Acton 1.2.1) |
 | Project version | `3.0.0` (`package.json`, `tolk/Acton.toml`) |
 | Toolchain | Acton `1.2.1`, pinned in `tolk/Acton.toml` (`[toolchain]`) |
-| Production deployment | No official addresses published |
-| Deployment config | `website/deployment.json` is intentionally absent |
+| Production (mainnet) deployment | No addresses published |
+| Testnet deployment | `QuasarMasterCore` on TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) |
+| Deployment config | [`website/deployment.json`](website/deployment.json) publishes the testnet core only |
 | Legacy Tact sources | Removed from the active repository |
 | CI deployment / broadcast | Not performed |
 | Website (GitHub Pages) | Manual only (`workflow_dispatch`), static files, no transactions |
@@ -70,6 +71,7 @@ Build, tests and deployment preflight do **not** sign transactions, do not send 
 ```mermaid
 flowchart LR
     User["User wallet"] --> Wallet["QuasarWallet<br/>Jetton wallet"]
+    Wallet <--> Core["QuasarMasterCore<br/>deployed TEP-74 core"]
     Wallet <--> Master["QuasarMaster<br/>Jetton master and accounting"]
     Wallet <--> DeFi["QuasarDeFi<br/>CPMM, LP and farming"]
     Master <--> DeFi
@@ -82,7 +84,8 @@ flowchart LR
 
 | Contract | Source | Purpose |
 | --- | --- | --- |
-| `QuasarMaster` | [`tolk/contracts/QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Jetton master: supply, mint/burn, fees, staking, vesting, referrals, governance and AI hooks. |
+| `QuasarMasterCore` | [`tolk/contracts/QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | **Deployed on testnet.** Compact TEP-74/TEP-89 core: supply, owner-only mint, burn, wallet discovery, `get_max_supply`. |
+| `QuasarMaster` | [`tolk/contracts/QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Legacy jetton master: supply, mint/burn, fees, staking, vesting, referrals, governance and AI hooks. Not deployed on testnet. |
 | `QuasarWallet` | [`tolk/contracts/QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet: TEP-74 transfer/burn/notification paths, bounce-safe accounting. |
 | `QuasarDeFi` | [`tolk/contracts/QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions, farming, deferred payouts. |
 | `QuasarAdminTimelock` | [`tolk/contracts/QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed/cancellable admin calls with target and storage validation. |
@@ -165,6 +168,7 @@ Boundaries: the example regressions are marked `skipUnless` and run only where A
 | Node.js | 22 or 24 | `package.json` → `engines`, `.nvmrc` |
 | npm | 11 | `package.json` → `packageManager` (`npm@11.6.2`) |
 | Python | 3.11+ | Needed by `scripts/*.py`, `tomllib` |
+| Ruff | 0.17.6 | `requirements.txt` for `lint:py` |
 | Acton CLI | 1.2.1 | `tolk/Acton.toml` → `[toolchain]` |
 | Git | any current release | — |
 
@@ -175,7 +179,8 @@ git clone https://github.com/Alexkkkkk/QUASAR.git
 cd QUASAR
 npm ci
 python3 -m pip install -r requirements.txt
-npm run acton:init
+./scripts/setup-toolchain.sh
+npm run build
 ```
 
 Acton is installed separately — from the [official instructions](https://ton-blockchain.github.io/acton/docs/installation) or with the repository script, which reads the version straight from `tolk/Acton.toml`:
@@ -288,6 +293,7 @@ Workflow files:
 - [`dapp-ci.yml`](.github/workflows/dapp-ci.yml) — separate dApp check;
 - [`security-depth.yml`](.github/workflows/security-depth.yml) — deep security gates;
 - [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) — manual static publication;
+- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — manual testnet deploy/preflight with a guarded broadcast;
 - [`release.yml`](.github/workflows/release.yml) — release verification and publication;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — TON Docs synchronization.
 
@@ -309,14 +315,36 @@ Any change to authorization, token accounting, wire format, bounce paths, storag
 
 ## Deployment safety
 
-No official deployment addresses and no tracked `website/deployment.json` exist, so the web UI must not be treated as connected to production contracts.
+The only published address is the testnet deployment of `QuasarMasterCore`:
+
+```text
+Network: TON testnet
+QuasarMasterCore:
+kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+```
+
+No mainnet addresses exist. `website/deployment.json` contains only this testnet core, so the web UI runs against testnet and must **not** be treated as connected to production contracts. On-chain check of that address (`testnet.toncenter.com`, `runGetMethod`):
+
+| Getter | Result |
+| --- | --- |
+| `get_jetton_data` | `totalSupply = 0`, `mintable = true`, deployment owner as admin, TEP-64 content URL, wallet code cell |
+| `get_wallet_address(owner)` | deterministic `QuasarWallet` address derived from `StateInit` |
+| `get_max_supply` | `1000000000000000000` (= `QUASAR_MAX_SUPPLY`) |
+
+Testnet broadcast stays manual: only `workflow_dispatch` on [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) with `broadcast=true`, and only when all of the following hold:
+
+1. the required GitHub Environment `testnet` with its branch policy (`main`, `ai/testnet-broadcast`);
+2. an explicit `owner_address` input;
+3. the dispatching branch is in the in-workflow `BROADCAST_BRANCH_ALLOWLIST`;
+4. the deployer balance is at least `min_deployer_balance_ton` (fail-closed check in `scripts/check_deployer_balance.py`);
+5. `WALLET_MNEMONIC` comes from the Environment secret only and never reaches `wallets.toml`, logs or `.env`.
 
 Any testnet/mainnet deployment requires:
 
 1. a clean reproducible build of a specific release commit;
 2. ABI, wrapper and code-hash review;
 3. a testnet rehearsal of success, rejection and bounce paths;
-4. a separate migration/state-transition plan;
+4. a separate migration/state-transition plan ([`docs/CORE_VS_LEGACY_MIGRATION.md`](docs/CORE_VS_LEGACY_MIGRATION.md));
 5. verification of admin, guardian, treasury and oracle keys;
 6. a signed release decision.
 

@@ -209,8 +209,9 @@ class SyncTonDocsTest(unittest.TestCase):
                     path.write_text(content, encoding="utf-8")
                 stale_path = sync_ton_docs.DOCS_DIR / "removed-source.md"
                 stale_path.write_text("# Stale\n", encoding="utf-8")
-                with mock.patch.object(
-                    sync_ton_docs, "build_snapshot", return_value=(pages, index)
+                with (
+                    mock.patch.object(sync_ton_docs, "build_snapshot", return_value=(pages, index)),
+                    redirect_stdout(io.StringIO()),
                 ):
                     result = sync_ton_docs.sync()
 

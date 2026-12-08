@@ -2,7 +2,6 @@
 import "@acton/io"
 import "@acton/emulation/network"
 import "@acton/emulation/scripts"
-import "@acton/testing/expect"
 import "@contracts/QuasarAdminTimelock"
 import "@wrappers/QuasarAdminTimelock.gen"
 
@@ -13,14 +12,17 @@ fun main() {
     val defiAddr = scripts.wallet("quasar-b10-defi").address;
 
     val tl = QuasarAdminTimelock.fromStorage(
-        newQuasarAdminTimelockStorage(admin.address, masterAddr, defiAddr, 86400 as uint32),
+        newQuasarAdminTimelockStorage(admin.address, masterAddr, defiAddr, 259200 as uint32),
     );
-    val sent = net.send(admin.address, createMessage({
-        bounce: BounceMode.NoBounce,
-        value: grams("5"),
-        dest: { workchain: tl.address.getWorkchain(), stateInit: tl.stateInit! },
-        body: beginCell().endCell(),
-    }));
+    val sent = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: tl.address.getWorkchain(), stateInit: tl.stateInit! },
+            body: beginCell().endCell(),
+        }),
+    );
     assert (sent.waitForFirstTransaction() != null) throw 202;
     println("B10 passed: Timelock deployed in emulator at {}", tl.address);
 }

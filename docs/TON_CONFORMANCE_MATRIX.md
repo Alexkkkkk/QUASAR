@@ -27,11 +27,34 @@ Escrow-схема выплат QSR заменяет прямую пересыл�
 [bounce handling](https://docs.ton.org/tolk/features/message-handling),
 [security techniques](https://docs.ton.org/contracts/techniques/security).
 
+## Независимые Core-модули — issue #417
+
+`QuasarMasterCore` остаётся неизменным; staking, vesting и referrals реализованы
+как отдельные Tolk-контракты с собственными ABI и storage. Контракты принимают
+QSR только через notification от вычисленного wallet данного модуля, учитывают
+полученную сумму, а не пользовательский `query_id`, и маршрутизируют выплаты
+через wallet `PoolPayout` escrow. `PayoutEscrowed`/authenticated payout-state
+сверяют сумму и beneficiary; `state 0` не трактуется как доказательство
+отсутствия/неполучения выплаты. Эмулируемые bounce-тесты проверяют восстановление
+или сохранение entitlement; это не live-network/security-review доказательство.
+
+Staking требует однократной конфигурации мастера, lock duration и reward rate;
+reward ограничен отдельно профинансированным пулом. Vesting schedules требуют
+funded sponsor deposit и реализуют cliff с линейным accrual. Referral attribution
+однократная и single-level, qualifier доверенный, reward ограничен отдельно
+профинансированным cap. Holder voting governance не добавлено. Buyback integration
+не считается завершённой: безопасный payout correlation/settlement receipt для
+отдельного модуля остаётся открытой задачей. Не утверждать deployed status или
+автоматический Core burn. Источники: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+[internal messages](https://docs.ton.org/foundations/messages/internal),
+[bounce handling](https://docs.ton.org/tolk/features/message-handling).
+
 ## Актуальные Tolk-регрессии — 2026-10-23, #293
 
-`docs/abi/` schema 3 фиксирует порядок и типы полей публичных getter-структур,
+`docs/abi/` schema 4 фиксирует порядок и типы полей публичных getter-структур,
 а не только имена. Snapshot сохраняет параметры typed cells/maps и различает
-`any_address` и internal `address`. Codec-регрессии находятся в
+`any_address` и internal `address`, а также сохраняет ordered tuple getter returns.
+Codec-регрессии находятся в
 `tests/test_acton_abi.py`; контрактный ABI описан в
 [TON Docs](https://docs.ton.org/tolk/features/contract-abi).
 
@@ -232,3 +255,20 @@ serialization behavior and do not substitute for a full protocol review.
 `tolk/` фиксирует Acton 1.2.1. `scripts/acton_abi.py` создаёт и проверяет compiler-derived snapshots incoming message names/opcodes/field order/wire types и getter IDs/arguments/return types. `scripts/check_acton_wrappers.ts` проверяет, что TypeScript wrappers содержат serializer каждого публичного сообщения с утверждённым opcode. Этот interface gate не подменяет проверку полного поведения и storage.
 
 `tolk/scripts/local-smoke.tolk` реализует самостоятельный `main()` по [официальной модели Acton scripting](https://ton-blockchain.github.io/acton/docs/scripting/overview): эмулированный wallet, local deploy/mint, проверка null из wait helpers и чтение getters. Broadcast отклоняется до открытия wallet. `scripts/sync_acton.py` публикует полный проверенный набор артефактов атомарно и выявляет drift offline. Tolk storage — отдельный ref-chain layout, не in-place upgrade Tact; bytecode/code hashes и адреса меняются. В этом increment не выполнялись реальные deployment, отправка транзакций или публикация адресов.
+
+## Core-backed Wallet fee leg — Acton trace evidence (2026-12-06)
+
+`tolk/tests/quasar-master-core.test.tolk` deploys the immutable Core, mints QSR
+to its owner's derived wallet, then performs a normal TEP-74 transfer. The
+wallet's independent `FeeTransfer` leg reaches the Core, which rejects the
+unknown opcode (exit code 63); TON returns the bounced fee message to the wallet.
+The wallet restores only that fee. The parallel `InternalTransfer` leg succeeds,
+the recipient's derived wallet receives the principal, and `totalSupply` is
+unchanged. This emulator trace shows that the locally compiled Core/Wallet build
+does **not** collect the wallet's nominal transfer fee. It does not establish the
+behavior or code identity of any deployed Core/Wallet pair; verify deployed code
+and embedded wallet derivation independently before drawing that conclusion. The
+trace does not block principal settlement in the tested build, but fee revenue
+must not be assumed from this evidence. Any compatible future fee generation
+needs separate addresses and migration/release review. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+[TON message handling](https://docs.ton.org/tolk/features/message-handling).

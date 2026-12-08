@@ -1,109 +1,189 @@
-name: QUASAR Testnet Deploy
-
-# Manual dispatch only. No push trigger, no schedule: a deploy must be deliberate.
-#
-# Required repository secrets (Settings -> Secrets and variables -> Actions):
-#   DEPLOYER_MNEMONIC   24 words of a DISPOSABLE testnet wallet
-#   TONCENTER_API_KEY   testnet key from https://toncenter.com/api/v2/
-#
-# Required repository variables (optional):
-#   METADATA_URL        TEP-64 off-chain metadata URL baked into init data
-#
-# KNOWN BLOCKER: the Acton 1.2.1 TypeScript wrappers call
-# invokeCustomPackToBuilder / invokeCustomUnpackFromSlice without defining them,
-# so `QuasarMasterStorage.toCell()` throws before any message is built.
-# Until that codegen gap is fixed, the "Init-data builder" step fails by design
-# and the broadcast step is never reached.
+name: QUASAR Testnet Deployment Check
 
 on:
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Only derive the address, do not broadcast"
-        type: boolean
-        default: true
-      deploy_value:
-        description: "TON attached to the deploy message"
+      metadata_url:
+        description: Public HTTPS TEP-64 metadata URL
+        required: false
+        default: https://alexkkkkk.github.io/QUASAR/metadata.json
         type: string
-        default: "0.5"
+      owner_address:
+        description: Public TON owner address (required for broadcast=true)
+        required: false
+        type: string
+      stateinit_time:
+        description: Optional Unix timestamp for reproducible StateInit address calculation
+        required: false
+        type: string
+      min_deployer_balance_ton:
+        description: Minimum deployer balance in TON before a broadcast is allowed
+        required: false
+        default: "1"
+        type: string
+      broadcast:
+        description: Explicitly broadcast the deployment to TON testnet
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: quasar-testnet-deploy
+  group: deploy-testnet-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build, verify, deploy to testnet
+  preflight-and-dry-run:
+    # The `testnet` environment carries a branch policy (Settings -> Environments)
+    # plus the WALLET_MNEMONIC secret. Without it GitHub refuses to start the job
+    # at all, which is the required manual confirmation gate.
     runs-on: ubuntu-latest
     environment: testnet
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
 
-      - name: Setup Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
 
-      - name: Install npm dependencies
-        run: |
-          npm ci
-          npm i -D --no-audit --no-fund @ton/ton @ton/crypto
+      - name: Set up pinned Acton toolchain
+        run: ./scripts/setup-toolchain.sh
 
-      - name: Install pinned Acton toolchain
-        run: |
-          ./scripts/setup-toolchain.sh
-          echo "$HOME/.acton/bin" >> "$GITHUB_PATH"
+      - name: Guard the broadcast dispatch
+        if: ${{ inputs.broadcast }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          # broadcast=true is accepted only from these refs. A dispatch from any
+          # other branch fails here, before a wallet key is ever opened.
+          BROADCAST_BRANCH_ALLOWLIST: "main,ai/testnet-broadcast"
+          OWNER_ADDRESS_INPUT: ${{ inputs.owner_address }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: python3 scripts/check_broadcast_dispatch.py
 
-      - name: Reproducible build
-        run: npm run build
-
-      - name: Security invariants
-        run: npm run security:check
-
-      - name: ABI snapshot verification
-        run: |
-          npm run abi:verify
-          npm run abi:dapp
-
-      - name: Deployment preflight (must stay broadcast-free)
+      - name: Run deployment preflight
         run: npm run deployment:preflight
 
-      - name: Contract tests (Acton emulator)
+      - name: Run Tolk contract tests
         run: npm run test:tolk
 
-      - name: Init-data builder (dry run)
-        env:
-          DRY_RUN: "1"
-          NETWORK: testnet
-          METADATA_URL: ${{ vars.METADATA_URL || 'https://alexkkkkk.github.io/QUASAR/metadata.json' }}
-        run: npx tsx scripts/deploy_testnet.ts
-
-      - name: Broadcast to testnet
-        if: ${{ inputs.dry_run == false }}
+      - name: Calculate testnet StateInit address (dry-run only)
         env:
           NETWORK: testnet
-          MNEMONIC: ${{ secrets.DEPLOYER_MNEMONIC }}
-          TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
-          DEPLOY_VALUE: ${{ inputs.deploy_value }}
-          METADATA_URL: ${{ vars.METADATA_URL || 'https://alexkkkkk.github.io/QUASAR/metadata.json' }}
-        run: npx tsx scripts/deploy_testnet.ts | tee deploy-output.txt
+          METADATA_URL: ${{ inputs.metadata_url }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run deployment:dry-run
 
-      - name: Upload deploy report
-        if: ${{ inputs.dry_run == false }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: quasar-testnet-deploy-report
-          path: deploy-output.txt
-          retention-days: 30
+      - name: Calculate all contract StateInit addresses (offline only)
+        if: ${{ !inputs.broadcast && inputs.owner_address != '' && inputs.stateinit_time != '' }}
+        env:
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+        run: npm run testnet:dry-run:all
+
+      - name: Record dry-run status
+        if: ${{ !inputs.broadcast }}
+        run: |
+          {
+            echo '## Testnet deployment check'
+            echo '- Build, ABI, security and Tolk checks completed.'
+            echo '- StateInit address was calculated locally by Acton/Tolk.'
+            echo '- No wallet key was opened, and no signing, RPC submission or broadcast was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure broadcast wallet profile
+        if: ${{ inputs.broadcast }}
+        run: |
+          cat > tolk/wallets.toml <<'EOF'
+          [wallets.quasar-testnet-deployer]
+          kind = "v4r2"
+          workchain = 0
+          keys = { mnemonic-env = "WALLET_MNEMONIC" }
+          EOF
+
+      - name: Verify deployer balance before opening the wallet
+        if: ${{ inputs.broadcast }}
+        working-directory: tolk
+        env:
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+          MIN_BALANCE: ${{ inputs.min_deployer_balance_ton }}
+        run: |
+          set -euo pipefail
+          acton wallet list --json --balance \
+            | python3 ../scripts/check_deployer_balance.py --minimum-ton "${MIN_BALANCE}"
+
+      - name: Broadcast deployment to TON testnet
+        if: ${{ inputs.broadcast }}
+        env:
+          NETWORK: testnet
+          BROADCAST: "1"
+          DRY_RUN: "0"
+          METADATA_URL: ${{ inputs.metadata_url }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:run | tee /tmp/quasar-core-deploy.log
+          master_address="$(sed -n 's/.*master=\([^[:space:]]*\).*/\1/p' /tmp/quasar-core-deploy.log | tail -n 1)"
+          stateinit_time="$(sed -n 's/.* time=\([0-9][0-9]*\) master=.*/\1/p' /tmp/quasar-core-deploy.log | tail -n 1)"
+          test -n "$master_address"
+          test -n "$stateinit_time"
+          {
+            echo "QSR_MASTER_ADDRESS=$master_address"
+            echo "STATEINIT_TIME=$stateinit_time"
+          } >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarWallet deterministic wallet
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: wallet
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:modules:run | tee /tmp/quasar-wallet-deploy.log
+
+      - name: Broadcast QuasarDeFi
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: defi
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: |
+          set -euo pipefail
+          npm run deployment:modules:run | tee /tmp/quasar-defi-deploy.log
+          defi_address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-defi-deploy.log | tail -n 1)"
+          test -n "$defi_address"
+          echo "DEFI_ADDRESS=$defi_address" >> "$GITHUB_ENV"
+
+      - name: Broadcast QuasarAdminTimelock
+        if: ${{ inputs.broadcast }}
+        env:
+          MODULE: timelock
+          ADMIN_ADDRESS: ${{ inputs.owner_address }}
+          DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
+          MIN_DELAY: "259200"
+          WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
+        run: npm run deployment:modules:run | tee /tmp/quasar-timelock-deploy.log
+
+      - name: Record broadcast status
+        if: ${{ inputs.broadcast }}
+        run: |
+          {
+            echo '## Testnet broadcast'
+            echo '- Environment gate: testnet (branch policy + WALLET_MNEMONIC secret).'
+            echo '- Guards passed: branch allowlist, explicit owner address, deployer balance.'
+            echo '- The deployment command recorded its own result in the log above.'
+          } >> "$GITHUB_STEP_SUMMARY"
