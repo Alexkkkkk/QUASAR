@@ -22,6 +22,7 @@
 
 - [About](#about)
 - [Status and boundaries](#status-and-boundaries)
+- [Current testnet status](#current-testnet-status)
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
 - [Quick start](#quick-start)
@@ -29,6 +30,7 @@
 - [CI and security pipeline](#ci-and-security-pipeline)
 - [ABI and compatibility](#abi-and-compatibility)
 - [Deployment safety](#deployment-safety)
+- [Operational deployment reference](#operational-deployment-reference)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [Security and license](#security-and-license)
@@ -59,12 +61,25 @@ Prototype capabilities do not imply production readiness. The presence of AI Ora
 | Testnet deployment | Only `QuasarMasterCore` on TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei); separate on-chain deployment of the other contracts is not confirmed |
 | Deployment config | [`website/deployment.json`](website/deployment.json) publishes the testnet core only |
 | Legacy Tact sources | Removed from the active repository |
-| CI deployment / broadcast | Not performed |
+| CI deployment / broadcast | No automatic deployment; guarded broadcast is manual-only through the testnet workflows |
 | Website (GitHub Pages) | Manual only (`workflow_dispatch`), static files, no transactions |
 | Independent audit | The current Tolk 3.0.0 generation has **not** been independently audited |
 | Historical audits | Archive of 2026-09/10 reports in `docs/AUDIT_STATUS.md`; refers to the previous code generation |
 
 Build, tests and deployment preflight do **not** sign transactions, do not send messages to the network and do not perform asset migration.
+
+## Current testnet status
+
+The repository publishes a deliberately minimal deployment state:
+
+- `QuasarMasterCore` is the only confirmed testnet deployment;
+- `website/deployment.json` contains only its address and is not a registry of calculated addresses;
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` have source, ABI, dry-run and guarded workflow support, but are not considered deployed until a transaction and post-deploy verification exist;
+- the full B1–B10 rehearsal remains a human gate described in [`docs/TESTNET_REHEARSAL_RUNBOOK.md`](docs/TESTNET_REHEARSAL_RUNBOOK.md).
+
+Use `npm run testnet:smoke` for read-only core getters. Use
+`npm run deployment:modules:dry-run` to calculate module addresses; it never sends
+anything to the network.
 
 ## Architecture
 
@@ -114,7 +129,7 @@ QUASAR/
 │   └── ai/, optimization/, autofix/  # Auxiliary and research modules
 ├── tests/                         # node:test (.ts) and unittest (.py)
 ├── docs/                          # ABI, proposals, TON docs, AI rules, migration
-├── website/                       # Static TON Connect UI; deployment config untracked
+├── website/                       # Static TON Connect UI and tracked deployment metadata
 ├── examples/                      # Educational counter and ai-agent-wallet (outside the QUASAR build)
 ├── integrations/minter-tasks/     # Separate Jetton minter web app
 ├── assets/                        # Project logo
@@ -237,6 +252,7 @@ npm test
 | `npm run abi:update` | Rebuild and update ABI snapshots (a deliberate interface change). |
 | `npm run deployment:check` | Validate a local deployment artifact if one exists. |
 | `npm run deployment:preflight` | Full release preflight: build, security, ABI, hashes, deployment wrappers. |
+| `npm run deployment:modules:dry-run` | Calculate one module address without keys, signing or broadcast. |
 | `npm run hashes:build` | Rebuild and write `docs/build-hashes.json`. |
 | `npm run pins:check` | Verify GitHub Actions pins against `scripts/action_pins.lock.json`. |
 | `npx tsc --noEmit` | Type-check the TypeScript scripts and tests. |
@@ -248,6 +264,9 @@ npm test
 | `npm run website` | Serve the static web UI locally (`npx serve website`). |
 | `npm run tonconnect:smoke` | Live smoke test of the TON Connect manifest/Pages. |
 | `npm run oracle:keygen` / `oracle:sign` / `oracle:smoke` | Ed25519 key, decision signature, smoke check. |
+| `npm run testnet:smoke` | Read-only getters for the published `QuasarMasterCore`. |
+| `npm run testnet:dry-run:all` | Offline StateInit dry-run for the core and modules. |
+| `npm run rehearsal:dry-run` | Stage A: full no-key rehearsal without broadcast. |
 | `npm run migration:snapshot` | Snapshot and reconciliation for a state transition. |
 | `npm run ton:docs:sync` / `ton:docs:check` | Synchronize and verify the local TON Docs copies. |
 
@@ -298,7 +317,7 @@ Workflow files:
 - [`release.yml`](.github/workflows/release.yml) — release verification and publication;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — TON Docs synchronization.
 
-CI does not deploy contracts, does not sign transactions and does not perform on-chain operations. The Pages workflow publishes static files only.
+Ordinary CI does not deploy contracts, sign transactions or perform on-chain operations. Guarded deployment workflows are separate and manual-only. The Pages workflow publishes static files only.
 
 ## ABI and compatibility
 
@@ -366,6 +385,21 @@ It calculates module addresses in dry-run first, and with explicit
 `QuasarAdminTimelock` behind the `testnet` environment. It then verifies the
 accounts with `scripts/report_module_deployment.py`. Addresses are not added to
 `website/deployment.json` until a transaction and post-deploy verification succeed.
+
+## Operational deployment reference
+
+The repository contains a reproducible Docker image for building Tolk contracts
+and running deployment preflight. The image **does not sign transactions** and
+contains no wallet keys. For the complete procedure, use
+[`docs/testnet-deployment.md`](docs/testnet-deployment.md) and
+[`docs/TESTNET_DEPLOY_CHECKLIST.md`](docs/TESTNET_DEPLOY_CHECKLIST.md).
+
+`QuasarMasterCore` is already active on TON testnet at
+`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. The core workflow is a
+manual guarded path. The module workflow calculates and, only with explicit
+approval, deploys `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` without
+redeploying the core. Never add a calculated address to `website/deployment.json`
+until the transaction and post-deploy verification are complete.
 
 ## Documentation
 

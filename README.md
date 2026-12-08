@@ -22,6 +22,7 @@
 
 - [О проекте](#о-проекте)
 - [Статус и границы](#статус-и-границы)
+- [Актуальный testnet status](#актуальный-testnet-status)
 - [Архитектура](#архитектура)
 - [Структура репозитория](#структура-репозитория)
 - [Быстрый старт](#быстрый-старт)
@@ -29,6 +30,7 @@
 - [CI и security pipeline](#ci-и-security-pipeline)
 - [ABI и совместимость](#abi-и-совместимость)
 - [Deployment safety](#deployment-safety)
+- [Операционный deployment reference](#операционный-deployment-reference)
 - [Документация](#документация)
 - [Вклад в проект](#вклад-в-проект)
 - [Безопасность и лицензия](#безопасность-и-лицензия)
@@ -59,19 +61,31 @@ QUASAR — инженерный прототип токена QSR и связа�
 | Testnet deployment | Только `QuasarMasterCore` в TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei); отдельное on-chain deployment остальных контрактов не подтверждено |
 | Deployment config | [`website/deployment.json`](website/deployment.json) публикует только testnet-адрес core |
 | Legacy Tact sources | Удалены из активного репозитория |
-| CI deployment / broadcast | Не выполняются |
+| CI deployment / broadcast | Автоматически не выполняются; guarded broadcast доступен только вручную через testnet workflows |
 | Website (GitHub Pages) | Публикуется только вручную (`workflow_dispatch`), статика без транзакций |
 | Независимый аудит | Актуальная Tolk-версия 3.0.0 независимый аудит **не проходила** |
 | Исторические аудиты | Архив отчётов 2026-09/10 в `docs/AUDIT_STATUS.md`; относится к прежнему поколению кода |
 
-В TON testnet сейчас доступен только опубликованный `QuasarMasterCore`. `QuasarMaster`,
-`QuasarDeFi`, `QuasarAdminTimelock` и отдельный `QuasarWallet` deployment не
-подтверждены on-chain; наличие исходников, ABI, wrappers и локальных Acton-тестов
-не является доказательством deployment. Поэтому governance, staking, vesting,
-referrals, buyback, AI hooks, CPMM, swaps, liquidity, LP/farming, deferred payouts
-и delayed admin calls не являются доступными testnet-сценариями.
+В TON testnet сейчас доступен только опубликованный `QuasarMasterCore`. `QuasarMaster`, `QuasarDeFi`, `QuasarAdminTimelock` и отдельный `QuasarWallet`
+deployment не подтверждены on-chain. Исходники, ABI, wrappers и локальные Acton-тесты
+не заменяют транзакционное доказательство deployment. Поэтому governance, staking,
+vesting, referrals, buyback, AI hooks, CPMM, swaps, liquidity, LP/farming, deferred
+payouts и delayed admin calls пока не являются доступными testnet-сценариями.
 
-Сборка, тесты и deployment preflight **не** подписывают транзакции, не отправляют сообщения в сеть и не выполняют migration активов.
+Сборка, тесты и deployment preflight **не** подписывают транзакции, не отправляют
+сообщения в сеть и не выполняют migration активов.
+
+## Актуальный testnet status
+
+Состояние, опубликованное в репозитории, намеренно минимально:
+
+- `QuasarMasterCore` — единственный подтверждённый testnet deployment;
+- `website/deployment.json` содержит только его адрес и не является реестром расчётных адресов;
+- `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` имеют код, ABI, dry-run и guarded workflow, но не считаются deployed до транзакции и post-deploy verification;
+- полная репетиция B1–B10 остаётся отдельным human gate и описана в [`docs/TESTNET_REHEARSAL_RUNBOOK.md`](docs/TESTNET_REHEARSAL_RUNBOOK.md).
+
+Для read-only проверки core используйте `npm run testnet:smoke`. Для адресов модулей
+используйте `npm run deployment:modules:dry-run`; эта команда ничего не отправляет в сеть.
 
 ## Архитектура
 
@@ -121,7 +135,7 @@ QUASAR/
 │   └── ai/, optimization/, autofix/  # Вспомогательные и research-модули
 ├── tests/                         # node:test (.ts) и unittest (.py)
 ├── docs/                          # ABI, proposals, TON-доки, AI-правила, migration
-├── website/                       # Статический TON Connect UI; deployment config не tracked
+├── website/                       # Статический TON Connect UI и tracked deployment metadata
 ├── examples/                      # Учебные counter и ai-agent-wallet (вне сборки QUASAR)
 ├── integrations/minter-tasks/     # Отдельный Jetton minter web app
 ├── assets/                        # Логотип проекта
@@ -244,6 +258,7 @@ npm test
 | `npm run abi:update` | Пересобрать и обновить ABI snapshots (осознанное изменение интерфейса). |
 | `npm run deployment:check` | Проверить локальный deployment artifact, если он существует. |
 | `npm run deployment:preflight` | Полный release preflight: build, security, ABI, hashes, deployment wrappers. |
+| `npm run deployment:modules:dry-run` | Рассчитать адрес одного модуля без ключа, подписи и broadcast. |
 | `npm run hashes:build` | Пересобрать и записать `docs/build-hashes.json`. |
 | `npm run pins:check` | Сверить пины GitHub Actions с `scripts/action_pins.lock.json`. |
 | `npx tsc --noEmit` | Проверить типы TypeScript scripts/tests. |
@@ -255,6 +270,9 @@ npm test
 | `npm run website` | Запустить статический web UI локально (`npx serve website`). |
 | `npm run tonconnect:smoke` | Live smoke TON Connect manifest/Pages. |
 | `npm run oracle:keygen` / `oracle:sign` / `oracle:smoke` | Ed25519 ключ, подпись решения, smoke-проверка. |
+| `npm run testnet:smoke` | Read-only getters опубликованного `QuasarMasterCore`. |
+| `npm run testnet:dry-run:all` | Offline StateInit dry-run для core и модулей. |
+| `npm run rehearsal:dry-run` | Stage A: полный no-key rehearsal без broadcast. |
 | `npm run migration:snapshot` | Snapshot и reconciliation для state-перехода. |
 | `npm run ton:docs:sync` / `ton:docs:check` | Синхронизация и проверка локальных копий TON Docs. |
 
@@ -305,7 +323,7 @@ Workflow-файлы:
 - [`release.yml`](.github/workflows/release.yml) — проверка и публикация релиза;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — синхронизация TON Docs.
 
-CI не деплоит контракты, не подписывает транзакции и не выполняет on-chain операции. Pages workflow публикует только статические файлы.
+Обычный CI не деплоит контракты, не подписывает транзакции и не выполняет on-chain операции. Guarded deployment workflows запускаются отдельно и только вручную. Pages workflow публикует только статические файлы.
 
 ## ABI и совместимость
 
@@ -366,6 +384,63 @@ npm run deployment:preflight
 
 Команда не подписывает и не отправляет транзакции. Не храните в репозитории seed-фразы, private keys, `.env`, реальные deployment state или пользовательские секреты — соответствующие пути перечислены в `.gitignore`.
 
+## Операционный deployment reference
+
+Репозиторий содержит воспроизводимый Docker-образ для сборки Tolk-контрактов
+и прогона deployment-preflight. Образ **не подписывает транзакции** и не
+содержит кошельковых ключей. Для полного порядка действий используйте
+[`docs/testnet-deployment.md`](docs/testnet-deployment.md) и
+[`docs/TESTNET_DEPLOY_CHECKLIST.md`](docs/TESTNET_DEPLOY_CHECKLIST.md).
+
+Текущее состояние: `QuasarMasterCore` развёрнут в **TON testnet** по адресу
+`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. Core broadcast
+запускается только вручную: Actions → `QUASAR Testnet Deployment Check` →
+`broadcast=true`, ветка `ai/testnet-broadcast` или `main`, обязательный
+`owner_address`. Workflow откажется работать без environment `testnet`,
+без explicit owner, при балансе deployer ниже порога и при запуске с
+`broadcast=true` из произвольной ветки.
+
+Для трёх ещё не подтверждённых on-chain модулей используется отдельный
+Actions workflow `QUASAR Testnet Module Deployment`:
+[`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml).
+Он сначала рассчитывает адреса в dry-run, а при явном `broadcast=true` по
+environment `testnet` последовательно разворачивает только `QuasarWallet`,
+`QuasarDeFi` и `QuasarAdminTimelock`, затем проверяет их через
+`scripts/report_module_deployment.py`. До успешной транзакции и этой проверки
+адреса не добавляются в `website/deployment.json`.
+
+### Локальная сборка
+
+```bash
+npm ci
+./scripts/setup-toolchain.sh          # ставит Acton 1.2.1
+npm run build                         # сборка Tolk-контрактов
+npm run deployment:check              # проверка артефакта деплоя
+```
+
+### Docker
+
+```bash
+docker build -t quasar:local .
+docker run --rm quasar:local          # запускает deployment:preflight
+```
+
+### CI (GitHub Actions)
+
+Воркфлоу `.github/workflows/deploy-setup.yml`:
+1. `preflight` — `npm ci`, установка Acton, `npm run build`,
+   `npm run deployment:preflight`.
+2. `docker` — сборка и публикация образа в GHCR
+   (`ghcr.io/alexkkkkk/quasar:deploy-setup`) при push в ветку `deploy-setup`.
+
+Обязательные секреты: не требуются — воркфлоу использует встроенный
+`GITHUB_TOKEN`. Для этапов с внешними API (AI-оракул, Groq) установите
+`XAI_API_KEY` / `GROQ_API_KEY` в настройках репозитория.
+
+### Публикация сайта
+
+Статический TON Connect UI (`website/`) публикуется на GitHub Pages вручную
+воркфлоу `pages-deploy.yml` (Run workflow → QUASAR Website Pages Deploy).
 ## Документация
 
 **Основное**
@@ -442,60 +517,3 @@ UQCZ10Eh8IJ5sFC6JKn-YralMF45Bk5fkNT6SqTHSIRGxfQv
 [![Поддержать проект](https://raw.githubusercontent.com/Alexkkkkk/mount-file/main/docs/assets/project-donation-ad.png)](https://github.com/Alexkkkkk/mount-file/blob/main/docs/donation-campaign.md)
 
 Пожертвования добровольны и не дают прав на токены, доход или управление проектом. Перед отправкой проверьте адрес и сеть. Никогда не сообщайте seed-фразу, private key или код подтверждения.
-
-## Деплой
-
-Репозиторий содержит воспроизводимый Docker-образ для сборки Tolk-контрактов
-и прогона deployment-preflight. Образ **не подписывает транзакции** и не
-содержит кошельковых ключей — сам выпуск контрактов в сеть TON выполняется
-отдельным утверждённым процессом (см. `docs/TESTNET_DEPLOY_CHECKLIST.md`).
-
-Текущее состояние: `QuasarMasterCore` развёрнут в **TON testnet** по адресу
-`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. Core broadcast
-запускается только вручную: Actions → `QUASAR Testnet Deployment Check` →
-`broadcast=true`, ветка `ai/testnet-broadcast` или `main`, обязательный
-`owner_address`. Workflow откажется работать без environment `testnet`,
-без explicit owner, при балансе deployer ниже порога и при запуске с
-`broadcast=true` из произвольной ветки.
-
-Для трёх ещё не подтверждённых on-chain модулей используется отдельный
-Actions workflow `QUASAR Testnet Module Deployment`:
-[`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml).
-Он сначала рассчитывает адреса в dry-run, а при явном `broadcast=true` по
-environment `testnet` последовательно разворачивает только `QuasarWallet`,
-`QuasarDeFi` и `QuasarAdminTimelock`, затем проверяет их через
-`scripts/report_module_deployment.py`. До успешной транзакции и этой проверки
-адреса не добавляются в `website/deployment.json`.
-
-### Локальная сборка
-
-```bash
-npm ci
-./scripts/setup-toolchain.sh          # ставит Acton 1.2.1
-npm run build                         # сборка Tolk-контрактов
-npm run deployment:check              # проверка артефакта деплоя
-```
-
-### Docker
-
-```bash
-docker build -t quasar:local .
-docker run --rm quasar:local          # запускает deployment:preflight
-```
-
-### CI (GitHub Actions)
-
-Воркфлоу `.github/workflows/deploy-setup.yml`:
-1. `preflight` — `npm ci`, установка Acton, `npm run build`,
-   `npm run deployment:preflight`.
-2. `docker` — сборка и публикация образа в GHCR
-   (`ghcr.io/alexkkkkk/quasar:deploy-setup`) при push в ветку `deploy-setup`.
-
-Обязательные секреты: не требуются — воркфлоу использует встроенный
-`GITHUB_TOKEN`. Для этапов с внешними API (AI-оракул, Groq) установите
-`XAI_API_KEY` / `GROQ_API_KEY` в настройках репозитория.
-
-### Публикация сайта
-
-Статический TON Connect UI (`website/`) публикуется на GitHub Pages вручную
-воркфлоу `pages-deploy.yml` (Run workflow → QUASAR Website Pages Deploy).
