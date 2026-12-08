@@ -28,6 +28,18 @@ it never substitutes a human signature or an on-chain fact.
 | 14 | Migration/state-transition plan | **CLOSED (doc, fresh-deployment scope)** | `docs/TESTNET_STATE_MIGRATION_PLAN.md` + `docs/STATE_MIGRATION_PLAN.md`; fresh-deployment path requires no legacy snapshot (`TESTNET_BOOTSTRAP_PLAN.md`) | — |
 | 15 | CI/CD broadcast gating | **CLOSED (as designed: manual-gated)** | `.github/workflows/deploy-testnet.yml`: environment `testnet`, branch allowlist, `check_broadcast_dispatch.py`, balance guard — broadcast stays manual `workflow_dispatch`; auto-broadcast intentionally NOT enabled | — |
 | 16 | Independent security audit of Tolk/Acton 3.0.0 | **OPEN — HUMAN** | External/qualified internal audit per `MAINNET_READINESS_CHECKLIST.md` §3; remediation loop with the same reproducibility gates | governance |
+
+## Broadcast attempt log
+
+| When (UTC) | Run | Dispatch inputs | Result |
+|---|---|---|---|
+| 2026-12-08T16:05Z | [`48101525237`](https://github.com/Alexkkkkk/QUASAR/actions/runs/48101525237) | `broadcast=true`, `owner_address=kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS`, `min_deployer_balance_ton=1`, ref `main` | Guards and preflight PASS (`check_broadcast_dispatch`, 9/9 preflight gates, Tolk tests, offline StateInit `kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`, `[deployer-balance] OK: 4.153 TON`). The broadcast step then **failed closed with `exit 233`**: `QuasarMasterCore` already exists at the deterministic StateInit address (`state=active`, `totalSupply=2000000000`, first tx `2026-12-06T09:15:24Z`). Guard: `assert (existing == null) throw 233` in `tolk/scripts/deploy-testnet.tolk`. No transaction was sent; deployer balance and `seqno` unchanged, so nothing was spent. |
+
+Consequences, stated factually:
+
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are **not** deployed — the job stops at the core step, so their broadcast steps never run. Gate 8 (on-chain rehearsal) and gate 9 (broadcast of the module scripts) remain **OPEN**.
+- The core deployment path is deliberately **not idempotent**; a repeated `broadcast=true` will fail at the same guard until either the guard is made idempotent or a separate modules-only path exists. Neither change is made here — both alter the signer-path policy and need an explicit decision.
+- On-chain state re-read after the attempt: master `state=active`, balance `1.394 TON`; deployer `state=active`, balance `4.153 TON`, `seqno = 3`, latest transaction still `2026-12-06T09:15:24Z`.
 | 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 

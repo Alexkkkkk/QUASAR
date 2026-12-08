@@ -321,13 +321,17 @@ The only published address is the testnet deployment of `QuasarMasterCore`:
 Network: TON testnet
 QuasarMasterCore:
 kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
+Deployed (first on-chain tx): 2026-12-06T09:15:24Z
+Deploy transaction: lt 114420482000003 / zcobwoKetLeDPadSJmsKxvv89+XKZ0Adoq5tDJUN+Yo=
+State: active, balance 1.394 TON
+totalSupply: 2000000000 (= 2 QSR, decimals 9), mintable = true
 ```
 
 No mainnet addresses exist. `website/deployment.json` contains only this testnet core, so the web UI runs against testnet and must **not** be treated as connected to production contracts. On-chain check of that address (`testnet.toncenter.com`, `runGetMethod`):
 
 | Getter | Result |
 | --- | --- |
-| `get_jetton_data` | `totalSupply = 0`, `mintable = true`, deployment owner as admin, TEP-64 content URL, wallet code cell |
+| `get_jetton_data` | `totalSupply = 2000000000` (= 2 QSR at 9 decimals), `mintable = true`, deployment owner as admin, TEP-64 content URL, wallet code cell |
 | `get_wallet_address(owner)` | deterministic `QuasarWallet` address derived from `StateInit` |
 | `get_max_supply` | `1000000000000000000` (= `QUASAR_MAX_SUPPLY`) |
 
