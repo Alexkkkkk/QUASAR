@@ -70,10 +70,6 @@ async function loadMetadata(): Promise<DeploymentMetadata> {
   return JSON.parse(await readFile(url, "utf8")) as DeploymentMetadata;
 }
 
-function assertEqual<T>(label: string, actual: T, expected: T) {
-  if (actual !== expected) throw new Error(`${label}: expected ${expected}, got ${actual}`);
-}
-
 async function main() {
   const metadata = await loadMetadata();
   const address = process.env.TESTNET_MASTER_ADDRESS ?? metadata.contracts?.master?.address;
@@ -107,7 +103,18 @@ async function main() {
   if (max <= 0n) throw new Error(`get_max_supply must be positive, got ${max}`);
   if (derivedWallet.workChain !== 0) throw new Error("Derived wallet is not in workchain 0");
 
-  assertEqual("totalSupply", totalSupply, 0n);
+  if (totalSupply < 0n || totalSupply > max) {
+    throw new Error(`totalSupply must be within [0, ${max}], got ${totalSupply}`);
+  }
+  const expectedSupply = process.env.EXPECTED_TESTNET_TOTAL_SUPPLY;
+  if (expectedSupply !== undefined) {
+    if (!/^[0-9]+$/.test(expectedSupply)) {
+      throw new Error("EXPECTED_TESTNET_TOTAL_SUPPLY must be a non-negative integer");
+    }
+    if (totalSupply !== BigInt(expectedSupply)) {
+      throw new Error(`totalSupply: expected ${expectedSupply}, got ${totalSupply}`);
+    }
+  }
   console.log(
     JSON.stringify(
       {

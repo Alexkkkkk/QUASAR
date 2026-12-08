@@ -26,12 +26,14 @@ legacy `QuasarMaster`. Its entire public surface is:
 | `get_wallet_address(owner)` | Deterministic `QuasarWallet` address from `StateInit`. |
 | Bounce handling | `onBouncedMessage` is intentionally a no-op: the 224-bit bounce prefix does not identify the intended mint receiver, so the core does not mutate supply on an uncorrelated bounce. |
 
-On-chain confirmation of this address (`testnet.toncenter.com`, `runGetMethod`,
-2026-12-05):
+Initial on-chain confirmation of this address (`testnet.toncenter.com`,
+`runGetMethod`, 2026-12-05) recorded the pre-mint state. Supply is mutable on
+testnet, so this historical snapshot must not be used as the current balance;
+`npm run testnet:smoke` re-reads the live getters and checks the supply bound.
 
 | Getter | Raw stack value | Decoded |
 | --- | --- | --- |
-| `get_jetton_data` | `0x0`, `-0x1`, cell, cell, cell | `totalSupply = 0`, `mintable = true`, admin = `0:3271a3aea2ec64a10822f74c64536d67cbb30974112defa0b509dc51a42b44cb` (`kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS`), internal TEP-64 content, wallet code |
+| `get_jetton_data` | `0x0`, `-0x1`, cell, cell, cell | historical pre-mint snapshot: `totalSupply = 0`, `mintable = true`, admin = `0:3271a3aea2ec64a10822f74c64536d67cbb30974112defa0b509dc51a42b44cb` (`kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS`), internal TEP-64 content, wallet code |
 | `get_max_supply` | `0xde0b6b3a7640000` | `1000000000000000000` |
 | `get_wallet_address(0:1111…11)` | cell (36-byte MsgAddress) | `0:d4320820b44af925be4c0d577c5b406845995ffd59f07c4ae388ba1f65b7fbf7` (`kQDUMgggtEr5Jb5MDVd8W0BoRZlf_VnwfErjiLofZbf795pB`), `workchain = 0` |
 

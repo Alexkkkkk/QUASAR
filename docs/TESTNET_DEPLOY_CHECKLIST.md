@@ -8,6 +8,16 @@
 This checklist records only the prerequisites for a separately approved testnet
 rehearsal. It neither authorizes a transaction nor supplies signing material.
 
+## Current on-chain scope
+
+Only the published `QuasarMasterCore` address is confirmed in TON testnet. The
+repository does not confirm separate testnet deployments for `QuasarMaster`,
+`QuasarDeFi`, `QuasarAdminTimelock`, or `QuasarWallet`. Their source files,
+ABI snapshots, generated wrappers, and emulator tests are not deployment
+evidence; governance, staking, vesting, referrals, buyback, AI hooks, CPMM,
+swaps, liquidity, LP/farming, deferred payouts, and delayed admin calls remain
+outside the currently available on-chain testnet scope.
+
 ## Reproducible contract generation
 
 - [ ] A clean checkout has Node dependencies installed with `npm ci`.
