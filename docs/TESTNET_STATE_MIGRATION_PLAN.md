@@ -15,7 +15,7 @@ StateInit и адресам. Активные testnet-адреса старог�
 | Шаг | Действие | Инструмент | Результат |
 |---|---|---|---|
 | 1 | Зафиксировать состояние старых адресов ДО развертывания | `npm run migration:snapshot` (`scripts/migration_snapshot.ts`) | снапшот `pre` |
-| 2 | Развернуть Tolk-набор (Master, Wallet, DeFi, AdminTimelock) через `deploy-testnet.yml` | workflow_dispatch | адреса в `website/deployment.json` |
+| 2 | Развернуть активный Tolk-набор: core через `deploy-testnet.yml`, затем Wallet, DeFi и AdminTimelock через `deploy-modules-testnet.yml` | workflow_dispatch | подтверждённые транзакциями адреса; публикация в `website/deployment.json` только после reconciliation |
 | 3 | Зафиксировать состояние новых адресов ПОСЛЕ развертывания | `npm run migration:snapshot` | снапшот `post` |
 | 4 | Сверка (reconciliation) `pre` ↔ `post` | `npm run migration:release-check` | отчёт о переносе |
 | 5 | Подтвердить целостность перенесённых активов и записей в testnet | traces + геттеры | подпись приёмки |
