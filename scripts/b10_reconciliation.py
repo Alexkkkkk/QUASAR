@@ -38,8 +38,8 @@ def fingerprint(address: str, api_key: str) -> dict:
     headers = {"Accept": "application/json"}
     if api_key:
         headers["X-API-Key"] = api_key
-    request = urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)  # noqa: S310
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+    request = urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if payload.get("error"):
         raise RuntimeError(f"toncenter error for {address}: {payload['error']}")

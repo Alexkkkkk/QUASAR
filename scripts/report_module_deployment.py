@@ -33,8 +33,8 @@ def _request(query: str) -> dict:
     if api_key:
         headers["X-API-Key"] = api_key
     url = f"{ENDPOINT}/{query}"
-    request = urllib.request.Request(url, headers=headers)  # noqa: S310 - fixed https host
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+    request = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if payload.get("error"):
         raise RuntimeError(f"toncenter error: {payload['error']}")
@@ -46,7 +46,7 @@ def _retry(query: str) -> dict:
     for attempt in range(1, RETRIES + 1):
         try:
             return _request(query)
-        except Exception as error:  # noqa: BLE001 - surfaced after the final attempt
+        except Exception as error:
             last = error
             print(f"[report] attempt {attempt}/{RETRIES} failed: {error}", file=sys.stderr)
             if attempt < RETRIES:
@@ -104,7 +104,9 @@ def main() -> int:
         "| Module | Address | Balance (nanoTON) | State |",
         "| --- | --- | --- | --- |",
     ]
-    lines += [f"| {name} | `{address}` | {balance} | {state} |" for name, address, balance, state in rows]
+    lines += [
+        f"| {name} | `{address}` | {balance} | {state} |" for name, address, balance, state in rows
+    ]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
