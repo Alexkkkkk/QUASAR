@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-08. Branch of record: `main` — release gates landed via PR #432 (merge commit `ce48950`). This file tracks every
+Date: 2026-12-08. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -18,16 +18,18 @@ it never substitutes a human signature or an on-chain fact.
 | 4 | Internal source-level review (Tolk lazy parse, bounces, replay, gas, authz) | **OPEN — HUMAN** | Execute `docs/INTERNAL_REVIEW_CHECKLIST.md` (all A/B/C lines signed by a reviewer who is not the author); findings go to evidence pack §6 | independent reviewer |
 | 5 | Signer/multisig policy defined | **CLOSED (policy doc)** | `docs/SIGNER_MULTISIG_POLICY.md`: 3-of-5 owner/admin via timelock, 2-of-3 guardian, 2-of-3 treasury, oracle 1+rotation ≤90d, hard rules §2 | — |
 | 6 | Signer policy executed on-chain (multisigs deployed, thresholds verified) | **OPEN — HUMAN** | Deploy role multisigs, verify on-chain, run pause drill on testnet; record in evidence pack §4 (`get_min_delay()` ≥ 259200 s) | governance |
-| 7 | Disposable testnet rehearsal — dry-run stage | **CLOSED (machine)** | Re-verified on main `ce48950` (2026-12-08, after #432/#413 merge): `npm run rehearsal:dry-run` → RESULT: OK, 9/9 executable gates PASS, incl. offline StateInit dry-run covering MasterCore/Wallet/DeFi/AdminTimelock; matrix in `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage A | — |
+| 7 | Disposable testnet rehearsal — dry-run stage | **CLOSED (machine)** | `npm run rehearsal:dry-run` covers security, build, ABI, deployment checks, migration tests, read-only core smoke and the local suite; the Stage A matrix is in `docs/TESTNET_REHEARSAL_RUNBOOK.md` | — |
 | 8 | Disposable testnet rehearsal — on-chain stage (deploy, happy, reject, bounce, reconciliation) | **OPEN — HUMAN** | Execute `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage B (B1–B10) with a funded disposable wallet after the deployment decision; capture tx hashes per row | deployer + governance |
-| 9 | Deployment scripts for QuasarWallet / QuasarDeFi / QuasarAdminTimelock | **CLOSED (code; broadcast still separately approved)** | Delivered by PR #413 (commit `01e2eab` on main): `tolk/scripts/deploy-wallet-testnet.tolk`, `deploy-defi-testnet.tolk`, `deploy-admin-timelock-testnet.tolk`; `deploy-testnet.yml` computes all four StateInit addresses offline on dry-run; broadcast remains manual-gated (environment + branch allowlist + balance guard) | — |
+| 9 | Deployment scripts for QuasarWallet / QuasarDeFi / QuasarAdminTimelock | **CLOSED (code; broadcast still separately approved)** | Module scripts and `.github/workflows/deploy-modules-testnet.yml` provide isolated dry-run and guarded broadcast; the workflow never redeploys `QuasarMasterCore`, and `scripts/report_module_deployment.py` verifies module accounts after broadcast | — |
 | 10 | Monitoring spec + reference config | **CLOSED (spec/config)** | `docs/MONITORING_SPEC.md` + `monitoring/monitoring.example.json` (read-only monitors, thresholds, stale-data alarm) | — |
 | 11 | Monitoring deployed & alarm drill | **OPEN — HUMAN** | Fill addresses from approved `deployment.json`, route alerts, prove stale-data alarm; checklist in `MONITORING_SPEC.md` §4 | operations |
 | 12 | Release evidence pack prepared | **CLOSED (template)** | `docs/RELEASE_EVIDENCE_TEMPLATE.md` §0–§7 | — |
 | 13 | Release evidence pack filled & signed | **OPEN — HUMAN** | Fill after gates 3, 4, 6, 8; five approvals (`governance`, `independentSnapshot`, `securityReview`, `testnetRehearsal`, `multisigGo`) feed `migration:release-check`, which fails closed without them | governance |
 | 14 | Migration/state-transition plan | **CLOSED (doc, fresh-deployment scope)** | `docs/TESTNET_STATE_MIGRATION_PLAN.md` + `docs/STATE_MIGRATION_PLAN.md`; fresh-deployment path requires no legacy snapshot (`TESTNET_BOOTSTRAP_PLAN.md`) | — |
-| 15 | CI/CD broadcast gating | **CLOSED (as designed: manual-gated)** | `.github/workflows/deploy-testnet.yml`: environment `testnet`, branch allowlist, `check_broadcast_dispatch.py`, balance guard — broadcast stays manual `workflow_dispatch`; auto-broadcast intentionally NOT enabled | — |
+| 15 | CI/CD broadcast gating | **CLOSED (as designed: manual-gated)** | `.github/workflows/deploy-testnet.yml` and `.github/workflows/deploy-modules-testnet.yml`: environment `testnet`, branch allowlist, `check_broadcast_dispatch.py`, balance guard — broadcast stays manual `workflow_dispatch`; auto-broadcast intentionally NOT enabled | — |
 | 16 | Independent security audit of Tolk/Acton 3.0.0 | **OPEN — HUMAN** | External/qualified internal audit per `MAINNET_READINESS_CHECKLIST.md` §3; remediation loop with the same reproducibility gates | governance |
+| 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
+| 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 
 ## Broadcast attempt log
 
@@ -37,11 +39,9 @@ it never substitutes a human signature or an on-chain fact.
 
 Consequences, stated factually:
 
-- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are **not** deployed — the job stops at the core step, so their broadcast steps never run. Gate 8 (on-chain rehearsal) and gate 9 (broadcast of the module scripts) remain **OPEN**.
-- The core deployment path is deliberately **not idempotent**; a repeated `broadcast=true` will fail at the same guard until either the guard is made idempotent or a separate modules-only path exists. Neither change is made here — both alter the signer-path policy and need an explicit decision.
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are **not** confirmed as deployed — the historical core job stopped before module broadcast. Gate 8 (on-chain rehearsal) remains **OPEN**; gate 9 is closed for repository code and remains separately approval-gated for broadcast.
+- The core deployment path remains deliberately **not idempotent**. A repeated core `broadcast=true` stops at the existing-account guard. The separate modules-only workflow avoids that path and does not relax the core guard.
 - On-chain state re-read after the attempt: master `state=active`, balance `1.394 TON`; deployer `state=active`, balance `4.153 TON`, `seqno = 3`, latest transaction still `2026-12-06T09:15:24Z`.
-| 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
-| 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 
 ## Reading rules
 
@@ -50,5 +50,5 @@ Consequences, stated factually:
 - `migration:release-check` is intentionally SKIP in the dry-run stage until
   `docs/migration/release-evidence.json` exists with all five approvals — it
   fails closed by design (`docs/MIGRATION_SNAPSHOT_TOOL.md`).
-- No broadcast was executed or enabled while preparing this file; every new
-  script is dry-run/read-only.
+- No new broadcast is implied by this status file; every documentation update
+  remains dry-run/read-only.

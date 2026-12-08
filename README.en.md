@@ -56,7 +56,7 @@ Prototype capabilities do not imply production readiness. The presence of AI Ora
 | Project version | `3.0.0` (`package.json`, `tolk/Acton.toml`) |
 | Toolchain | Acton `1.2.1`, pinned in `tolk/Acton.toml` (`[toolchain]`) |
 | Production (mainnet) deployment | No addresses published |
-| Testnet deployment | `QuasarMasterCore` on TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) |
+| Testnet deployment | Only `QuasarMasterCore` on TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei); separate on-chain deployment of the other contracts is not confirmed |
 | Deployment config | [`website/deployment.json`](website/deployment.json) publishes the testnet core only |
 | Legacy Tact sources | Removed from the active repository |
 | CI deployment / broadcast | Not performed |
@@ -118,7 +118,7 @@ QUASAR/
 ├── examples/                      # Educational counter and ai-agent-wallet (outside the QUASAR build)
 ├── integrations/minter-tasks/     # Separate Jetton minter web app
 ├── assets/                        # Project logo
-├── .github/workflows/             # CI, tests, dApp, security depth, Pages, release
+├── .github/workflows/             # CI, tests, dApp, security depth, Pages, release, testnet deploy
 ├── AGENTS.md / GROQ.md            # Mandatory rules for AI agents
 ├── WHITEPAPER.md                  # Technical description of the implementation
 ├── CHANGELOG.md                   # Change history
@@ -293,7 +293,8 @@ Workflow files:
 - [`dapp-ci.yml`](.github/workflows/dapp-ci.yml) — separate dApp check;
 - [`security-depth.yml`](.github/workflows/security-depth.yml) — deep security gates;
 - [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) — manual static publication;
-- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — manual testnet deploy/preflight with a guarded broadcast;
+- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — manual core testnet deploy/preflight with a guarded broadcast;
+- [`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml) — separate guarded broadcast for `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock`; `QuasarMasterCore` is never redeployed here;
 - [`release.yml`](.github/workflows/release.yml) — release verification and publication;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — TON Docs synchronization.
 
@@ -358,6 +359,14 @@ npm run deployment:preflight
 
 The command does not sign and does not send transactions. Never keep seed phrases, private keys, `.env`, real deployment state or user secrets in the repository — the relevant paths are listed in `.gitignore`.
 
+The three modules that are not yet confirmed on-chain use a separate Actions
+workflow: [`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml).
+It calculates module addresses in dry-run first, and with explicit
+`broadcast=true` deploys only `QuasarWallet`, `QuasarDeFi` and
+`QuasarAdminTimelock` behind the `testnet` environment. It then verifies the
+accounts with `scripts/report_module_deployment.py`. Addresses are not added to
+`website/deployment.json` until a transaction and post-deploy verification succeed.
+
 ## Documentation
 
 **Core**
@@ -371,6 +380,8 @@ The command does not sign and does not send transactions. Never keep seed phrase
 
 - [`docs/MAINNET_READINESS_CHECKLIST.md`](docs/MAINNET_READINESS_CHECKLIST.md) — release/mainnet checklist;
 - [`docs/TESTNET_DEPLOY_CHECKLIST.md`](docs/TESTNET_DEPLOY_CHECKLIST.md) — testnet rehearsal;
+- [`docs/TESTNET_REHEARSAL_RUNBOOK.md`](docs/TESTNET_REHEARSAL_RUNBOOK.md) — Stage A/B and B1–B10 scenarios;
+- [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) — repository and human-gate status;
 - [`docs/TESTNET_SMOKE_RUNBOOK.md`](docs/TESTNET_SMOKE_RUNBOOK.md) — smoke runbook;
 - [`docs/STATE_MIGRATION_PLAN.md`](docs/STATE_MIGRATION_PLAN.md) — snapshot, claim, reconciliation, rollback, go/no-go;
 - [`docs/MIGRATION_SNAPSHOT_TOOL.md`](docs/MIGRATION_SNAPSHOT_TOOL.md) — fail-closed snapshot/Merkle tooling;

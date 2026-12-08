@@ -1,15 +1,16 @@
 # QUASAR — Testnet Rehearsal Plan (Tolk generation)
 
 Статус: multi-contract testnet-broadcast pipeline подготовлен; реальный запуск
-остаётся ручным и выполняется только через `workflow_dispatch` в
-`.github/workflows/deploy-testnet.yml`. Полный PASS требует evidence gate из
+остаётся ручным и выполняется через отдельные `workflow_dispatch` в
+`.github/workflows/deploy-testnet.yml` для core и
+`.github/workflows/deploy-modules-testnet.yml` для трёх модулей. Полный PASS требует evidence gate из
 [`TESTNET_REHEARSAL_EVIDENCE.md`](TESTNET_REHEARSAL_EVIDENCE.md).
 Дата: 2026-12-06.
 
 ## 1. Цель
 
-Воспроизводимо развернуть в TON testnet все контракты поколения Tolk
-(QuasarMaster, QuasarWallet, QuasarDeFi, QuasarAdminTimelock) и подтвердить
+Воспроизводимо развернуть в TON testnet активный core и связанные модули поколения Tolk
+(`QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi`, `QuasarAdminTimelock`) и подтвердить
 поведение в реальной сети через полную репетицию успешных, отказных и
 bounce-сценариев. ABI-проверки и совпадение хешей сборки поведенческую
 корректность НЕ доказывают — репетиция обязательна.
@@ -19,7 +20,7 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 | Этап | Где | Что даёт | Статус |
 |---|---|---|---|
 | A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | Tolk suite проходит после установки закреплённого Acton 1.2.1 |
-| B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | последовательный Master → Wallet → DeFi → Timelock deployment, реальные транзакции и traces | ожидает запуска пользователем (см. раздел 5) |
+| B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | core deployment через `deploy-testnet.yml`, затем Wallet → DeFi → Timelock через `deploy-modules-testnet.yml`; реальные транзакции и traces | ожидает запуска пользователем (см. раздел 5) |
 
 ## 3. Обязательные условия запуска этапа B (из ТЗ, п.3)
 
@@ -57,8 +58,8 @@ bounce-сценариев. ABI-проверки и совпадение хеше
    StateInit hashes и статус уже существующего Master в evidence.
 4. Положить `WALLET_MNEMONIC` в Environment secret `testnet` (Settings → Environments → testnet).
 5. Пополнить деплоер-кошелёк ≥ `min_deployer_balance_ton` с testnet-крана.
-6. Actions → `deploy-testnet` → Run workflow → ветка из allowlist (например `ai/testnet-broadcast`), ввести `owner_address`.
-7. Дождаться успешного прогона; адреса появятся в workflow logs и должны быть перенесены в утверждённый deployment evidence.
+6. Actions → `deploy-testnet` → Run workflow только для core, если нужен новый core deployment. Для уже активного core использовать `deploy-modules-testnet` и не переотправлять core.
+7. Для module workflow дождаться успешного прогона; адреса появятся в workflow summary/logs и должны быть перенесены в утверждённый deployment evidence.
 8. Прогнать репетиционные сценарии по матрице; собрать traces транзакций.
 9. Собрать evidence JSON и выполнить `npm run testnet:rehearsal:check -- <evidence.json>`.
 

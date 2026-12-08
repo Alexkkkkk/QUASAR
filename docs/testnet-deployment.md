@@ -14,7 +14,11 @@ npm run deployment:dry-run
 
 The dry-run defaults to `NETWORK=testnet`, calculates the Master address locally, and does not open a real wallet, sign, call the network, or broadcast. `METADATA_URL` defaults to the repository's published `website/metadata.json`; it can be overridden with a public HTTPS URL. Set `OWNER_ADDRESS` to the public owner address to calculate the exact address for that owner without loading a wallet key; otherwise the script uses a deterministic local test wallet. `STATEINIT_TIME` can be set to a Unix timestamp to reproduce the same address later; otherwise the script uses the current Tolk clock. In the GitHub workflow, all three values are optional dispatch inputs.
 
-The GitHub Actions workflow `.github/workflows/deploy-testnet.yml` is intentionally dry-run-only. It has read-only repository permissions and does not receive wallet or API secrets.
+The ordinary verification path is dry-run-only. `.github/workflows/deploy-testnet.yml`
+supports a separately guarded manual core broadcast, while
+`.github/workflows/deploy-modules-testnet.yml` handles only the three non-core
+modules. Both workflows require explicit dispatch inputs and the `testnet`
+environment; neither performs an automatic deployment.
 
 ## Existing Core modules: wallet, DeFi and AdminTimelock
 

@@ -35,28 +35,30 @@ Prerequisites (all human):
 - Governance decision record approving *this* rehearsal (scope: testnet only).
 - Disposable testnet wallet funded from a faucet (≥ `min_deployer_balance_ton`),
   mnemonic in the operator's secret manager — never in the repo.
-- Branch allowlist satisfied (`main` or `ai/testnet-broadcast`), environment
-  `testnet` secret present — the existing guards in `deploy-testnet.yml` stay in force.
+- Branch allowlist satisfied, environment `testnet` secret present — the existing
+  guards in `deploy-testnet.yml` and `deploy-modules-testnet.yml` stay in force.
 
 Run matrix (full scenario detail: `docs/REHEARSAL_SCENARIO_MATRIX.md`):
 
 | # | Step | Tool / action | Evidence captured |
 |---|---|---|---|
-| B1 | Deploy QuasarMasterCore (fresh StateInit) | `workflow_dispatch` `deploy-testnet.yml`, `broadcast=true`, `stateinit_time` fresh | tx hash, master address, deploy trace |
-| B2 | Deploy QuasarWallet, QuasarDeFi, QuasarAdminTimelock | separate deployment scripts (must be added; see checklist gap) | tx hashes + addresses |
-| B3 | Happy path: mint → transfer → burn | `mint-testnet.yml` (confirmation `MINT_1_QSR`) + manual sends | tx hashes, getter reconciliation |
+| B1 | Deploy QuasarMasterCore (fresh StateInit) | `workflow_dispatch` `deploy-testnet.yml`, `broadcast=true`, `stateinit_time` fresh | recorded tx hash, master address, deploy trace |
+| B2 | Deploy QuasarWallet, QuasarDeFi, QuasarAdminTimelock | `workflow_dispatch` `deploy-modules-testnet.yml`, `broadcast=true` | tx hashes, addresses and module account report |
+| B3 | Happy path: mint → transfer → burn | emulator scripts and local tests, then manual sends | tx hashes, getter reconciliation |
 | B4 | Happy path: liquidity, swap, farming; timelock queue→execute after delay | manual sends / scripts | tx hashes, getters |
 | B5 | Reject: unauthorized admin call | direct send bypassing timelock → expect abort | tx hash, exit code, bounce record |
 | B6 | Reject: transfer beyond balance / bad params | crafted message → expect revert | tx hash, exit code |
 | B7 | Reject: timelock execute before delay / wrong target | scheduled call executed early → expect abort | tx hash, exit code |
 | B8 | Bounce: malformed message, under-gas send | low-value/malformed sends to wallet & DeFi | bounce tx hashes, bounce-safe accounting check |
 | B9 | Bounce: cross-contract bounce handling | force child → master bounce | accounting unchanged, ledger record |
-| B10 | Reconciliation | post-run getters vs pre-run snapshot (`migration:snapshot`) | diff report, zero unexplained deltas |
+| B10 | Reconciliation | `scripts/b10_reconciliation.py` against pre-run snapshot | diff report, zero unexplained deltas |
 
 **Acceptance for Stage B:** all matrix rows have tx hashes (or documented abort
 results), and the reconciliation diff is empty or explicitly signed off.
-Only after B1–B10 may `website/deployment.json` be updated — by the separately
-approved deployment decision, not by this runbook.
+Only after the relevant module deployment evidence and B1–B10 may
+`website/deployment.json` be updated — by the separately approved deployment
+decision, not by this runbook. The current file intentionally contains only the
+published `QuasarMasterCore`.
 
 ## Stage C — Wrap-up
 

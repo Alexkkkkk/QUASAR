@@ -125,7 +125,7 @@ QUASAR/
 ├── examples/                      # Учебные counter и ai-agent-wallet (вне сборки QUASAR)
 ├── integrations/minter-tasks/     # Отдельный Jetton minter web app
 ├── assets/                        # Логотип проекта
-├── .github/workflows/             # CI, tests, dApp, security depth, Pages, release
+├── .github/workflows/             # CI, tests, dApp, security depth, Pages, release, testnet deploy
 ├── AGENTS.md / GROQ.md            # Обязательные правила для AI-агентов
 ├── WHITEPAPER.md                  # Техническое описание реализации
 ├── CHANGELOG.md                   # История изменений
@@ -300,7 +300,8 @@ Workflow-файлы:
 - [`dapp-ci.yml`](.github/workflows/dapp-ci.yml) — отдельная dApp-проверка;
 - [`security-depth.yml`](.github/workflows/security-depth.yml) — углублённые security gates;
 - [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) — ручная публикация статики;
-- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — ручной testnet deploy/preflight с guarded broadcast;
+- [`deploy-testnet.yml`](.github/workflows/deploy-testnet.yml) — ручной core testnet deploy/preflight с guarded broadcast;
+- [`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml) — отдельный guarded broadcast только для `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; `QuasarMasterCore` не переотправляется;
 - [`release.yml`](.github/workflows/release.yml) — проверка и публикация релиза;
 - [`ton-docs-sync.yml`](.github/workflows/ton-docs-sync.yml) — синхронизация TON Docs.
 
@@ -378,6 +379,8 @@ npm run deployment:preflight
 
 - [`docs/MAINNET_READINESS_CHECKLIST.md`](docs/MAINNET_READINESS_CHECKLIST.md) — release/mainnet checklist;
 - [`docs/TESTNET_DEPLOY_CHECKLIST.md`](docs/TESTNET_DEPLOY_CHECKLIST.md) — testnet rehearsal;
+- [`docs/TESTNET_REHEARSAL_RUNBOOK.md`](docs/TESTNET_REHEARSAL_RUNBOOK.md) — Stage A/B и сценарии B1–B10;
+- [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) — статус repository и human gates;
 - [`docs/CORE_VS_LEGACY_MIGRATION.md`](docs/CORE_VS_LEGACY_MIGRATION.md) — core vs legacy Master: что уже развёрнуто и как мигрировать остальное;
 - [`docs/TESTNET_SMOKE_RUNBOOK.md`](docs/TESTNET_SMOKE_RUNBOOK.md) — smoke runbook;
 - [`docs/STATE_MIGRATION_PLAN.md`](docs/STATE_MIGRATION_PLAN.md) — snapshot, claim, reconciliation, rollback, go/no-go;
@@ -448,12 +451,21 @@ UQCZ10Eh8IJ5sFC6JKn-YralMF45Bk5fkNT6SqTHSIRGxfQv
 отдельным утверждённым процессом (см. `docs/TESTNET_DEPLOY_CHECKLIST.md`).
 
 Текущее состояние: `QuasarMasterCore` развёрнут в **TON testnet** по адресу
-`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. Повторный broadcast
+`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`. Core broadcast
 запускается только вручную: Actions → `QUASAR Testnet Deployment Check` →
 `broadcast=true`, ветка `ai/testnet-broadcast` или `main`, обязательный
 `owner_address`. Workflow откажется работать без environment `testnet`,
 без explicit owner, при балансе deployer ниже порога и при запуске с
 `broadcast=true` из произвольной ветки.
+
+Для трёх ещё не подтверждённых on-chain модулей используется отдельный
+Actions workflow `QUASAR Testnet Module Deployment`:
+[`deploy-modules-testnet.yml`](.github/workflows/deploy-modules-testnet.yml).
+Он сначала рассчитывает адреса в dry-run, а при явном `broadcast=true` по
+environment `testnet` последовательно разворачивает только `QuasarWallet`,
+`QuasarDeFi` и `QuasarAdminTimelock`, затем проверяет их через
+`scripts/report_module_deployment.py`. До успешной транзакции и этой проверки
+адреса не добавляются в `website/deployment.json`.
 
 ### Локальная сборка
 
