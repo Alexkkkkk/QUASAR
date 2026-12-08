@@ -56,13 +56,20 @@ QUASAR — инженерный прототип токена QSR и связа�
 | Версия проекта | `3.0.0` (`package.json`, `tolk/Acton.toml`) |
 | Toolchain | Acton `1.2.1`, закреплён в `tolk/Acton.toml` (`[toolchain]`) |
 | Production (mainnet) deployment | Нет опубликованных адресов |
-| Testnet deployment | `QuasarMasterCore` в TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) |
+| Testnet deployment | Только `QuasarMasterCore` в TON testnet: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei); отдельное on-chain deployment остальных контрактов не подтверждено |
 | Deployment config | [`website/deployment.json`](website/deployment.json) публикует только testnet-адрес core |
 | Legacy Tact sources | Удалены из активного репозитория |
 | CI deployment / broadcast | Не выполняются |
 | Website (GitHub Pages) | Публикуется только вручную (`workflow_dispatch`), статика без транзакций |
 | Независимый аудит | Актуальная Tolk-версия 3.0.0 независимый аудит **не проходила** |
 | Исторические аудиты | Архив отчётов 2026-09/10 в `docs/AUDIT_STATUS.md`; относится к прежнему поколению кода |
+
+В TON testnet сейчас доступен только опубликованный `QuasarMasterCore`. `QuasarMaster`,
+`QuasarDeFi`, `QuasarAdminTimelock` и отдельный `QuasarWallet` deployment не
+подтверждены on-chain; наличие исходников, ABI, wrappers и локальных Acton-тестов
+не является доказательством deployment. Поэтому governance, staking, vesting,
+referrals, buyback, AI hooks, CPMM, swaps, liquidity, LP/farming, deferred payouts
+и delayed admin calls не являются доступными testnet-сценариями.
 
 Сборка, тесты и deployment preflight **не** подписывают транзакции, не отправляют сообщения в сеть и не выполняют migration активов.
 
@@ -86,9 +93,9 @@ flowchart LR
 | --- | --- | --- |
 | `QuasarMasterCore` | [`tolk/contracts/QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | **Развёрнутый в testnet** компактный TEP-74/TEP-89 core: supply, owner-only mint, burn, wallet discovery, `get_max_supply`. |
 | `QuasarMaster` | [`tolk/contracts/QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Legacy jetton master: supply, mint/burn, fees, staking, vesting, referrals, governance и AI hooks. В testnet не развёрнут. |
-| `QuasarWallet` | [`tolk/contracts/QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet: TEP-74 transfer/burn/notification paths, bounce-safe accounting. |
-| `QuasarDeFi` | [`tolk/contracts/QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions, farming, deferred payouts. |
-| `QuasarAdminTimelock` | [`tolk/contracts/QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed/cancellable admin calls с проверкой targets и storage. |
+| `QuasarWallet` | [`tolk/contracts/QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet: TEP-74 transfer/burn/notification paths, bounce-safe accounting. Отдельное testnet deployment не подтверждено. |
+| `QuasarDeFi` | [`tolk/contracts/QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions, farming, deferred payouts. В testnet не развёрнут. |
+| `QuasarAdminTimelock` | [`tolk/contracts/QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed/cancellable admin calls с проверкой targets и storage. В testnet не развёрнут. |
 | Shared records | [`QuasarCommon.tolk`](tolk/contracts/QuasarCommon.tolk), [`QuasarMasterRecords.tolk`](tolk/contracts/QuasarMasterRecords.tolk) | Общие сообщения, wire layouts и serializable records. |
 
 Точные сообщения, opcodes, поля и getters определяются исходниками Tolk и compiler-derived ABI snapshots в [`docs/abi/`](docs/abi/). Описание функции не заменяет проверку фактического состояния, параметров и отказных/bounce-сценариев.
@@ -327,7 +334,7 @@ Mainnet-адресов нет. `website/deployment.json` содержит тол
 
 | Getter | Результат |
 | --- | --- |
-| `get_jetton_data` | `totalSupply = 0`, `mintable = true`, admin/wallet-owner `kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS` (`0:3271a3…44cb`), TEP-64 content URL, wallet code cell |
+| `get_jetton_data` | `mintable = true`, admin/wallet-owner `kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS` (`0:3271a3…44cb`), TEP-64 content URL, wallet code cell; `totalSupply` is live state and is checked by `npm run testnet:smoke` to stay within `0..get_max_supply` |
 | `get_wallet_address(owner)` | детерминированный адрес `QuasarWallet` из `StateInit` |
 | `get_max_supply` | `1000000000000000000` (= `QUASAR_MAX_SUPPLY`) |
 

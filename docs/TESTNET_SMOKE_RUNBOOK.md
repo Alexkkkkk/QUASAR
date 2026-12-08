@@ -17,7 +17,10 @@ npm run testnet:smoke
 
 The command reads `website/deployment.json` and verifies:
 
-- `get_jetton_data` returns zero supply, mintability, and the documented owner;
+- `get_jetton_data` returns a non-negative supply that does not exceed
+  `get_max_supply`, plus mintability and the documented owner; an exact supply
+  can be required with `EXPECTED_TESTNET_TOTAL_SUPPLY` when a rehearsal needs
+  that invariant;
 - `get_max_supply` is positive and matches the deployed core contract;
 - `get_wallet_address(owner)` returns a valid workchain-0 wallet address.
 
