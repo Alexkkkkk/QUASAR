@@ -15,12 +15,29 @@ function dirname0(): string {
 }
 
 const SKIP_DIRS = new Set([
-  "node_modules", ".git", "dist", ".turbo", "coverage",
+  "node_modules",
+  ".git",
+  "dist",
+  ".turbo",
+  "coverage",
   "website/vendor", // third-party minified bundles, not release artifacts
 ]);
 const INCLUDE_EXT = new Set([
-  ".ts", ".mts", ".cts", ".js", ".mjs", ".tolk", ".fc", ".py", ".json",
-  ".yml", ".yaml", ".toml", ".md", ".sh", ".boc",
+  ".ts",
+  ".mts",
+  ".cts",
+  ".js",
+  ".mjs",
+  ".tolk",
+  ".fc",
+  ".py",
+  ".json",
+  ".yml",
+  ".yaml",
+  ".toml",
+  ".md",
+  ".sh",
+  ".boc",
 ]);
 const EXTRA_DIRS = ["tolk/build/synchronized"]; // generated ABI/BOC/wrappers
 
@@ -38,7 +55,11 @@ type Manifest = {
 async function collect(dir: string, base = dir): Promise<string[]> {
   const out: string[] = [];
   let entries;
-  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
   for (const e of entries) {
     const p = join(dir, e.name);
     const rel = relative(base, p);
@@ -59,24 +80,37 @@ async function sha256File(p: string): Promise<{ hash: string; bytes: number }> {
 }
 
 function gitCommit(): string | null {
-  try { return execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim(); }
-  catch { return null; }
+  try {
+    return execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
+  } catch {
+    return null;
+  }
 }
 function gitDirty(): boolean {
   try {
     // the manifest file itself is the output of this run and is excluded, so a
     // manifest committed right after generation is not flagged as dirty
-    const s = execSync(
-      'git status --porcelain -- . ":(exclude)docs/release-manifest.json"',
-      { cwd: root, encoding: "utf8" },
-    );
+    const s = execSync('git status --porcelain -- . ":(exclude)docs/release-manifest.json"', {
+      cwd: root,
+      encoding: "utf8",
+    });
     return s.trim().length > 0;
-  } catch { return true; }
+  } catch {
+    return true;
+  }
 }
 
 async function main() {
-  const dirs = [join(root, "scripts"), join(root, "tolk", "scripts"), join(root, "tolk", "contracts"),
-    join(root, "tests"), join(root, "docs"), join(root, "website"), join(root, ".github"), root];
+  const dirs = [
+    join(root, "scripts"),
+    join(root, "tolk", "scripts"),
+    join(root, "tolk", "contracts"),
+    join(root, "tests"),
+    join(root, "docs"),
+    join(root, "website"),
+    join(root, ".github"),
+    root,
+  ];
   const seen = new Set<string>();
   const files: string[] = [];
   for (const d of dirs) {
@@ -84,13 +118,28 @@ async function main() {
       const rel = relative(root, f);
       if (seen.has(rel)) continue;
       // top-level clutter guard
-      if (d === root && !["package.json", "package-lock.json", "tsconfig.json", "pyproject.toml", "requirements.txt"].includes(rel)) continue;
-      seen.add(rel); files.push(f);
+      if (
+        d === root &&
+        ![
+          "package.json",
+          "package-lock.json",
+          "tsconfig.json",
+          "pyproject.toml",
+          "requirements.txt",
+        ].includes(rel)
+      )
+        continue;
+      seen.add(rel);
+      files.push(f);
     }
   }
   for (const d of EXTRA_DIRS) {
     const p = join(root, d);
-    try { if ((await stat(p)).isDirectory()) files.push(...(await collect(p))); } catch { /* absent build */ }
+    try {
+      if ((await stat(p)).isDirectory()) files.push(...(await collect(p)));
+    } catch {
+      /* absent build */
+    }
   }
   const entries: Entry[] = [];
   for (const f of [...new Set(files)].sort()) {
@@ -111,12 +160,20 @@ async function main() {
   const text = JSON.stringify(final, null, 2) + "\n";
   if (outArg) {
     await writeFile(outputPath, text);
-    console.log(`[manifest] wrote ${relative(root, outputPath)} entries=${entries.length} sha256=${manifestSha256}`);
+    console.log(
+      `[manifest] wrote ${relative(root, outputPath)} entries=${entries.length} sha256=${manifestSha256}`,
+    );
   } else {
     process.stdout.write(text);
     console.error(`[manifest] entries=${entries.length} sha256=${manifestSha256}`);
   }
-  if (final.dirty) console.error("[manifest] WARNING: working tree is dirty; manifest is not pinned to a clean commit");
+  if (final.dirty)
+    console.error(
+      "[manifest] WARNING: working tree is dirty; manifest is not pinned to a clean commit",
+    );
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
