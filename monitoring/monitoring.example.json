@@ -1,0 +1,39 @@
+{
+  "$comment": "QUASAR read-only monitoring reference config. Provider-neutral: map monitors->alerting to your stack (Prometheus, Grafana Cloud, Uptime). No keys required: all checks are public getters + tx indexing. Replace placeholder addresses with approved release addresses only.",
+  "schemaVersion": 1,
+  "network": "testnet",
+  "api": {
+    "toncenter": "https://testnet.toncenter.com/api/v2",
+    "rateLimitPerSec": 1,
+    "staleAfterCycles": 2
+  },
+  "contracts": {
+    "master": {
+      "address": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
+      "note": "published QuasarMasterCore testnet address; extend after approved deployment"
+    },
+    "wallet": null,
+    "defi": null,
+    "adminTimelock": null
+  },
+  "roleWallets": {
+    "owner": null,
+    "guardian": null,
+    "treasury": null,
+    "oracle": null,
+    "$comment": "fill after signer/multisig policy execution; monitors are read-only"
+  },
+  "monitors": [
+    { "id": "jetton-supply", "target": "master", "getter": "get_jetton_data", "cadenceSec": 60, "alert": { "on": "supply_delta_unexplained_or_above_cap", "severity": "critical" } },
+    { "id": "custody-outgoing", "target": "roleWallets", "cadenceSec": 300, "alert": { "on": "any_outgoing_tx", "severity": "critical" } },
+    { "id": "timelock-delay", "target": "adminTimelock", "getter": "get_min_delay", "cadenceSec": 60, "assert": { "minSeconds": 259200 }, "alert": { "on": "violation", "severity": "critical" } },
+    { "id": "timelock-early-execute", "target": "adminTimelock", "cadenceSec": 60, "alert": { "on": "execute_before_delay", "severity": "critical" } },
+    { "id": "pool-reserve-drift", "target": "defi", "cadenceSec": 60, "alert": { "on": "invariant_drift", "severity": "critical" } },
+    { "id": "pending-payout-growth", "target": "defi", "cadenceSec": 300, "alert": { "on": "unbacked_growth", "severity": "high" } },
+    { "id": "bounce-rate", "target": "all", "cadenceSec": 60, "threshold": { "maxPerHour": 10 }, "alert": { "on": "threshold", "severity": "high" } },
+    { "id": "admin-direct-send", "target": "master", "cadenceSec": 60, "alert": { "on": "privileged_op_bypassing_timelock", "severity": "critical" } },
+    { "id": "oracle-frame-freshness", "target": "oracle", "cadenceSec": 300, "alert": { "on": "stale_or_signer_mismatch", "severity": "high" } },
+    { "id": "self-freshness", "target": "monitor", "cadenceSec": 60, "alert": { "on": "fetch_failure_stale", "severity": "high" } }
+  ],
+  "evidence": { "writeTo": "docs/RELEASE_EVIDENCE_TEMPLATE.md alerts section", "retentionDays": 180 }
+}
