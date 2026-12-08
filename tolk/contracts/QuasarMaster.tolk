@@ -16,6 +16,16 @@ const ZERO_ADDRESS: address = address("0:000000000000000000000000000000000000000
 
 // ABI messages.  Explicit headers must remain byte-for-byte compatible with
 // the Tact ABI snapshot.  TEP-74 and TEP-89 messages live in QuasarCommon.
+// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
+struct (0x946a98b6) Deploy {
+    queryId: uint64
+}
+
+// Deployable acknowledges a deployment with this standard response.
+struct (0xaff90f57) DeployOk {
+    queryId: uint64
+}
+
 struct (0xb712ccbb) AcceptOwner {}
 
 struct (0xea3f3bdd) AddVesting {
@@ -127,12 +137,6 @@ struct (0x0490d605) AiToggleMinting {
     reason: string
 }
 
-struct (0x2c7e91a4) BuybackTon {
-    queryId: uint64
-    tonAmount: coins
-    qsrSwapped: coins
-}
-
 struct (0xb80506f0) CancelOwnerTransfer {}
 
 struct (0xbe1052b1) ClaimReferralRewards {}
@@ -142,14 +146,6 @@ struct (0x094a1f7c) ClaimRewards {}
 struct (0xf789340a) ClaimVested {}
 
 struct (0x7a1e5c03) ClearAiOracleKey {}
-
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
 
 struct (0x3ca953c4) GovernanceVote {
     proposalId: uint64
@@ -235,10 +231,6 @@ struct (0xcfc66cbd) SetTreasury {
 }
 
 struct (0xbef0e904) Stake {
-    amount: coins
-}
-
-struct (0x871208ba) SweepTon {
     amount: coins
 }
 

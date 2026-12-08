@@ -1,4 +1,14 @@
 // QUASAR administrative timelock message ABI.
+// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
+struct (0x946a98b6) Deploy {
+    queryId: uint64
+}
+
+// Deployable acknowledges a deployment with this standard response.
+struct (0xaff90f57) DeployOk {
+    queryId: uint64
+}
+
 struct (0x4b204782) QueueAdminCall {
     callId: uint64
     target: address
@@ -21,16 +31,6 @@ struct (0x0f626919) ProposeAdmin {
 struct (0x5fd2daef) AcceptAdmin {}
 
 struct (0x1e7799cf) CancelAdminTransfer {}
-
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
 
 // Versioned Tolk state, not a decoder for deployed Tact storage.
 // Pending calls use an int257-keyed dictionary of referenced cells.
