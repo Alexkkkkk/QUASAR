@@ -1,36 +1,36 @@
 # QUASAR — Матрица репетиционных сценариев testnet
 
-Дата: 2026-12-06. Статусы:
-`PASS` — пройден; `FAIL` — провален; `BLOCKED` — заблокирован в среде;
-`PENDING` — ожидает testnet-прогона (workflow_dispatch).
+Дата актуализации: 2026-12-08. Матрица разделяет локальную проверку контрактов и
+реальный testnet-прогон. Наличие emulator PASS не является on-chain evidence.
 
-Состояние на сегодня: сборка Tolk требует CLI `acton`, отсутствующий в среде,
-поэтому эмуляторные прогоны контрактов заблокированы на этапе сборки;
-выполнены только тесты миграционных скриптов, не зависящие от Tolk-сборки.
-Testnet-статусы появятся после ручного запуска `deploy-testnet.yml`.
+Статусы: `IMPLEMENTED` — сценарий покрыт исходниками, emulator-скриптами или
+проверками репозитория; `RECORDED` — факт уже подтверждён в опубликованном
+on-chain состоянии; `PENDING` — нужен отдельный ручной testnet-прогон с
+транзакцией или документированным abort/bounce результатом.
 
-| # | Контракт | Категория | Сценарий | Эмулятор | Testnet |
-|---|---|---|---|---|---|
-| 1 | QuasarMaster | happy | минт | BLOCKED (acton) | PENDING |
-| 2 | QuasarMaster | happy | перевод | BLOCKED (acton) | PENDING |
-| 3 | QuasarMaster | happy | сжигание | BLOCKED (acton) | PENDING |
-| 4 | QuasarMaster | failure | неавторизованный админ-вызов | BLOCKED (acton) | PENDING |
-| 5 | QuasarWallet | happy | перевод | BLOCKED (acton) | PENDING |
-| 6 | QuasarWallet | failure | перевод при недостаточном балансе | BLOCKED (acton) | PENDING |
-| 7 | QuasarWallet | bounce | bounce-safe accounting при возврате сообщения | BLOCKED (acton) | PENDING |
-| 8 | QuasarDeFi | happy | создание позиции ликвидности | BLOCKED (acton) | PENDING |
-| 9 | QuasarDeFi | happy | своп | BLOCKED (acton) | PENDING |
-| 10 | QuasarDeFi | happy | фармин | BLOCKED (acton) | PENDING |
-| 11 | QuasarDeFi | bounce | обработка bounce от другого контракта | BLOCKED (acton) | PENDING |
-| 12 | QuasarAdminTimelock | happy | исполнение после истечения задержки | BLOCKED (acton) | PENDING |
-| 13 | QuasarAdminTimelock | failure | исполнение до истечения задержки | BLOCKED (acton) | PENDING |
-| 14 | QuasarAdminTimelock | failure | исполнение с неверным target | BLOCKED (acton) | PENDING |
-| 15 | все | failure | неверный формат сообщения → отклонение/инвариант | BLOCKED (acton) | PENDING |
-| 16 | все | bounce | сообщение с недостаточной ценой газа → bounce учтён | BLOCKED (acton) | PENDING |
+| # | Сценарий | Локальная проверка | Testnet | Evidence |
+|---|---|---|---|---|
+| B1 | Deploy `QuasarMasterCore` с новым `StateInit` | `scripts/rehearsal_dryrun.sh`, deployment preflight | `RECORDED`: core active по адресу из `website/deployment.json` | deploy transaction и getter record в README/`TESTNET_SMOKE_RUNBOOK.md` |
+| B2 | Deploy `QuasarWallet` для owner/core pair | module dry-run и `deploy-wallet-testnet.tolk` | `PENDING` | tx hash, derived address, account state |
+| B3 | Deploy `QuasarDeFi` с pinned `STATEINIT_TIME` | module dry-run и `deploy-defi-testnet.tolk` | `PENDING` | tx hash, address, constructor/getter record |
+| B4 | Deploy `QuasarAdminTimelock` с delay не менее 72 часов | module dry-run и `deploy-admin-timelock-testnet.tolk` | `PENDING` | tx hash, address, `get_min_delay()` |
+| B5 | Happy path: mint, transfer, burn | Acton tests and emulator scenarios | `PENDING` | tx hashes and supply/wallet reconciliation |
+| B6 | DeFi: liquidity, swap and farming paths | Acton tests and emulator scenarios | `PENDING` | tx hashes, getter results and reward-state record |
+| B7 | Timelock queue then execute after delay | timelock policy tests and emulator scenario | `PENDING` | queued/execute tx hashes and elapsed-delay proof |
+| B8 | Reject unauthorized call, bad params or insufficient balance | negative-path tests and emulator scenarios | `PENDING` | abort/exit result and transaction trace |
+| B9 | Bounce handling for malformed, under-gas and cross-contract messages | bounce tests, B9 emulator script | `PENDING` | bounce tx hashes and unchanged-accounting check |
+| B10 | Reconciliation against the pre-run snapshot | `scripts/b10_reconciliation.py` and `migration:snapshot` tooling | `PENDING` | diff report with zero unexplained deltas |
 
-## Отдельно выполненное (эмуляция, @ton/sandbox)
+## Execution order
 
-Вне состава QUASAR-контрактов, как smoke-проверка инфраструктуры деплоя:
-мини-контракт-счётчик (Tact) — деплой-сообщение, инкремент, чтение геттера —
-2/2 теста PASS. Это проверяет цепочку «кошелёк v4 → testnet broadcast → чтение
-состояния», но не заменяет репетицию контрактов QUASAR.
+Stage A is the no-key dry-run in
+[`TESTNET_REHEARSAL_RUNBOOK.md`](TESTNET_REHEARSAL_RUNBOOK.md). It may calculate
+addresses and run local tests, but it never broadcasts. Stage B uses the existing
+core workflow for the core only and
+[`deploy-modules-testnet.yml`](../.github/workflows/deploy-modules-testnet.yml)
+for the three non-core modules. The module workflow refuses to redeploy the
+already active core.
+
+The current published deployment contains only `QuasarMasterCore`. Do not mark
+B2–B10 `PASS` or add module addresses to `website/deployment.json` until the
+corresponding transaction and independent post-run evidence exist.
