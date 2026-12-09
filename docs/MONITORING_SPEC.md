@@ -38,6 +38,17 @@ a deployable, read-only reference (prometheus-style scrape/alert mapping kept
 provider-neutral). Replace addresses with the exact release addresses after the
 deployment decision; until then it ships with the known testnet core only.
 
+Before deployment, validate the reference without network access:
+
+```bash
+python3 scripts/validate_monitoring_config.py monitoring/monitoring.example.json
+```
+
+The validator fails closed on non-HTTPS endpoints, duplicate monitor IDs,
+missing stale-data monitoring, unsupported fields, invalid cadence or alert
+definitions, and malformed contract/address entries. It does not prove that a
+monitor is deployed or that an alert was delivered; those remain human gates.
+
 ## 4. Deployment checklist (human)
 
 - [ ] Endpoint/API key provisioned (read-only).

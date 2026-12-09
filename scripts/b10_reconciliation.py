@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -54,7 +55,11 @@ def code_hash_from_boc64(code_b64: str) -> str:
     """sha256 of the decoded account code BOC, or "" when the account has no code."""
     if not code_b64:
         return ""
-    return hashlib.sha256(base64.b64decode(code_b64)).hexdigest()
+    try:
+        code = base64.b64decode(code_b64, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise ValueError("code is not valid base64") from error
+    return hashlib.sha256(code).hexdigest()
 
 
 def parse_fingerprint(address: str, info: dict) -> dict:
@@ -109,6 +114,50 @@ def contracts_from_env() -> tuple[dict[str, str], list[str]]:
     return resolved, missing
 
 
+def load_baseline(path: Path) -> dict:
+    """Load and validate a complete v2 baseline before any network calls."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"cannot read baseline {path}: {error}") from error
+    if not isinstance(payload, dict):
+        raise ValueError("baseline must be a JSON object")
+    if payload.get("schema") != SCHEMA:
+        raise ValueError(
+            f"baseline schema is {payload.get('schema')!r}, expected {SCHEMA!r}: "
+            "hash semantics changed in v2 (local sha256 of the decoded BOC); re-capture"
+        )
+    contracts = payload.get("contracts")
+    if not isinstance(contracts, dict):
+        raise ValueError("baseline.contracts must be an object")
+    missing = sorted(set(REQUIRED_CONTRACTS) - set(contracts))
+    extra = sorted(set(contracts) - set(REQUIRED_CONTRACTS))
+    if missing:
+        raise ValueError(
+            "baseline does not cover all four rehearsal contracts; missing: " + ", ".join(missing)
+        )
+    if extra:
+        raise ValueError("baseline contains unsupported contracts: " + ", ".join(extra))
+    for name in REQUIRED_CONTRACTS:
+        record = contracts[name]
+        if not isinstance(record, dict):
+            raise ValueError(f"baseline.contracts.{name} must be an object")
+        if not isinstance(record.get("address"), str) or not record["address"].strip():
+            raise ValueError(f"baseline.contracts.{name}.address must be a non-empty string")
+        if not isinstance(record.get("state"), str) or not record["state"].strip():
+            raise ValueError(f"baseline.contracts.{name}.state must be a non-empty string")
+        code_hash = record.get("code_hash")
+        if not isinstance(code_hash, str) or (code_hash and len(code_hash) != 64):
+            raise ValueError(
+                f"baseline.contracts.{name}.code_hash must be empty or 64 hex characters"
+            )
+        if code_hash and any(char not in "0123456789abcdefABCDEF" for char in code_hash):
+            raise ValueError(f"baseline.contracts.{name}.code_hash must be hexadecimal")
+        if not isinstance(record.get("balance"), int) or record["balance"] < 0:
+            raise ValueError(f"baseline.contracts.{name}.balance must be a non-negative integer")
+    return payload
+
+
 def capture(args: argparse.Namespace) -> int:
     api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
     contracts, missing = contracts_from_env()
@@ -122,7 +171,7 @@ def capture(args: argparse.Namespace) -> int:
         return 1
     try:
         snapshot = {name: fingerprint(address, api_key) for name, address in contracts.items()}
-    except RuntimeError as error:
+    except (RuntimeError, ValueError) as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1
     payload = {"schema": SCHEMA, "contracts": snapshot}
@@ -135,23 +184,10 @@ def capture(args: argparse.Namespace) -> int:
 
 def compare(args: argparse.Namespace) -> int:
     api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
-    baseline_payload = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
-    baseline = baseline_payload.get("contracts", {})
-    if baseline_payload.get("schema") != SCHEMA:
-        print(
-            "::error::baseline schema is "
-            f"{baseline_payload.get('schema')!r}, expected {SCHEMA!r}: "
-            "hash semantics changed in v2 (local sha256 of the decoded BOC); re-capture",
-            file=sys.stderr,
-        )
-        return 1
-    missing = sorted(set(REQUIRED_CONTRACTS) - set(baseline))
-    if missing:
-        print(
-            "::error::baseline does not cover all four rehearsal contracts; missing: "
-            + ", ".join(missing),
-            file=sys.stderr,
-        )
+    try:
+        baseline = load_baseline(Path(args.baseline))["contracts"]
+    except ValueError as error:
+        print(f"::error::{error}", file=sys.stderr)
         return 1
 
     failures: list[str] = []
@@ -174,7 +210,7 @@ def compare(args: argparse.Namespace) -> int:
                     f"{balance_delta:+d}",
                 )
             )
-    except RuntimeError as error:
+    except (RuntimeError, ValueError) as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1
 
