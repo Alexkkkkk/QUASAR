@@ -48,10 +48,14 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 | TON testnet | `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active; addresses and transactions are in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
 | Public website configuration | [`website/deployment.json`](website/deployment.json) contains the core testnet configuration |
 | Other Tolk targets | On-chain deployments are not confirmed |
+| `customPackUnpack` wrapper generation | Fixed in `scripts/acton_custom_packunpack.mjs`; both `declarations` and `types` ABI layouts are covered with fail-closed regressions |
+| Shared `SweepTon` opcode | Fixed: one `0x871208ba` declaration in `tolk/contracts/QuasarCommon.tolk`, checked for Master and DeFi |
 | GitHub Pages | Static site is published manually; publishing does not deploy contracts |
 | Independent audit of the Tolk release | None; historical reports cover an earlier code generation |
 
 Builds, tests and `deployment:preflight` do not sign transactions or send messages to TON. Release gates and testnet evidence are tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md).
+
+The wrapper-generator and shared-opcode fixes are recorded in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) and covered by `tests/acton_custom_packunpack.test.mjs` and `tests/shared_opcode_registry.test.mjs`. These checks close repository-side defects only; they do not replace the on-chain rehearsal or independent audit.
 
 ## Architecture
 

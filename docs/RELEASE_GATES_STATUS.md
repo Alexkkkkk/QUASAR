@@ -31,6 +31,23 @@ it never substitutes a human signature or an on-chain fact.
 | 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 
+## Technical remediation ledger
+
+The two technical defects previously discussed in release-readiness notes are
+closed in the repository at commit `c6b5e46` and are covered by machine checks.
+This section records the implementation and evidence so that a search of this
+status document does not confuse missing historical wording with an open code
+defect.
+
+| Defect | Status | Implementation | Machine evidence |
+|---|---|---|---|
+| `customPackUnpack` wrapper generation | **CLOSED (repository-side)** | `scripts/acton_custom_packunpack.mjs` patches generated wrappers for both supported ABI layouts (`declarations` and `types`), fails closed when custom serializer calls have no ABI declaration, and is invoked by `scripts/acton_typescript.mjs`. | `tests/acton_custom_packunpack.test.mjs`, `scripts/check_acton_wrappers.ts`, `npm run build`, `npm test` |
+| `SweepTon` opcode collision between Master and DeFi | **CLOSED (repository-side)** | `SweepTon` is declared once in `tolk/contracts/QuasarCommon.tolk` with opcode `0x871208ba`; `QuasarMaster` and `QuasarDeFi` import and dispatch the shared declaration. | `tests/shared_opcode_registry.test.mjs`, ABI snapshots `docs/abi/quasar-master.json` and `docs/abi/quasar-defi.json`, `npm run abi:verify` |
+
+These closures are repository-side only. They do not close the on-chain
+rehearsal, independent review, multisig, monitoring, audit or release-decision
+gates listed above.
+
 ## Broadcast attempt log
 
 | When (UTC) | Run | Dispatch inputs | Result |

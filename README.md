@@ -48,10 +48,14 @@ QUASAR — набор контрактов и инструментов для э
 | TON testnet | Активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; адреса и транзакции — в [доказательствах rehearsal](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
 | Публичная конфигурация сайта | [`website/deployment.json`](website/deployment.json) содержит testnet-конфигурацию core |
 | Прочие Tolk targets | On-chain-развёртывание не подтверждено |
+| Генерация wrappers с `customPackUnpack` | Исправлена в `scripts/acton_custom_packunpack.mjs`; поддержаны ABI-схемы `declarations` и `types`, добавлены fail-closed регрессии |
+| Общий opcode `SweepTon` | Исправлен: единая декларация `0x871208ba` в `tolk/contracts/QuasarCommon.tolk`, проверяется для Master и DeFi |
 | GitHub Pages | Статический сайт публикуется вручную; публикация не развёртывает контракты |
 | Независимый аудит Tolk-релиза | Не проводился; исторические отчёты относятся к прежнему поколению кода |
 
 Сборка, тесты и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Статус release gates и подтверждения по testnet ведутся в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md).
+
+Технические исправления генератора wrappers и общего opcode зафиксированы в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) и покрыты тестами `tests/acton_custom_packunpack.test.mjs` и `tests/shared_opcode_registry.test.mjs`. Эти проверки закрывают только repository-side дефекты и не заменяют on-chain rehearsal или независимый аудит.
 
 ## Архитектура
 
