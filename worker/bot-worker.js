@@ -1,5 +1,15 @@
-// Cloudflare Worker для @Quasar_2026_bot.
-// Токен хранится в секретах воркера (BOT_TOKEN, WEBHOOK_SECRET), НЕ в коде.
+// Cloudflare Worker для @Quasar_2026_bot — версия 2 (исправленная).
+// Секреты живут ТОЛЬКО в переменных воркера:
+//   wrangler secret put BOT_TOKEN
+//   wrangler secret put WEBHOOK_SECRET
+// В коде токенов нет.
+
+const COMMANDS_HELP = [
+  '/start — приветствие',
+  '/about — о проекте QUASAR',
+  '/help — справка',
+  '/status — состояние бота',
+].join('\n');
 
 const ANSWERS = {
   start: [
@@ -8,10 +18,7 @@ const ANSWERS = {
     'Я работаю на Cloudflare Workers через вебхук — без стороннего сервера.',
     '',
     'Команды:',
-    '/start — это приветствие',
-    '/about — о проекте QUASAR',
-    '/help — справка',
-    '/status — состояние бота',
+    COMMANDS_HELP,
     'Любой другой текст — автоответ-эхо.',
   ].join('\n'),
 
@@ -28,24 +35,108 @@ const ANSWERS = {
   help: [
     '🆘 Справка',
     '',
-    '/start — приветствие и список команд',
-    '/about — о проекте QUASAR',
-    '/help — эта справка',
-    '/status — состояние бота',
+    COMMANDS_HELP,
     '',
     'На любое другое сообщение я отвечу эхом.',
   ].join('\n'),
 };
 
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  });
+}
+
+// Сравнение секрета без раннего выхода.
+function sameSecret(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// ИСПРАВЛЕНО: команда распознаётся и с суффиксом @botname, и с payload после пробела
+// (/start@Quasar_2026_bot, /start ref123 — раньше не срабатывало вообще).
+function parseCommand(text) {
+  const t = String(text || '').trim();
+  if (!t.startsWith('/')) return null;
+  const parts = t.split(/\s+/);
+  const name = parts[0].slice(1).split('@')[0].toLowerCase();
+  return { name, payload: parts.slice(1).join(' ') };
+}
+
+function buildReply(message) {
+  const chatId = message.chat.id;
+  const cmd = parseCommand(message.text);
+
+  if (!cmd) {
+    const text = String(message.text || '').trim();
+    return text
+      ? `Вы написали: ${text}`
+      : 'Вы прислали сообщение без текста — я умею отвечать только на текст.';
+  }
+
+  switch (cmd.name) {
+    case 'start':
+      return ANSWERS.start;
+    case 'about':
+      return ANSWERS.about;
+    case 'help':
+      return ANSWERS.help;
+    case 'status':
+      return [
+        '🟢 Бот работает.',
+        '',
+        `Ваш chat id: ${chatId}`,
+        'Хостинг: Cloudflare Workers (вебхук).',
+        `Время на сервере: ${new Date().toISOString()}`,
+      ].join('\n');
+    default:
+      return `Неизвестная команда /${cmd.name}.\n\n${COMMANDS_HELP}`;
+  }
+}
+
+async function callTelegram(token, method, body) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    if (data && typeof data === 'object') return data;
+    return { ok: res.ok, http_status: res.status };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+}
+
 export default {
   async fetch(request, env) {
-    // GET — проверка живости воркера (без challenge-страниц).
-    if (request.method === 'GET') return new Response('ok');
+    const url = new URL(request.url);
 
-    if (request.method !== 'POST') return new Response('ok');
+    // ИСПРАВЛЕНО: health-check отдаёт JSON с состоянием конфигурации —
+    // видно, заданы ли секреты, при этом сами значения никогда не отдаются.
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      return json({
+        ok: true,
+        service: 'quasar-bot',
+        path: url.pathname,
+        tokenConfigured: Boolean(env.BOT_TOKEN),
+        webhookSecretConfigured: Boolean(env.WEBHOOK_SECRET),
+        now: new Date().toISOString(),
+      });
+    }
 
-    // Проверка секретного заголовка Telegram.
-    if (request.headers.get('x-telegram-bot-api-secret-token') !== env.WEBHOOK_SECRET) {
+    if (request.method !== 'POST') return json({ ok: false, error: 'method not allowed' }, 405);
+
+    // ИСПРАВЛЕНО: отсутствие секрета — явная ошибка, а не «тихий» 403.
+    if (!env.WEBHOOK_SECRET) {
+      return json({ ok: false, error: 'WEBHOOK_SECRET не задан в секретах воркера' }, 500);
+    }
+    const provided = request.headers.get('x-telegram-bot-api-secret-token') || '';
+    if (!sameSecret(provided, env.WEBHOOK_SECRET)) {
       return new Response('forbidden', { status: 403 });
     }
 
@@ -53,42 +144,34 @@ export default {
     try {
       update = await request.json();
     } catch {
-      return new Response('ok');
+      // 200: не заставляем Telegram повторять заведомо битый апдейт.
+      return json({ ok: true, skipped: 'invalid json' });
+    }
+    if (!update || typeof update !== 'object') return json({ ok: true, skipped: 'empty update' });
+
+    const message = update.message || update.edited_message;
+    if (!message || !message.chat || message.chat.id === undefined) {
+      return json({ ok: true, skipped: 'no message' });
     }
 
-    const message = update.message;
-    if (message) {
-      const chatId = message.chat.id;
-      const text = message.text || '';
-      let reply;
-
-      if (text === '/start') reply = ANSWERS.start;
-      else if (text === '/about') reply = ANSWERS.about;
-      else if (text === '/help') reply = ANSWERS.help;
-      else if (text === '/status') {
-        reply = [
-          '🟢 Бот работает.',
-          '',
-          `Ваш chat id: ${chatId}`,
-          'Хостинг: Cloudflare Workers (вебхук).',
-          `Время на сервере: ${new Date().toISOString()}`,
-        ].join('\n');
-      } else {
-        // Автоответ на любой не-командный текст.
-        reply = `Вы написали: ${text || '(пустое сообщение)'}`;
-      }
-
-      await call(env.BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: reply });
+    if (!env.BOT_TOKEN) {
+      return json({ ok: false, error: 'BOT_TOKEN не задан в секретах воркера' }, 500);
     }
 
-    return new Response('ok');
+    const reply = buildReply(message);
+    const result = await callTelegram(env.BOT_TOKEN, 'sendMessage', {
+      chat_id: message.chat.id,
+      text: reply,
+      disable_web_page_preview: true,
+    });
+
+    // ИСПРАВЛЕНО: раньше ошибка sendMessage (например 401 от Telegram)
+    // молча проглатывалась и воркер отвечал "ok" — теперь причина видна.
+    if (!result || result.ok !== true) {
+      console.error('sendMessage failed:', JSON.stringify(result));
+      return json({ ok: false, telegram: result }, 200);
+    }
+
+    return json({ ok: true, sent_to: message.chat.id });
   },
 };
-
-async function call(token, method, body) {
-  await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
