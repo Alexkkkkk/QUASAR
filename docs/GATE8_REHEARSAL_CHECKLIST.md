@@ -74,7 +74,7 @@ export TIMELOCK_ADDRESS=kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae
 export TONCENTER_API_KEY=...
 python3 scripts/b10_reconciliation.py capture --out artifacts/b10-pre.json
 
-- [ ] Обязательно задать все четыре env-переменные. В scripts/b10_reconciliation.py DEFAULT_CONTRACTS содержит пустые строки для wallet, defi, timelock, а contracts_from_env() выбрасывает пустые адреса — то есть без env сверка молча охватит только master, а три из четырёх контрактов выпадут и «ноль расхождений» будет ложным.
+- [ ] Обязательно задать все четыре env-переменные. Начиная со схемы `quasar-b10-reconciliation-v2` (scripts/b10_reconciliation.py) capture/compare fail-closed: без всех четырёх адресов и без schema v2 baseline команда завершается ошибкой вместо молчаливой сверки только master. Старые v1-snapshot'ы нужно переснять.
 - [ ] Baseline снят после деплоя модулей, но до B5–B9 (иначе сверка покажет дельты от деплоя).
 - [ ] Хранить рядом fingerprint'ы: state, code_hash, balance, last_transaction_lt по каждому из 4 адресов.
 - [ ] Сверить code_hash из baseline с локально закреплёнными BOC (в TESTNET_REHEARSAL_EVIDENCE.md заявлено совпадение — воспроизвести самому).

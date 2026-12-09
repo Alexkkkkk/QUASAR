@@ -11,19 +11,36 @@ and compares a later capture against it.
 A change in ``state`` or ``code_hash`` is a hard failure (a module was replaced
 or reset). Balance and ``last_tx_lt`` deltas are reported as expected activity
 and never pass silently: every delta appears in the diff table.
+
+Fail-closed guarantees:
+
+- ``code_hash`` is computed locally as sha256 of the base64-decoded BOC from
+  the toncenter v3 ``addressInformation`` response. The endpoint does not
+  return a ``code_hash`` field, so trusting such a field would silently record
+  an empty hash and make the hard check pass vacuously.
+- All four rehearsal contracts must be present. A capture or baseline that
+  covers fewer than all four addresses is rejected: a partial snapshot would
+  let "zero unexplained deltas" stand in for contracts that were never checked.
+- A baseline produced by a different schema version is rejected rather than
+  compared field-by-field with changed semantics.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ENDPOINT = "https://testnet.toncenter.com/api/v3"
+SCHEMA = "quasar-b10-reconciliation-v2"
+REQUIRED_CONTRACTS = ("master", "wallet", "defi", "timelock")
 DEFAULT_CONTRACTS = {
     "master": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
     "wallet": "",
@@ -33,46 +50,82 @@ DEFAULT_CONTRACTS = {
 HARD_FIELDS = ("state", "code_hash")
 
 
-def fingerprint(address: str, api_key: str) -> dict:
-    query = "addressInformation?" + urllib.parse.urlencode({"address": address, "use_v2": "false"})
-    headers = {"Accept": "application/json"}
-    if api_key:
-        headers["X-API-Key"] = api_key
-    request = urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if payload.get("error"):
-        raise RuntimeError(f"toncenter error for {address}: {payload['error']}")
-    info = payload.get("result", payload)
+def code_hash_from_boc64(code_b64: str) -> str:
+    """sha256 of the decoded account code BOC, or "" when the account has no code."""
+    if not code_b64:
+        return ""
+    return hashlib.sha256(base64.b64decode(code_b64)).hexdigest()
+
+
+def parse_fingerprint(address: str, info: dict) -> dict:
+    """Build a fingerprint dict from an already-parsed toncenter response body."""
     code = (info.get("code") or "").strip()
     return {
         "address": address,
         "state": info.get("state") or ("active" if code else "uninitialised"),
-        "code_hash": info.get("code_hash") or "",
+        "code_hash": code_hash_from_boc64(code),
         "code_length": len(code),
         "balance": int(info.get("balance") or 0),
         "last_transaction_lt": str(info.get("last_transaction_lt") or ""),
     }
 
 
-def contracts_from_env() -> dict[str, str]:
+def fingerprint(address: str, api_key: str) -> dict:
+    query = "addressInformation?" + urllib.parse.urlencode({"address": address, "use_v2": "false"})
+    headers = {"Accept": "application/json"}
+    if api_key:
+        headers["X-API-Key"] = api_key
+    request = urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code in (401, 403):
+            raise RuntimeError(
+                f"toncenter returned HTTP {error.code} for {address}: set TONCENTER_API_KEY "
+                "(toncenter v3 rejects unauthenticated requests from most networks)"
+            ) from error
+        raise RuntimeError(f"toncenter returned HTTP {error.code} for {address}") from error
+    if payload.get("error"):
+        raise RuntimeError(f"toncenter error for {address}: {payload['error']}")
+    info = payload.get("result", payload)
+    return parse_fingerprint(address, info)
+
+
+def contracts_from_env() -> tuple[dict[str, str], list[str]]:
+    """Resolve the four rehearsal contract addresses.
+
+    Returns the mapping and the list of missing addresses; the caller must
+    fail closed when anything is missing.
+    """
     mapping = {
         "master": os.environ.get("MASTER_ADDRESS", DEFAULT_CONTRACTS["master"]),
         "wallet": os.environ.get("QSR_WALLET_ADDRESS", ""),
         "defi": os.environ.get("DEFI_ADDRESS", ""),
         "timelock": os.environ.get("TIMELOCK_ADDRESS", ""),
     }
-    return {name: address for name, address in mapping.items() if address.strip()}
+    missing = [name for name in REQUIRED_CONTRACTS if not mapping.get(name, "").strip()]
+    resolved = {name: address for name, address in mapping.items() if address.strip()}
+    return resolved, missing
 
 
 def capture(args: argparse.Namespace) -> int:
     api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
-    contracts = contracts_from_env()
-    if not contracts:
-        print("::error::no contract addresses supplied", file=sys.stderr)
+    contracts, missing = contracts_from_env()
+    if missing:
+        print(
+            "::error::B10 covers all four rehearsal contracts; missing addresses for: "
+            + ", ".join(missing)
+            + " (set MASTER_ADDRESS, QSR_WALLET_ADDRESS, DEFI_ADDRESS, TIMELOCK_ADDRESS)",
+            file=sys.stderr,
+        )
         return 1
-    snapshot = {name: fingerprint(address, api_key) for name, address in contracts.items()}
-    payload = {"schema": "quasar-b10-reconciliation-v1", "contracts": snapshot}
+    try:
+        snapshot = {name: fingerprint(address, api_key) for name, address in contracts.items()}
+    except RuntimeError as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
+    payload = {"schema": SCHEMA, "contracts": snapshot}
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -83,26 +136,47 @@ def capture(args: argparse.Namespace) -> int:
 def compare(args: argparse.Namespace) -> int:
     api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
     baseline_payload = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
-    baseline = baseline_payload["contracts"]
+    baseline = baseline_payload.get("contracts", {})
+    if baseline_payload.get("schema") != SCHEMA:
+        print(
+            "::error::baseline schema is "
+            f"{baseline_payload.get('schema')!r}, expected {SCHEMA!r}: "
+            "hash semantics changed in v2 (local sha256 of the decoded BOC); re-capture",
+            file=sys.stderr,
+        )
+        return 1
+    missing = sorted(set(REQUIRED_CONTRACTS) - set(baseline))
+    if missing:
+        print(
+            "::error::baseline does not cover all four rehearsal contracts; missing: "
+            + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 1
+
     failures: list[str] = []
     rows: list[tuple[str, str, str, str]] = []
 
-    for name, before in baseline.items():
-        after = fingerprint(before["address"], api_key)
-        for field in HARD_FIELDS:
-            if before.get(field) != after.get(field):
-                failures.append(
-                    f"{name}.{field} changed: {before.get(field)!r} -> {after.get(field)!r}"
+    try:
+        for name, before in baseline.items():
+            after = fingerprint(before["address"], api_key)
+            for field in HARD_FIELDS:
+                if before.get(field) != after.get(field):
+                    failures.append(
+                        f"{name}.{field} changed: {before.get(field)!r} -> {after.get(field)!r}"
+                    )
+            balance_delta = after["balance"] - before["balance"]
+            rows.append(
+                (
+                    name,
+                    str(before["balance"]),
+                    str(after["balance"]),
+                    f"{balance_delta:+d}",
                 )
-        balance_delta = after["balance"] - before["balance"]
-        rows.append(
-            (
-                name,
-                str(before["balance"]),
-                str(after["balance"]),
-                f"{balance_delta:+d}",
             )
-        )
+    except RuntimeError as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
 
     lines = [
         "| Contract | Balance before | Balance after | Delta (nanoTON) |",
