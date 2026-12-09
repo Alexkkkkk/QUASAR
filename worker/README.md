@@ -24,6 +24,22 @@
 
 7. Откройте [@Quasar_2026_bot](https://t.me/Quasar_2026_bot) и отправьте `/start`.
 
+## Настройка вебхука скриптом (вместо ручного curl)
+
+```bash
+cd worker
+export BOT_TOKEN='токен из BotFather'
+export WEBHOOK_URL='https://quasar-bot.<ваш-субдомен>.workers.dev'
+export WEBHOOK_SECRET="$(openssl rand -hex 24)"
+./configure-telegram.sh
+```
+
+Скрипт вызывает `setWebhook` с `url`, `secret_token` и
+`drop_pending_updates=true` (очистка зависших апдейтов), затем `setMyCommands`
+(`/start`, `/about`, `/help`, `/status`) и показывает `getWebhookInfo`.
+Тот же `WEBHOOK_SECRET` положите в секрет воркера (шаг 4), иначе бот отвечает
+`403 forbidden` на каждый апдейт.
+
 ## Проверка вебхука
 
 ```bash

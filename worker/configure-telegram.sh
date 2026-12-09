@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Идемпотентная настройка Telegram для @Quasar_2026_bot:
+#   1) setWebhook: url + secret_token + drop_pending_updates=true (очистка зависших апдейтов)
+#   2) setMyCommands: /start /about /help /status
+#   3) getWebhookInfo: контроль итогового состояния
+# Требует переменные окружения: BOT_TOKEN, WEBHOOK_URL, WEBHOOK_SECRET.
+# Значения нигде не хранятся и не захардкожены.
+set -euo pipefail
+: "${BOT_TOKEN:?экспортируйте BOT_TOKEN из BotFather}"
+: "${WEBHOOK_URL:?экспортируйте WEBHOOK_URL — адрес воркера (https://quasar-bot.<субдомен>.workers.dev)}"
+: "${WEBHOOK_SECRET:?экспортируйте WEBHOOK_SECRET (openssl rand -hex 24)}"
+
+api() { curl -sS "https://api.telegram.org/bot${BOT_TOKEN}/$1" "${@:2}"; }
+
+echo "== setWebhook (url + secret_token + drop_pending_updates) =="
+api setWebhook \
+  --data-urlencode "url=${WEBHOOK_URL}" \
+  --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
+  -d "drop_pending_updates=true" \
+  -d "max_connections=40"
+echo
+echo "== setMyCommands =="
+api setMyCommands -H 'Content-Type: application/json' -d '{
+  "commands": [
+    {"command": "start",  "description": "Приветствие и список команд"},
+    {"command": "about",  "description": "О проекте QUASAR"},
+    {"command": "help",   "description": "Справка"},
+    {"command": "status", "description": "Состояние бота"}
+  ]}'
+echo
+echo "== getWebhookInfo =="
+api getWebhookInfo
+echo
+echo "Далее: тот же WEBHOOK_SECRET должен лежать в секретах воркера (WEBHOOK_SECRET),"
+echo "а BOT_TOKEN — в секрете BOT_TOKEN. Заголовок x-telegram-bot-api-secret-token"
+echo "проверяется в worker/bot-worker.js."
