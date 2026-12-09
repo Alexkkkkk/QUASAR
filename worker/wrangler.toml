@@ -1,0 +1,7 @@
+name = "quasar-bot"
+main = "bot-worker.js"
+compatibility_date = "2026-12-01"
+
+# Секреты задаются при деплое через флаги, НЕ в этом файле:
+#   wrangler deploy --var BOT_TOKEN:<токен> --var WEBHOOK_SECRET:<строка>
+# либо через `wrangler secret put BOT_TOKEN` в обычном аккаунте.
