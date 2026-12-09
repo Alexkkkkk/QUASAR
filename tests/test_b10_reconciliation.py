@@ -22,7 +22,7 @@ SCRIPT = REPO / "scripts" / "b10_reconciliation.py"
 
 sys.path.insert(0, str(REPO))
 
-from scripts.b10_reconciliation import (  # noqa: E402
+from scripts.b10_reconciliation import (
     REQUIRED_CONTRACTS,
     SCHEMA,
     code_hash_from_boc64,
@@ -76,7 +76,7 @@ class CoverageGuardTests(unittest.TestCase):
 
     def test_capture_fails_closed_without_all_four_addresses(self) -> None:
         # Only master has a default; the other three must be required.
-        proc, out = self.run_capture({})
+        proc, _out = self.run_capture({})
         self.assertNotEqual(proc.returncode, 0, "capture must fail without all four addresses")
         self.assertNotIn("captured", proc.stdout)
         for name in ("wallet", "defi", "timelock"):
