@@ -27,6 +27,7 @@ from scripts.b10_reconciliation import (
     SCHEMA,
     code_hash_from_boc64,
     contracts_from_env,
+    load_baseline,
     parse_fingerprint,
 )
 
@@ -39,6 +40,10 @@ class CodeHashTests(unittest.TestCase):
 
     def test_empty_code_yields_empty_hash(self) -> None:
         self.assertEqual(code_hash_from_boc64(""), "")
+
+    def test_invalid_base64_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "valid base64"):
+            code_hash_from_boc64("not base64!")
 
     def test_fingerprint_never_trusts_a_code_hash_field(self) -> None:
         # The endpoint response does not carry code_hash; even if some proxy
@@ -96,6 +101,38 @@ class CoverageGuardTests(unittest.TestCase):
 
 
 class SchemaGuardTests(unittest.TestCase):
+    def complete_baseline(self) -> dict:
+        return {
+            "schema": SCHEMA,
+            "contracts": {
+                name: {
+                    "address": f"kQ{name}",
+                    "state": "active",
+                    "code_hash": "a" * 64,
+                    "balance": 0,
+                }
+                for name in REQUIRED_CONTRACTS
+            },
+        }
+
+    def test_baseline_rejects_unsupported_contract(self) -> None:
+        payload = self.complete_baseline()
+        payload["contracts"]["unknown"] = payload["contracts"]["master"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unsupported contracts"):
+                load_baseline(path)
+
+    def test_baseline_rejects_malformed_fingerprint(self) -> None:
+        payload = self.complete_baseline()
+        payload["contracts"]["defi"]["code_hash"] = "not-a-hash"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "code_hash"):
+                load_baseline(path)
+
     def test_compare_rejects_v1_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             baseline = Path(tmp) / "b10-pre.json"

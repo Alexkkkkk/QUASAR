@@ -43,6 +43,8 @@ defect.
 |---|---|---|---|
 | `customPackUnpack` wrapper generation | **CLOSED (repository-side)** | `scripts/acton_custom_packunpack.mjs` patches generated wrappers for both supported ABI layouts (`declarations` and `types`), fails closed when custom serializer calls have no ABI declaration, and is invoked by `scripts/acton_typescript.mjs`. | `tests/acton_custom_packunpack.test.mjs`, `scripts/check_acton_wrappers.ts`, `npm run build`, `npm test` |
 | `SweepTon` opcode collision between Master and DeFi | **CLOSED (repository-side)** | `SweepTon` is declared once in `tolk/contracts/QuasarCommon.tolk` with opcode `0x871208ba`; `QuasarMaster` and `QuasarDeFi` import and dispatch the shared declaration. | `tests/shared_opcode_registry.test.mjs`, ABI snapshots `docs/abi/quasar-master.json` and `docs/abi/quasar-defi.json`, `npm run abi:verify` |
+| B10 evidence integrity | **CLOSED (repository-side hardening)** | `scripts/b10_reconciliation.py` rejects malformed base64 code, malformed or incomplete v2 baselines, unsupported contract names and invalid fingerprint fields before network comparison. | `tests/test_b10_reconciliation.py` (12 tests), `python3 scripts/b10_reconciliation.py --help` |
+| Monitoring reference config integrity | **CLOSED (repository-side hardening)** | `scripts/validate_monitoring_config.py` checks HTTPS, read-only reference shape, unique monitors, stale-data alarm and valid cadence/alert definitions without contacting the network. | `tests/test_monitoring_config.py` (5 tests), `python3 scripts/validate_monitoring_config.py monitoring/monitoring.example.json` |
 
 These closures are repository-side only. They do not close the on-chain
 rehearsal, independent review, multisig, monitoring, audit or release-decision
