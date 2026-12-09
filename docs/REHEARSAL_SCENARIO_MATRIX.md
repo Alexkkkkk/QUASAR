@@ -1,6 +1,6 @@
 # QUASAR — Матрица репетиционных сценариев testnet
 
-Дата актуализации: 2026-12-08. Матрица разделяет локальную проверку контрактов и
+Дата актуализации: 2026-12-09. Матрица разделяет локальную проверку контрактов и
 реальный testnet-прогон. Наличие emulator PASS не является on-chain evidence.
 
 Статусы: `IMPLEMENTED` — сценарий покрыт исходниками, emulator-скриптами или
@@ -11,9 +11,9 @@ on-chain состоянии; `PENDING` — нужен отдельный руч�
 | # | Сценарий | Локальная проверка | Testnet | Evidence |
 |---|---|---|---|---|
 | B1 | Deploy `QuasarMasterCore` с новым `StateInit` | `scripts/rehearsal_dryrun.sh`, deployment preflight | `RECORDED`: core active по адресу из `website/deployment.json` | deploy transaction и getter record в README/`TESTNET_SMOKE_RUNBOOK.md` |
-| B2 | Deploy `QuasarWallet` для owner/core pair | module dry-run и `deploy-wallet-testnet.tolk` | `PENDING` | tx hash, derived address, account state |
-| B3 | Deploy `QuasarDeFi` с pinned `STATEINIT_TIME` | module dry-run и `deploy-defi-testnet.tolk` | `PENDING` | tx hash, address, constructor/getter record |
-| B4 | Deploy `QuasarAdminTimelock` с delay не менее 72 часов | module dry-run и `deploy-admin-timelock-testnet.tolk` | `PENDING` | tx hash, address, `get_min_delay()` |
+| B2 | Deploy `QuasarWallet` для owner/core pair | module dry-run и `deploy-wallet-testnet.tolk` | `RECORDED`: аккаунт active; он существовал до 2026-12-09, новая транзакция Wallet этой даты не подтверждена | [адрес](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe), состояние аккаунта и code-hash сверка в [`TESTNET_REHEARSAL_EVIDENCE.md`](TESTNET_REHEARSAL_EVIDENCE.md) |
+| B3 | Deploy `QuasarDeFi` с pinned `STATEINIT_TIME` | module dry-run и `deploy-defi-testnet.tolk` | `RECORDED`: active; транзакция подтверждена 2026-12-09 04:07:59 UTC | [адрес](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY), tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
+| B4 | Deploy `QuasarAdminTimelock` с delay не менее 72 часов | module dry-run и `deploy-admin-timelock-testnet.tolk` | `RECORDED`: active; транзакция подтверждена 2026-12-09 04:08:31 UTC; `get_min_delay() = 259200` секунд | [адрес](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae), tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f` |
 | B5 | Happy path: mint, transfer, burn | Acton tests and emulator scenarios | `PENDING` | tx hashes and supply/wallet reconciliation |
 | B6 | DeFi: liquidity, swap and farming paths | Acton tests and emulator scenarios | `PENDING` | tx hashes, getter results and reward-state record |
 | B7 | Timelock queue then execute after delay | timelock policy tests and emulator scenario | `PENDING` | queued/execute tx hashes and elapsed-delay proof |
@@ -25,12 +25,10 @@ on-chain состоянии; `PENDING` — нужен отдельный руч�
 
 Stage A is the no-key dry-run in
 [`TESTNET_REHEARSAL_RUNBOOK.md`](TESTNET_REHEARSAL_RUNBOOK.md). It may calculate
-addresses and run local tests, but it never broadcasts. Stage B uses the existing
-core workflow for the core only and
-[`deploy-modules-testnet.yml`](../.github/workflows/deploy-modules-testnet.yml)
-for the three non-core modules. The module workflow refuses to redeploy the
-already active core.
+addresses and run local tests, but it never broadcasts. Stage B records the
+already confirmed deployments in B1–B4; do not broadcast them again as part of
+this documentation update. The remaining on-chain scenarios are B5–B10.
 
-The current published deployment contains only `QuasarMasterCore`. Do not mark
-B2–B10 `PASS` or add module addresses to `website/deployment.json` until the
-corresponding transaction and independent post-run evidence exist.
+`website/deployment.json` still contains only the published `QuasarMasterCore`
+configuration. B5–B10 remain `PENDING`; B2–B4 record account/deployment state
+and do not imply that the full on-chain rehearsal or release gate 8 is complete.

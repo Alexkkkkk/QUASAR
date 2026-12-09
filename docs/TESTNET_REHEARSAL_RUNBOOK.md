@@ -1,7 +1,7 @@
 # QUASAR — Disposable Testnet Rehearsal Runbook
 
-Status: **runbook adopted; dry-run stage executable now, on-chain stage HUMAN-required.**
-Date: 2026-12-08. Rule: **no step here may broadcast without the separately approved
+Status: **B1–B4 recorded; remaining on-chain rehearsal is HUMAN-required.**
+Date: 2026-12-09. Rule: **no step here may broadcast without the separately approved
 governance decision** (see `TESTNET_DEPLOY_CHECKLIST.md`). This runbook splits the
 rehearsal into a machine-executable dry-run stage and a manual on-chain stage.
 
@@ -31,7 +31,7 @@ the exact release commit, reproduced by a second operator.
 
 ## Stage B — On-chain rehearsal (manual, disposable wallet, separately approved)
 
-Prerequisites (all human):
+Prerequisites for any remaining manual scenario (all human):
 - Governance decision record approving *this* rehearsal (scope: testnet only).
 - Disposable testnet wallet funded from a faucet (≥ `min_deployer_balance_ton`),
   mnemonic in the operator's secret manager — never in the repo.
@@ -42,19 +42,19 @@ Run matrix (full scenario detail: `docs/REHEARSAL_SCENARIO_MATRIX.md`):
 
 | # | Step | Tool / action | Evidence captured |
 |---|---|---|---|
-| B1 | Deploy QuasarMasterCore (fresh StateInit) | `workflow_dispatch` `deploy-testnet.yml`, `broadcast=true`, `stateinit_time` fresh | recorded tx hash, master address, deploy trace |
-| B2 | Deploy QuasarWallet, QuasarDeFi, QuasarAdminTimelock | `workflow_dispatch` `deploy-modules-testnet.yml`, `broadcast=true` | tx hashes, addresses and module account report |
-| B3 | Happy path: mint → transfer → burn | emulator scripts and local tests, then manual sends | tx hashes, getter reconciliation |
-| B4 | Happy path: liquidity, swap, farming; timelock queue→execute after delay | manual sends / scripts | tx hashes, getters |
-| B5 | Reject: unauthorized admin call | direct send bypassing timelock → expect abort | tx hash, exit code, bounce record |
-| B6 | Reject: transfer beyond balance / bad params | crafted message → expect revert | tx hash, exit code |
-| B7 | Reject: timelock execute before delay / wrong target | scheduled call executed early → expect abort | tx hash, exit code |
-| B8 | Bounce: malformed message, under-gas send | low-value/malformed sends to wallet & DeFi | bounce tx hashes, bounce-safe accounting check |
-| B9 | Bounce: cross-contract bounce handling | force child → master bounce | accounting unchanged, ledger record |
+| B1 | Deploy QuasarMasterCore (fresh StateInit) | Recorded on 2026-12-06; do not redeploy in this rehearsal | core address and prior evidence in the linked smoke record |
+| B2 | Deploy QuasarWallet for owner/core pair | Active account at [address](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe); account predates 2026-12-09, no new Wallet tx confirmed | account state and code-hash comparison in `TESTNET_REHEARSAL_EVIDENCE.md` |
+| B3 | Deploy QuasarDeFi with pinned `STATEINIT_TIME` | Confirmed active on 2026-12-09; [address](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
+| B4 | Deploy QuasarAdminTimelock with delay ≥72 hours | Confirmed active on 2026-12-09; `get_min_delay() = 259200` seconds; [address](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f` |
+| B5 | Happy path: mint → transfer → burn | Emulator scripts and local tests, then separately approved manual sends | tx hashes and getter reconciliation |
+| B6 | DeFi: liquidity, swap and farming paths | Separately approved manual sends / scripts | tx hashes, getter results and reward-state record |
+| B7 | Timelock queue then execute after delay | Separately approved manual sends / scripts | queued/execute tx hashes and elapsed-delay proof |
+| B8 | Reject unauthorized call, bad params or insufficient balance | Separately approved negative-path sends → expect abort | abort/exit result and transaction trace |
+| B9 | Bounce handling for malformed, under-gas and cross-contract messages | Separately approved malformed/low-value sends | bounce tx hashes and unchanged-accounting check |
 | B10 | Reconciliation | `scripts/b10_reconciliation.py` against pre-run snapshot | diff report, zero unexplained deltas |
 
-**Acceptance for Stage B:** all matrix rows have tx hashes (or documented abort
-results), and the reconciliation diff is empty or explicitly signed off.
+**Acceptance for Stage B:** B1–B4 have the deployment/state evidence listed above.
+B5–B10 still require on-chain records and reconciliation; gate 8 remains open.
 Only after the relevant module deployment evidence and B1–B10 may
 `website/deployment.json` be updated — by the separately approved deployment
 decision, not by this runbook. The current file intentionally contains only the
