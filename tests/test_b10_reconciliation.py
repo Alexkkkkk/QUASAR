@@ -61,7 +61,11 @@ class CoverageGuardTests(unittest.TestCase):
     def run_capture(self, env_extra: dict[str, str]) -> subprocess.CompletedProcess:
         import os
 
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("MASTER_", "QSR_", "DEFI_", "TIMELOCK_"))}
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("MASTER_", "QSR_", "DEFI_", "TIMELOCK_"))
+        }
         env.update(env_extra)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "b10-pre.json"
@@ -88,9 +92,7 @@ class CoverageGuardTests(unittest.TestCase):
         self.assertIn("master", resolved)
 
     def test_required_contract_set_covers_all_four(self) -> None:
-        self.assertEqual(
-            set(REQUIRED_CONTRACTS), {"master", "wallet", "defi", "timelock"}
-        )
+        self.assertEqual(set(REQUIRED_CONTRACTS), {"master", "wallet", "defi", "timelock"})
 
 
 class SchemaGuardTests(unittest.TestCase):
