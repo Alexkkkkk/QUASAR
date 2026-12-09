@@ -1,0 +1,39 @@
+name: Bot deploy
+
+# Деплой Telegram-бота на Telegram Serverless при изменениях в bot/tgcloud/.
+# Токен CLI (BotFather → бот → Serverless → CLI Access) хранится в секрете
+# TGCLOUD_TOKEN и никогда не коммитится в репозиторий.
+
+on:
+  push:
+    branches: [main]
+    paths: ['bot/tgcloud/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Deploy to Telegram Serverless
+        run: npx tgcloud push
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+
+      # Миграции применяются отдельно — push базу не трогает.
+      - name: Apply database migrations
+        run: npx tgcloud migrate
+        continue-on-error: true
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
