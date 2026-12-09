@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> QUASAR не запущен в production и не имеет mainnet-адресов. Не отправляйте реальные средства и не воспринимайте расчётную доходность как обещание прибыли. В TON testnet подтверждён только компактный `QuasarMasterCore`. Остальные контрактные модули и функции, описанные в исходниках, не считаются доступными on-chain. Текущий Tolk-релиз не проходил независимый аудит.
+> QUASAR не запущен в production и не имеет mainnet-адресов. Не отправляйте реальные средства и не воспринимайте расчётную доходность как обещание прибыли. В TON testnet активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; остальные модули не подтверждены on-chain. Текущий Tolk-релиз не проходил независимый аудит.
 
 > [!IMPORTANT]
 > Tolk/Acton и прежняя Tact-реализация несовместимы автоматически: у поколений различаются код, схема storage, `StateInit`, адреса и ABI. Любой переход требует отдельного плана миграции.
@@ -45,9 +45,9 @@ QUASAR — набор контрактов и инструментов для э
 | Активный язык контрактов | Tolk, сборка через Acton `1.2.1` |
 | Версия проекта | `3.0.0` |
 | TON mainnet | Адресов нет; production-запуск не состоялся |
-| TON testnet | Подтверждён только `QuasarMasterCore`: [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) |
+| TON testnet | Активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; адреса и транзакции — в [доказательствах rehearsal](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
 | Публичная конфигурация сайта | [`website/deployment.json`](website/deployment.json) содержит testnet-конфигурацию core |
-| Остальные Tolk targets | Отдельное on-chain-развёртывание не подтверждено |
+| Прочие Tolk targets | On-chain-развёртывание не подтверждено |
 | GitHub Pages | Статический сайт публикуется вручную; публикация не развёртывает контракты |
 | Независимый аудит Tolk-релиза | Не проводился; исторические отчёты относятся к прежнему поколению кода |
 
@@ -58,11 +58,12 @@ QUASAR — набор контрактов и инструментов для э
 ```mermaid
 flowchart LR
     Site["Статический TON Connect UI"] -. "читает сеть и адрес из deployment.json" .-> Wallet["Пользовательский wallet"]
-    Wallet <--> Core["QuasarMasterCore<br/>единственный подтверждённый testnet-контракт"]
+    Wallet <--> Core["QuasarMasterCore<br/>подтверждён в testnet"]
+    Core --> JettonWallet["QuasarWallet<br/>active"]
+    Core --> DeFi["QuasarDeFi<br/>active"]
+    Core --> Timelock["QuasarAdminTimelock<br/>active"]
     subgraph Sources["Другие Tolk targets: deployment не подтверждён"]
         Master["QuasarMaster"]
-        DeFi["QuasarDeFi"]
-        Timelock["QuasarAdminTimelock"]
         Modules["Staking / Vesting / Referral modules"]
     end
 ```
@@ -71,11 +72,11 @@ flowchart LR
 
 | Контракт | Исходник | Назначение и on-chain-статус |
 | --- | --- | --- |
-| `QuasarMasterCore` | [`QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | Компактный Jetton core; единственный контракт с подтверждённым testnet-адресом. |
+| `QuasarMasterCore` | [`QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | Компактный Jetton core; активен в testnet. |
 | `QuasarMaster` | [`QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Расширенный master с учётом комиссий, staking, vesting, referrals, governance и AI hooks; не подтверждён в testnet. |
-| `QuasarWallet` | [`QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet и wallet-code; отдельное deployment не подтверждено. |
-| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions и farming; deployment не подтверждён. |
-| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Отложенные и отменяемые admin calls; deployment не подтверждён. |
+| `QuasarWallet` | [`QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet и wallet-code; активен в testnet по ранее существовавшему аккаунту. Новая транзакция Wallet от 9 декабря не подтверждена. |
+| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions и farming; активен в testnet. Deploy tx: `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`. |
+| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Отложенные и отменяемые admin calls; активен в testnet, `get_min_delay()` возвращает `259200` секунд. Deploy tx: `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`. |
 | `QuasarStakingModule` | [`QuasarStakingModule.tolk`](tolk/contracts/QuasarStakingModule.tolk) | Отдельный staking target; deployment не подтверждён. |
 | `QuasarVestingModule` | [`QuasarVestingModule.tolk`](tolk/contracts/QuasarVestingModule.tolk) | Отдельный vesting target; deployment не подтверждён. |
 | `QuasarReferralModule` | [`QuasarReferralModule.tolk`](tolk/contracts/QuasarReferralModule.tolk) | Отдельный referral target; deployment не подтверждён. |
@@ -166,9 +167,9 @@ Dockerfile собирает verification image и выполняет deployment 
 
 ## Деплой и безопасность
 
-Единственный опубликованный контрактный адрес — `QuasarMasterCore` в TON testnet: [`открыть в TON Explorer`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei). Список адресов сайта хранится в [`website/deployment.json`](website/deployment.json). Mainnet-адресов нет.
+В TON testnet активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и проверенные транзакции опубликованы в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
 
-Только `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` имеют отдельный guarded workflow подготовки testnet deployment. Их развёртывание не подтверждено; staking, vesting и referral targets в этом workflow не перечислены. Broadcast остаётся ручным, testnet-only и защищён условиями workflow. Обычные PR checks не выполняют on-chain операций.
+`QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` активны в testnet; их адреса и подтверждения приведены в документации rehearsal. `QuasarWallet` существовал до транзакций DeFi и Timelock от 9 декабря. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
 
 Любой релиз требует отдельного review кода и ABI, rehearsal отказных и bounce-сценариев, решения по состоянию и полномочиям, а также подписанного release decision. Запускайте `npm run deployment:preflight` только как локальную проверку: он не подписывает и не отправляет транзакции. Инструкции и актуальные gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 

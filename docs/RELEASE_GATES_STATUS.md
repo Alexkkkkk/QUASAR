@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-08. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
+Date: 2026-12-09. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -19,7 +19,7 @@ it never substitutes a human signature or an on-chain fact.
 | 5 | Signer/multisig policy defined | **CLOSED (policy doc)** | `docs/SIGNER_MULTISIG_POLICY.md`: 3-of-5 owner/admin via timelock, 2-of-3 guardian, 2-of-3 treasury, oracle 1+rotation ≤90d, hard rules §2 | — |
 | 6 | Signer policy executed on-chain (multisigs deployed, thresholds verified) | **OPEN — HUMAN** | Deploy role multisigs, verify on-chain, run pause drill on testnet; record in evidence pack §4 (`get_min_delay()` ≥ 259200 s) | governance |
 | 7 | Disposable testnet rehearsal — dry-run stage | **CLOSED (machine)** | `npm run rehearsal:dry-run` covers security, build, ABI, deployment checks, migration tests, read-only core smoke and the local suite; the Stage A matrix is in `docs/TESTNET_REHEARSAL_RUNBOOK.md` | — |
-| 8 | Disposable testnet rehearsal — on-chain stage (deploy, happy, reject, bounce, reconciliation) | **OPEN — HUMAN** | Execute `docs/TESTNET_REHEARSAL_RUNBOOK.md` Stage B (B1–B10) with a funded disposable wallet after the deployment decision; capture tx hashes per row | deployer + governance |
+| 8 | Disposable testnet rehearsal — on-chain stage (deploy, happy, reject, bounce, reconciliation) | **OPEN — HUMAN** | B1–B4 are recorded in `docs/REHEARSAL_SCENARIO_MATRIX.md`; complete B5–B10, including pre-run snapshot and reconciliation, with the approved rehearsal process | deployer + governance |
 | 9 | Deployment scripts for QuasarWallet / QuasarDeFi / QuasarAdminTimelock | **CLOSED (code; broadcast still separately approved)** | Module scripts and `.github/workflows/deploy-modules-testnet.yml` provide isolated dry-run and guarded broadcast; the workflow never redeploys `QuasarMasterCore`, and `scripts/report_module_deployment.py` verifies module accounts after broadcast | — |
 | 10 | Monitoring spec + reference config | **CLOSED (spec/config)** | `docs/MONITORING_SPEC.md` + `monitoring/monitoring.example.json` (read-only monitors, thresholds, stale-data alarm) | — |
 | 11 | Monitoring deployed & alarm drill | **OPEN — HUMAN** | Fill addresses from approved `deployment.json`, route alerts, prove stale-data alarm; checklist in `MONITORING_SPEC.md` §4 | operations |
@@ -37,11 +37,21 @@ it never substitutes a human signature or an on-chain fact.
 |---|---|---|---|
 | 2026-12-08T16:05Z | [`48101525237`](https://github.com/Alexkkkkk/QUASAR/actions/runs/48101525237) | `broadcast=true`, `owner_address=kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS`, `min_deployer_balance_ton=1`, ref `main` | Guards and preflight PASS (`check_broadcast_dispatch`, 9/9 preflight gates, Tolk tests, offline StateInit `kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`, `[deployer-balance] OK: 4.153 TON`). The broadcast step then **failed closed with `exit 233`**: `QuasarMasterCore` already exists at the deterministic StateInit address (`state=active`, `totalSupply=2000000000`, first tx `2026-12-06T09:15:24Z`). Guard: `assert (existing == null) throw 233` in `tolk/scripts/deploy-testnet.tolk`. No transaction was sent; deployer balance and `seqno` unchanged, so nothing was spent. |
 
+## Read-only on-chain status checked 2026-12-09
+
+| Contract | Address | Observation |
+|---|---|---|
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active; the account predates the December 9 module transactions. A new Wallet transaction on that date is not confirmed. |
+| `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Active; transaction `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, confirmed at 2026-12-09 04:07:59 UTC. |
+| `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Active; transaction `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, confirmed at 2026-12-09 04:08:31 UTC; `get_min_delay() = 259200` seconds. |
+
+The on-chain code hashes for Wallet, DeFi and Timelock match the locally pinned BOC artifacts. These records cover deployment/state only; the functional scenarios and reconciliation in B5–B10 remain open.
+
 Consequences, stated factually:
 
-- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are **not** confirmed as deployed — the historical core job stopped before module broadcast. Gate 8 (on-chain rehearsal) remains **OPEN**; gate 9 is closed for repository code and remains separately approval-gated for broadcast.
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on testnet; the DeFi and Timelock transactions are recorded above, while Wallet's account predates those transactions. Gate 8 (on-chain rehearsal) remains **OPEN** because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate.
 - The core deployment path remains deliberately **not idempotent**. A repeated core `broadcast=true` stops at the existing-account guard. The separate modules-only workflow avoids that path and does not relax the core guard.
-- On-chain state re-read after the attempt: master `state=active`, balance `1.394 TON`; deployer `state=active`, balance `4.153 TON`, `seqno = 3`, latest transaction still `2026-12-06T09:15:24Z`.
+- On-chain state re-read after the 2026-12-08 attempt: master `state=active`, balance `1.394 TON`; the recorded read was specific to that historical attempt.
 
 ## Reading rules
 

@@ -7,10 +7,27 @@ Evidence обязан содержать:
 - полный 40-символьный release commit;
 - адреса и code/StateInit hashes для Master, Wallet, DeFi и AdminTimelock;
 - публичные адреса owner, admin, guardian, treasury и oracle;
-- все 16 сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения;
+- все 10 сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения;
 - три подтверждения: security review, key verification и независимая репетиция.
 
 Файл не должен содержать mnemonic, seed, private key, API token или иные секреты. Валидатор проверяет только структуру и согласованность предоставленного evidence. Он не подтверждает подписи, не заменяет независимый аудит, не получает данные из TON и не отправляет транзакции.
+
+## Read-only on-chain snapshot от 2026-12-09
+
+Toncenter account-state данные и Tonviewer-проверка подтверждают, что следующие
+аккаунты активны. On-chain code hashes Wallet, DeFi и Timelock совпали с локально
+закреплёнными BOC-артефактами.
+
+| Компонент | Адрес | Подтверждение |
+|---|---|---|
+| `QuasarMasterCore` | [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) | Активен; баланс в наблюдённом snapshot — `1394067367` nanoTON. |
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Активен; аккаунт существовал до транзакций 2026-12-09. Новая транзакция Wallet от этой даты не подтверждена. |
+| `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Активен; tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, подтверждена в 04:07:59 UTC. |
+| `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Активен; tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, подтверждена в 04:08:31 UTC; `get_min_delay() = 259200` секунд. |
+
+Эти записи подтверждают активность аккаунтов и deployment-состояние, но не
+покрывают функциональные on-chain-сценарии B5–B10. Gate 8 остаётся открытым.
+В `website/deployment.json` по-прежнему указан только `QuasarMasterCore`.
 
 ## Канонический offline bootstrap dry-run
 
@@ -22,15 +39,13 @@ Evidence обязан содержать:
 | Компонент | Адрес | Статус |
 | --- | --- | --- |
 | `QuasarMasterCore` | `kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei` | уже существует в TON testnet |
-| `QuasarWallet` | `kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe` | StateInit рассчитан; on-chain code/state отдельно не подтверждены |
-| `QuasarDeFi` | `kQBpwpr6AjnteuRtDoiq3Ynehfmi8R4F-0eUrDDI-aJifFhU` | рассчитан; deployment не подтверждён |
-| `QuasarAdminTimelock` | `kQAOlDk8TOae-IVc5ENfluuacCjGYIOM3OoFnK4vPIRfTuA4` | рассчитан; deployment не подтверждён |
+| `QuasarWallet` | `kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe` | Адрес dry-run совпадает с active аккаунтом выше; этот аккаунт существовал ранее. |
+| `QuasarDeFi` | `kQBpwpr6AjnteuRtDoiq3Ynehfmi8R4F-0eUrDDI-aJifFhU` | Исторический расчёт dry-run; не адрес активного аккаунта из snapshot выше. |
+| `QuasarAdminTimelock` | `kQAOlDk8TOae-IVc5ENfluuacCjGYIOM3OoFnK4vPIRfTuA4` | Исторический расчёт dry-run; не адрес активного аккаунта из snapshot выше. |
 
-Публичный TON Center snapshot для Master при подготовке PR показал ненулевой
-баланс `1394067367` nanoTON и `last_transaction.lt=114420482000007`; поэтому
-Master нельзя описывать как «только рассчитанный адрес». Это наблюдение не
-подтверждает готовность остальных компонентов и должно быть обновлено перед
-финальным evidence. DeFi и Timelock зависят от `STATEINIT_TIME`: при
+Публичный TON Center snapshot показал для Master ненулевой баланс `1394067367`
+nanoTON и `last_transaction.lt=114420482000007`. DeFi и Timelock зависят от
+`STATEINIT_TIME`: при
 `STATEINIT_TIME=1800000000` их адреса меняются на
 `kQD0VvS477AGJ5UTa5P2wUYFmursfCy_ypF_znZ6xZQVSBAF` и
 `kQCS7p0LbjG_sd1P3NyfIzE-lSPzm3wIybqVBbzf2TbVoJ4O`; поэтому время должно быть
@@ -43,7 +58,7 @@ Master нельзя описывать как «только рассчитан�
 3. Сгенерировать dry-run StateInit для Master, Wallet, DeFi и Timelock. Независимо сверить адреса, code hashes, StateInit hashes и role manifest.
 4. Проверить публичные адреса всех ролей с владельцами ключей. Секреты должны оставаться только в GitHub Environment secrets; этот репозиторий их не читает и не проверяет.
 5. Отдельно выполнить testnet broadcast только через защищённый workflow. Workflow разворачивает Master, затем детерминированный Wallet, DeFi и Timelock; ветка, owner и баланс проходят fail-closed проверки.
-6. Провести 16 сценариев из матрицы в disposable testnet. Для каждого сохранить transaction hash, trace и итоговые getter values.
+6. Провести 10 сценариев из матрицы в disposable testnet. Для каждого сохранить transaction hash, trace и итоговые getter values.
 7. Независимый reviewer сверяет evidence и только затем запускает validator. `GO` означает лишь структурно полный evidence; это не решение о mainnet.
 
 ## Роли ключей

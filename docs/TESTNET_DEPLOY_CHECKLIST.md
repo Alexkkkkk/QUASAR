@@ -10,13 +10,20 @@ rehearsal. It neither authorizes a transaction nor supplies signing material.
 
 ## Current on-chain scope
 
-Only the published `QuasarMasterCore` address is confirmed in TON testnet. The
-repository does not confirm separate testnet deployments for `QuasarMaster`,
-`QuasarDeFi`, `QuasarAdminTimelock`, or `QuasarWallet`. Their source files,
-ABI snapshots, generated wrappers, and emulator tests are not deployment
-evidence; governance, staking, vesting, referrals, buyback, AI hooks, CPMM,
-swaps, liquidity, LP/farming, deferred payouts, and delayed admin calls remain
-outside the currently available on-chain testnet scope.
+The following four contract accounts are active on TON testnet:
+
+| Contract | Address | Deployment/state evidence |
+|---|---|---|
+| `QuasarMasterCore` | [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) | Existing testnet core; see [`website/deployment.json`](../website/deployment.json) |
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active account; it predates the December 9 module transactions. A new Wallet transaction on that date is not confirmed. |
+| `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Active; tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
+| `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Active; tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`; `get_min_delay() = 259200` seconds |
+
+On-chain code hashes for Wallet, DeFi and Timelock match the locally pinned BOC
+artifacts. The separate `QuasarMaster`, staking, vesting and referral targets
+are not confirmed on testnet. Deployment evidence does not complete the
+functional scenarios for governance, CPMM, swaps, liquidity, LP/farming,
+deferred payouts or delayed admin calls.
 
 ## Reproducible contract generation
 
@@ -70,7 +77,7 @@ outside the currently available on-chain testnet scope.
   custody is recorded off-repository, and rotation/revocation paths have been
   rehearsed. No private key material is committed or referenced in the repository.
 
-## Before publishing any address
+## Before adding an address to the public website configuration
 
 - [ ] Complete a full disposable testnet rehearsal, including failure and bounce
   paths.
@@ -78,10 +85,11 @@ outside the currently available on-chain testnet scope.
 - [ ] Update `website/deployment.json` only after the governance gates
   approve the exact network and addresses.
 
-The currently published address is a testnet address recorded in
-`website/deployment.json`; it is not a mainnet release claim. A real mint
-rehearsal additionally requires a disposable testnet wallet, a transaction hash,
-and a post-mint getter/wallet reconciliation record.
+The website configuration remains limited to the published core testnet address;
+these rehearsal records do not change `website/deployment.json`. This is not a
+mainnet release claim. A real mint rehearsal additionally requires a disposable
+testnet wallet, a transaction hash, and a post-mint getter/wallet reconciliation
+record.
 
 Historical Tact deploy and smoke procedures are preserved only as review evidence
 under `legacy Tact artifacts`; they must not be executed.
