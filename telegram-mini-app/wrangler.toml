@@ -1,0 +1,9 @@
+# Конфигурация деплоя Telegram Mini App на Cloudflare Pages.
+# Используется командой: npx wrangler@4 pages deploy dist
+# AI-слой: Workers AI binding для /api/ai-chat.
+name = "quasar-mini-app"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-10"
+
+[ai]
+binding = "AI"
