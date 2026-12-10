@@ -49,3 +49,7 @@ export function initializeTelegramWebApp(): (() => void) | null {
 export function hasTelegramContext(): boolean {
   return Boolean(window.Telegram?.WebApp?.initData);
 }
+
+export function getInitData(): string {
+  return window.Telegram?.WebApp?.initData ?? '';
+}

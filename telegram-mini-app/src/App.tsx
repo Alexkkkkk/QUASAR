@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
+import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
 import { hasTelegramContext, initializeTelegramWebApp } from './lib/telegram';
@@ -81,6 +82,15 @@ function MiniApp() {
         <span className="network-badge small-badge">TESTNET</span>
       </div>
       <ProtocolPanel />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
+          <p className="eyebrow">SYSTEM MONITORING</p>
+          <h2>Мониторинг</h2>
+        </div>
+        <span className="network-badge small-badge">LIVE</span>
+      </div>
+      <MonitoringPanel />
 
       <section className="contracts-section">
         <div className="section-heading">
