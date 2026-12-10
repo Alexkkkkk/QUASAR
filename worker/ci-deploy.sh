@@ -26,7 +26,8 @@ if [ -z "${BOT_TOKEN:-}" ]; then
   notice "BOT_TOKEN не задан — воркер будет задеплоен без бота (вебхук не ставим)."
 fi
 if [ -z "${WEBHOOK_SECRET:-}" ]; then
-  notice "WEBHOOK_SECRET не задан — секрет вебхука не будет установлен (воркер примет любой POST)."
+  if [ -n "${BOT_TOKEN:-}" ]; then fail "WEBHOOK_SECRET обязателен при наличии BOT_TOKEN; отказано в небезопасном деплое."; fi
+  notice "WEBHOOK_SECRET не задан — webhook secret не установлен."
 fi
 
 CF_API="https://api.cloudflare.com/client/v4"
@@ -113,12 +114,12 @@ if [ -n "${WEBHOOK_SECRET:-}" ]; then
     --data-urlencode "url=${WEBHOOK_URL}" \
     --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
     -d 'drop_pending_updates=true' -d 'max_connections=40' \
-    -d 'allowed_updates=["message","callback_query"]'; echo
+    -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'; echo
 else
   curl -sS --max-time 30 "${TG}/setWebhook" \
     --data-urlencode "url=${WEBHOOK_URL}" \
     -d 'drop_pending_updates=true' -d 'max_connections=40' \
-    -d 'allowed_updates=["message","callback_query"]'; echo
+    -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'; echo
 fi
 
 echo "== setMyCommands =="
@@ -127,7 +128,14 @@ curl -sS --max-time 30 "${TG}/setMyCommands" -H 'Content-Type: application/json'
   {"command":"about","description":"О проекте QUASAR"},
   {"command":"help","description":"Справка"},
   {"command":"status","description":"Состояние бота"},
-  {"command":"id","description":"Показать chat id"}
+  {"command":"id","description":"Показать chat id"},
+  {"command":"contracts","description":"Адреса контрактов"},
+  {"command":"pool","description":"Состояние пула"},
+  {"command":"farm","description":"Состояние фарминга"},
+  {"command":"stats","description":"Статистика бота"},
+  {"command":"subscribe","description":"Подписка на дайджест"},
+  {"command":"support","description":"Поддержать QUASAR Stars"},
+  {"command":"lang","description":"Язык: /lang ru или /lang en"}
 ]}'; echo
 
 echo "== getWebhookInfo =="

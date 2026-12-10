@@ -17,7 +17,8 @@ api setWebhook \
   --data-urlencode "url=${WEBHOOK_URL}" \
   --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
   -d "drop_pending_updates=true" \
-  -d "max_connections=40"
+  -d "max_connections=40" \
+  --data-urlencode 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'
 echo
 echo "== setMyCommands =="
 api setMyCommands -H 'Content-Type: application/json' -d '{
@@ -25,7 +26,14 @@ api setMyCommands -H 'Content-Type: application/json' -d '{
     {"command": "start",  "description": "Приветствие и список команд"},
     {"command": "about",  "description": "О проекте QUASAR"},
     {"command": "help",   "description": "Справка"},
-    {"command": "status", "description": "Состояние бота"}
+    {"command": "status", "description": "Состояние бота"},
+    {"command": "contracts", "description": "Адреса контрактов"},
+    {"command": "pool", "description": "Состояние пула"},
+    {"command": "farm", "description": "Состояние фарминга"},
+    {"command": "stats", "description": "Статистика бота"},
+    {"command": "subscribe", "description": "Подписка на дайджест"},
+    {"command": "support", "description": "Поддержать QUASAR Stars"},
+    {"command": "lang", "description": "Язык: /lang ru или /lang en"}
   ]}'
 echo
 echo "== getWebhookInfo =="
