@@ -32,7 +32,7 @@ const TEXT = {
     menu: "⚡️ <b>QUASAR</b> — тестнет-бот",
     about:
       "QUASAR — предзапусковой прототип Jetton и DeFi для TON. Проект не запущен в production, актуальная версия контрактов не проходила независимый аудит. Не отправляйте реальные средства.",
-    help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /lang ru|en, /status. Данные блокчейна — только testnet.",
+    help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <вопрос>, /image <описание>, /tts <текст>, /lang ru|en, /status. Голосовые — распознаю, фото — опишу. Данные блокчейна — только testnet.",
     unavailable: "⚠️ Не удалось получить данные TON testnet. Попробуйте позже.",
     subscribed: "Вы подписаны на ежедневный дайджест. /subscribe ещё раз — отписаться.",
     unsubscribed: "Подписка на дайджест отключена.",
@@ -47,7 +47,7 @@ const TEXT = {
     menu: "⚡️ <b>QUASAR</b> — testnet bot",
     about:
       "QUASAR is a pre-launch TON Jetton and DeFi prototype. It is not in production and the current contracts have not received an independent audit. Do not send real funds.",
-    help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /lang ru|en, /status. Blockchain data is testnet-only.",
+    help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <question>, /image <prompt>, /tts <text>, /lang ru|en, /status. Voice notes get transcribed, photos get described. Blockchain data is testnet-only.",
     unavailable: "⚠️ Could not retrieve TON testnet data. Please try again later.",
     subscribed: "Daily digest subscription enabled. Send /subscribe again to unsubscribe.",
     unsubscribed: "Daily digest subscription disabled.",
@@ -92,6 +92,8 @@ const inlineKeyboard = (lang) => ({
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return apiRoute(request, env, url.pathname);
     if (request.method === "GET") return new Response("ok");
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (
@@ -195,6 +197,11 @@ async function handleUpdate(update, env) {
   }
   if (command === "subscribe") return toggleSubscription(chatId, env);
   if (command === "support") return support(chatId, env);
+  if (command === "ai" || command === "ask") return aiChatCommand(env, chatId, args.join(" "), lang);
+  if (command === "image" || command === "draw") return aiImageCommand(env, chatId, args.join(" "), lang);
+  if (command === "tts" || command === "voice") return aiTtsCommand(env, chatId, args.join(" "), lang);
+  if (message.voice || message.audio) return aiTranscribe(env, message, lang);
+  if (message.photo) return aiVisionMessage(env, message, lang);
   const output = await render(
     command || (text === "/start" ? "start" : ""),
     chatId,
@@ -547,4 +554,271 @@ async function telegram(env, method, body) {
 }
 async function getLang(env, chatId) {
   return (await env.CACHE?.get(`lang:${chatId}`)) === "en" ? "en" : "ru";
+}
+
+// ---------------------------------------------------------------------------
+// AI layers (Cloudflare Workers AI): LLM chat, image gen, STT, TTS, vision
+// ---------------------------------------------------------------------------
+const AI_MODELS = {
+  chat: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  image: "@cf/black-forest-labs/flux-1-schnell",
+  stt: "@cf/openai/whisper",
+  tts: "@cf/microsoft/melotts",
+  vision: "@cf/meta/llama-3.2-11b-vision-instruct",
+};
+
+const AI_SYSTEM =
+  "Ты — QUASAR AI, встроенный ассистент DeFi-протокола QUASAR (TON, testnet). " +
+  "Отвечай кратко и по делу, дружелюбно, на языке пользователя. " +
+  "Помни: проект на testnet и не проходил аудит — предупреждай об этом, когда речь идёт о деньгах или транзакциях.";
+
+const CORS_HEADERS = {
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "access-control-max-age": "86400",
+};
+
+function jsonResponse(data, status = 200, origin = "*") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", "access-control-allow-origin": origin, ...CORS_HEADERS },
+  });
+}
+
+async function apiRoute(request, env, path) {
+  const origin = request.headers.get("origin") || "";
+  const respond = (data, status = 200) => jsonResponse(data, status, origin || "*");
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin || "*", ...CORS_HEADERS } });
+  if (!env.AI) return respond({ error: "Workers AI binding (env.AI) is not configured" }, 503);
+  if (origin) {
+    const allowed = String(env.ALLOWED_ORIGINS || "https://quasar-mini-app.pages.dev")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const ok = allowed.some((item) => origin === item || origin.endsWith(".pages.dev"));
+    if (!ok) return respond({ error: "origin not allowed" }, 403);
+  }
+  if (request.method === "GET" && (path === "/api/health" || path === "/api/ai/models"))
+    return respond({ ok: true, ai: true, models: AI_MODELS });
+  if (request.method !== "POST") return respond({ error: "method not allowed" }, 405);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return respond({ error: "invalid JSON body" }, 400);
+  }
+  try {
+    if (path === "/api/ai/chat") return respond(await aiChatApi(body, env));
+    if (path === "/api/ai/image") return respond(await aiImageApi(body, env));
+    if (path === "/api/ai/tts") return respond(await aiTtsApi(body, env));
+    if (path === "/api/ai/vision") return respond(await aiVisionApi(body, env));
+    return respond({ error: "not found" }, 404);
+  } catch (error) {
+    console.error("ai api failed", error?.message || error);
+    return respond({ error: String(error?.message || "ai request failed") }, 500);
+  }
+}
+
+async function llm(env, messages, maxTokens = 1024) {
+  const result = await env.AI.run(AI_MODELS.chat, { messages, max_tokens: maxTokens });
+  return String(result?.response || result?.result?.response || "").trim();
+}
+
+async function aiChatApi(body, env) {
+  const prompt = String(body?.prompt ?? body?.message ?? "").trim();
+  if (!prompt) return { error: "prompt is required" };
+  const history = Array.isArray(body?.messages)
+    ? body.messages.filter(
+        (m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+      )
+    : [];
+  const messages = [
+    { role: "system", content: AI_SYSTEM },
+    ...history.slice(-10),
+    { role: "user", content: prompt },
+  ];
+  return { reply: await llm(env, messages) };
+}
+
+async function aiImageApi(body, env) {
+  const prompt = String(body?.prompt || "").trim();
+  if (!prompt) return { error: "prompt is required" };
+  const result = await env.AI.run(AI_MODELS.image, { prompt: prompt.slice(0, 900), steps: 4 });
+  const b64 = result?.image;
+  if (!b64) return { error: "model returned no image" };
+  return { image: `data:image/jpeg;base64,${b64}` };
+}
+
+async function aiTtsApi(body, env) {
+  const text = String(body?.text || "").trim();
+  if (!text) return { error: "text is required" };
+  const result = await env.AI.run(AI_MODELS.tts, { text: text.slice(0, 900), lang: "en" });
+  const b64 = result?.audio;
+  if (!b64) return { error: "model returned no audio" };
+  return { audio: `data:audio/mpeg;base64,${b64}` };
+}
+
+async function aiVisionApi(body, env) {
+  const imageUrl = String(body?.image_url || "").trim();
+  if (!imageUrl) return { error: "image_url is required" };
+  const bytes = await fetchImageBytes(imageUrl);
+  const result = await env.AI.run(AI_MODELS.vision, {
+    messages: [
+      {
+        role: "user",
+        content: { image: Array.from(bytes), prompt: "Опиши кратко, что изображено на картинке." },
+      },
+    ],
+    max_tokens: 512,
+  });
+  return { reply: String(result?.response || "").trim() };
+}
+
+async function fetchImageBytes(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("invalid image_url");
+  }
+  if (!/^https?:$/.test(parsed.protocol)) throw new Error("only http(s) image_url supported");
+  const response = await fetch(parsed, { headers: { "user-agent": "quasar-ai-vision" } });
+  if (!response.ok) throw new Error(`image fetch http ${response.status}`);
+  const type = response.headers.get("content-type") || "";
+  if (!type.startsWith("image/")) throw new Error(`not an image: ${type}`);
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  if (buffer.length > 4_000_000) throw new Error("image too large (max 4 MB)");
+  return buffer;
+}
+
+async function aiChatCommand(env, chatId, prompt, lang) {
+  if (!prompt)
+    return send(
+      env,
+      chatId,
+      lang === "en" ? "Usage: <code>/ai &lt;question&gt;</code>" : "Использование: <code>/ai &lt;вопрос&gt;</code>",
+    );
+  const key = `aihist:${chatId}`;
+  const history = (await env.CACHE?.get(key, "json")) || [];
+  const messages = [
+    { role: "system", content: AI_SYSTEM },
+    ...history.slice(-8),
+    { role: "user", content: prompt },
+  ];
+  let reply;
+  try {
+    reply = await llm(env, messages);
+  } catch (error) {
+    return send(env, chatId, `⚠️ AI: ${esc(String(error?.message || "unavailable"))}`);
+  }
+  history.push({ role: "user", content: prompt }, { role: "assistant", content: reply });
+  await env.CACHE?.put(key, JSON.stringify(history.slice(-10)), { expirationTtl: 86400 });
+  return send(env, chatId, esc(reply));
+}
+
+async function aiImageCommand(env, chatId, prompt, lang) {
+  if (!prompt)
+    return send(
+      env,
+      chatId,
+      lang === "en" ? "Usage: <code>/image &lt;prompt&gt;</code>" : "Использование: <code>/image &lt;описание&gt;</code>",
+    );
+  const notice = await send(env, chatId, lang === "en" ? "🎨 Generating image…" : "🎨 Генерирую изображение…");
+  try {
+    const result = await env.AI.run(AI_MODELS.image, { prompt: prompt.slice(0, 900), steps: 4 });
+    if (!result?.image) throw new Error("model returned no image");
+    const bytes = Uint8Array.from(atob(result.image), (ch) => ch.charCodeAt(0));
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("caption", `🎨 ${esc(prompt.slice(0, 180))}`);
+    form.append("photo", new Blob([bytes], { type: "image/jpeg" }), "quasar-ai.jpg");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, {
+      method: "POST",
+      body: form,
+    });
+    if (!response.ok) throw new Error(`sendPhoto http ${response.status}`);
+  } catch (error) {
+    await send(
+      env,
+      chatId,
+      `⚠️ ${lang === "en" ? "Image generation failed" : "Не удалось создать изображение"}: ${esc(String(error?.message || ""))}`,
+    );
+  }
+  if (notice?.result?.message_id)
+    await telegram(env, "deleteMessage", { chat_id: chatId, message_id: notice.result.message_id }).catch(() => {});
+}
+
+async function aiTtsCommand(env, chatId, text, lang) {
+  if (!text)
+    return send(
+      env,
+      chatId,
+      lang === "en" ? "Usage: <code>/tts &lt;text&gt;</code>" : "Использование: <code>/tts &lt;текст&gt;</code>",
+    );
+  try {
+    const result = await env.AI.run(AI_MODELS.tts, { text: text.slice(0, 900), lang: "en" });
+    if (!result?.audio) throw new Error("model returned no audio");
+    const bytes = Uint8Array.from(atob(result.audio), (ch) => ch.charCodeAt(0));
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("title", "QUASAR AI · TTS");
+    form.append("audio", new Blob([bytes], { type: "audio/mpeg" }), "quasar-tts.mp3");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAudio`, {
+      method: "POST",
+      body: form,
+    });
+    if (!response.ok) throw new Error(`sendAudio http ${response.status}`);
+  } catch (error) {
+    await send(env, chatId, `⚠️ TTS: ${esc(String(error?.message || ""))}`);
+  }
+}
+
+async function aiTranscribe(env, message, lang) {
+  const chatId = message.chat.id;
+  const file = message.voice || message.audio;
+  if (!file?.file_id) return;
+  try {
+    const info = await telegram(env, "getFile", { file_id: file.file_id });
+    const response = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${info.result.file_path}`);
+    if (!response.ok) throw new Error(`file download http ${response.status}`);
+    const audio = new Uint8Array(await response.arrayBuffer());
+    if (audio.length > 20_000_000) throw new Error("audio too large (max 20 MB)");
+    const result = await env.AI.run(AI_MODELS.stt, { audio });
+    const text = String(result?.text || "").trim();
+    await send(
+      env,
+      chatId,
+      text ? `🎙 ${esc(text)}` : lang === "en" ? "🤷 Could not transcribe this recording." : "🤷 Не удалось распознать речь.",
+    );
+  } catch (error) {
+    await send(env, chatId, `⚠️ STT: ${esc(String(error?.message || ""))}`);
+  }
+}
+
+async function aiVisionMessage(env, message, lang) {
+  const chatId = message.chat.id;
+  const photos = message.photo || [];
+  const largest = photos[photos.length - 1];
+  if (!largest?.file_id) return;
+  try {
+    const info = await telegram(env, "getFile", { file_id: largest.file_id });
+    const response = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${info.result.file_path}`);
+    if (!response.ok) throw new Error(`file download http ${response.status}`);
+    const image = new Uint8Array(await response.arrayBuffer());
+    const result = await env.AI.run(AI_MODELS.vision, {
+      messages: [
+        { role: "user", content: { image: Array.from(image), prompt: "Опиши кратко, что изображено на картинке." } },
+      ],
+      max_tokens: 512,
+    });
+    const reply = String(result?.response || "").trim();
+    await send(
+      env,
+      chatId,
+      reply ? `👁 ${esc(reply)}` : lang === "en" ? "🤷 Could not describe this photo." : "🤷 Не удалось описать фото.",
+    );
+  } catch (error) {
+    await send(env, chatId, `⚠️ Vision: ${esc(String(error?.message || ""))}`);
+  }
 }

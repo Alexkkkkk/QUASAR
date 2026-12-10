@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
+import { AiPanel } from './components/AiPanel';
 import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
@@ -91,6 +92,15 @@ function MiniApp() {
         <span className="network-badge small-badge">LIVE</span>
       </div>
       <MonitoringPanel />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
+          <p className="eyebrow">QUASAR AI</p>
+          <h2>AI-слои</h2>
+        </div>
+        <span className="network-badge small-badge">BETA</span>
+      </div>
+      <AiPanel />
 
       <section className="contracts-section">
         <div className="section-heading">

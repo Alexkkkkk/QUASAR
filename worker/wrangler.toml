@@ -6,6 +6,9 @@ compatibility_date = "2026-12-01"
 binding = "CACHE"
 id = "aecc9cbc0089401b8625f58a5a2bd8ef"
 
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["0 6 * * *", "15 * * * *"]
 
