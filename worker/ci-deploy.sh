@@ -35,13 +35,23 @@ AUTH="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
 # ---------- 1. Проверка токена ----------
 echo "== проверка API-токена Cloudflare =="
 VER=$(curl -sS --max-time 30 -H "$AUTH" "${CF_API}/user/tokens/verify" || true)
-echo "$VER" | grep -q '"success":true' || fail "Cloudflare отверг CLOUDFLARE_API_TOKEN: ${VER}"
+if ! echo "$VER" | grep -q '"success":true'; then
+  if echo "$VER" | grep -q '9109'; then
+    fail "Токен ограничен по IP (code 9109: Cannot use the access token from location ...). GitHub-раннеры имеют произвольные IP, поэтому фильтр нужно снять: dash.cloudflare.com -> My Profile -> API Tokens -> QUASAR API token -> Edit -> IP Address Filtering -> удалить Allow-правило -> Save. Затем запустите workflow заново."
+  fi
+  fail "Cloudflare отверг CLOUDFLARE_API_TOKEN: ${VER}"
+fi
 
 # ---------- 2. Account ID ----------
 ACC="${CLOUDFLARE_ACCOUNT_ID:-}"
 if [ -z "$ACC" ]; then
   echo "== поиск account id =="
   ACCS=$(curl -sS --max-time 30 -H "$AUTH" "${CF_API}/accounts" || true)
+if ! echo "$ACCS" | grep -q '"success":true'; then
+  if echo "$ACCS" | grep -q '9109'; then
+    fail "Account ID не получен: токен ограничен по IP (code 9109). Снимите IP Address Filtering у токена QUASAR API token и перезапустите workflow."
+  fi
+fi
   ACC=$(printf '%s' "$ACCS" | python3 -c 'import sys,json;d=json.load(sys.stdin);r=d.get("result") or [];print(r[0]["id"] if r else "")' 2>/dev/null)
   [ -n "$ACC" ] || fail "Не удалось получить account id (ответ: ${ACCS}). Задайте секрет CLOUDFLARE_ACCOUNT_ID."
 fi
