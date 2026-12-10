@@ -103,6 +103,11 @@ export function ProtocolPanel() {
           {snapshot ? `Последние успешные данные от ${formatUpdatedAt(snapshot.fetchedAt)}. ` : 'Нет успешного ответа от testnet. '}
           {error} Следующая автоматическая проверка — не позднее чем через 30 сек.
         </p>
+      ) : snapshot?.stale ? (
+        <p className="rpc-status error-status" role="status">
+          Данные из кэша на {formatUpdatedAt(snapshot.fetchedAt)}. {snapshot.staleReason ?? 'Получить более свежий снимок пока не удалось.'}
+          {loading ? ' Проверяю обновления…' : ' Повторная проверка — автоматически.'}
+        </p>
       ) : (
         <p className="rpc-status" role="status">
           {snapshot ? `Обновлено ${formatUpdatedAt(snapshot.fetchedAt)} · проверка каждые 30 сек.` : 'Ожидание ответа TON testnet RPC…'}
