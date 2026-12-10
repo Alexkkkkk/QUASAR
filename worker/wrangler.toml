@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "942b459ec7744660a78dedbd648207d9"
+id = "aecc9cbc0089401b8625f58a5a2bd8ef"
 
 [triggers]
 crons = ["0 6 * * *", "15 * * * *"]
