@@ -68,6 +68,7 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         id: deploy
+        working-directory: telegram-mini-app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -84,7 +85,7 @@ jobs:
             echo "production=false" >> "$GITHUB_OUTPUT"
           fi
           echo "deploy branch: $BRANCH"
-          npx --yes wrangler@4 pages deploy telegram-mini-app/dist \
+          npx --yes wrangler@4 pages deploy dist \
             --project-name "$PAGES_PROJECT" --branch "$BRANCH" --commit-dirty=true
 
       - name: Smoke check production URL

@@ -1,14 +1,9 @@
 import { CONTRACTS, QSR_DECIMALS } from '../data/contracts';
 
-const TESTNET_RPC = 'https://testnet.toncenter.com/api/v2/jsonRPC';
 const DEFI_ADDRESS = CONTRACTS.find((contract) => contract.name === 'QuasarDeFi')!.address;
 const UNIT = 10n ** BigInt(QSR_DECIMALS);
-const MIN_REQUEST_INTERVAL_MS = 1_100;
-const INITIAL_BACKOFF_MS = 5_000;
-const MAX_BACKOFF_MS = 60_000;
-const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1_000;
-const REQUEST_TIMEOUT_MS = 12_000;
-const SNAPSHOT_STORAGE_KEY = `quasar:protocol-snapshot:testnet:${DEFI_ADDRESS}:v1`;
+const SNAPSHOT_STORAGE_KEY = `quasar:protocol-snapshot:testnet:${DEFI_ADDRESS}:v2`;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export interface ProtocolSnapshot {
   lpSupply: bigint;
@@ -16,140 +11,79 @@ export interface ProtocolSnapshot {
   qsrReserve: bigint;
   farmStaked: bigint;
   fetchedAt: Date;
+  stale: boolean;
+  staleReason?: string;
 }
 
-export class ToncenterRateLimitError extends Error {
-  constructor(public readonly retryAfterMs: number) {
-    const seconds = Math.max(1, Math.ceil(retryAfterMs / 1_000));
-    super(`Toncenter ограничил частоту запросов (HTTP 429). Повтор через ${seconds} сек.`);
-    this.name = 'ToncenterRateLimitError';
-  }
-}
-
-type ToncenterStackItem = [string, string] | { value?: unknown };
-type ToncenterPayload = {
-  code?: number;
-  ok?: boolean;
-  error?: { code?: number; message?: string };
-  result?: string | {
-    description?: string;
-    exit_code?: number;
-    stack?: unknown;
-  };
+type SnapshotPayload = {
+  lpSupply?: unknown;
+  tonReserve?: unknown;
+  qsrReserve?: unknown;
+  farmStaked?: unknown;
+  fetchedAt?: unknown;
+  stale?: unknown;
+  staleReason?: unknown;
+  error?: unknown;
+  hint?: unknown;
 };
 
-let lastRequestStartedAt = 0;
-let cooldownUntil = 0;
-let consecutiveRateLimits = 0;
 let inFlightSnapshot: Promise<ProtocolSnapshot> | null = null;
 
-function readInteger(item: ToncenterStackItem | undefined, method: string): bigint {
-  if (item === undefined) throw new Error(`${method}: ответ не содержит ожидаемое поле`);
-  const raw = Array.isArray(item) ? item[1] : item.value;
-  if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'bigint') {
-    return BigInt(raw);
+function parseSnapshot(payload: SnapshotPayload): ProtocolSnapshot {
+  if (typeof payload.lpSupply !== 'string'
+    || typeof payload.tonReserve !== 'string'
+    || typeof payload.qsrReserve !== 'string'
+    || typeof payload.farmStaked !== 'string'
+    || typeof payload.fetchedAt !== 'string') {
+    throw new Error('Сервер вернул неполный снимок данных QUASAR');
   }
-  throw new Error(`${method}: некорректное числовое значение`);
+  const fetchedAt = new Date(payload.fetchedAt);
+  if (Number.isNaN(fetchedAt.getTime())) throw new Error('Сервер вернул некорректное время снимка');
+  return {
+    lpSupply: BigInt(payload.lpSupply),
+    tonReserve: BigInt(payload.tonReserve),
+    qsrReserve: BigInt(payload.qsrReserve),
+    farmStaked: BigInt(payload.farmStaked),
+    fetchedAt,
+    stale: payload.stale === true,
+    staleReason: typeof payload.staleReason === 'string' ? payload.staleReason : undefined,
+  };
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-function retryAfterFromHeader(value: string | null): number | null {
-  if (!value) return null;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
-  const date = Date.parse(value);
-  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
-}
-
-function rateLimitError(retryAfterMs: number): ToncenterRateLimitError {
-  const boundedDelay = Math.min(MAX_RETRY_AFTER_MS, Math.max(INITIAL_BACKOFF_MS, retryAfterMs));
-  cooldownUntil = Math.max(cooldownUntil, Date.now() + boundedDelay);
-  return new ToncenterRateLimitError(cooldownUntil - Date.now());
-}
-
-async function waitForRequestSlot(): Promise<void> {
-  const cooldown = cooldownUntil - Date.now();
-  if (cooldown > 0) throw new ToncenterRateLimitError(cooldown);
-
-  const spacing = MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestStartedAt);
-  if (spacing > 0) await delay(spacing);
-
-  const remainingCooldown = cooldownUntil - Date.now();
-  if (remainingCooldown > 0) throw new ToncenterRateLimitError(remainingCooldown);
-  lastRequestStartedAt = Date.now();
-}
-
-async function runGetter(method: 'poolInfo' | 'farmInfo'): Promise<ToncenterStackItem[]> {
-  await waitForRequestSlot();
+async function loadProtocolSnapshot(): Promise<ProtocolSnapshot> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
   try {
     let response: Response;
     try {
-      response = await fetch(TESTNET_RPC, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      response = await fetch('/api/protocol-snapshot', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
         signal: controller.signal,
-        body: JSON.stringify({
-          id: `quasar-${method}`,
-          jsonrpc: '2.0',
-          method: 'runGetMethod',
-          params: { address: DEFI_ADDRESS, method, stack: [] },
-        }),
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new Error('Toncenter не ответил за 12 секунд');
+        throw new Error('Сервер данных QUASAR не ответил за 15 секунд');
       }
       throw error;
     }
 
-    let payload: ToncenterPayload = {};
+    let payload: SnapshotPayload;
     try {
-      payload = await response.json() as ToncenterPayload;
+      payload = await response.json() as SnapshotPayload;
     } catch {
-      if (response.status !== 429) throw new Error(`Toncenter вернул HTTP ${response.status} без JSON-ответа`);
+      throw new Error(`Сервер данных QUASAR вернул HTTP ${response.status} без JSON-ответа`);
     }
-
-    const isRateLimited = response.status === 429
-      || payload.code === 429
-      || payload.error?.code === 429
-      || payload.result === 'Ratelimit exceed';
-
-    if (isRateLimited) {
-      const fallback = Math.min(MAX_BACKOFF_MS, INITIAL_BACKOFF_MS * 2 ** consecutiveRateLimits);
-      consecutiveRateLimits += 1;
-      throw rateLimitError(Math.max(fallback, retryAfterFromHeader(response.headers.get('Retry-After')) ?? 0));
+    if (!response.ok) {
+      const message = typeof payload.error === 'string' ? payload.error : `Ошибка сервера данных: HTTP ${response.status}`;
+      const hint = typeof payload.hint === 'string' ? payload.hint : '';
+      throw new Error(hint ? `${message}. ${hint}` : message);
     }
-
-    const result = typeof payload.result === 'object' && payload.result !== null ? payload.result : null;
-    if (!response.ok || !Array.isArray(result?.stack) || result.exit_code !== 0) {
-      throw new Error(payload.error?.message ?? result?.description ?? `HTTP ${response.status}`);
-    }
-
-    return result.stack as ToncenterStackItem[];
+    return parseSnapshot(payload);
   } finally {
     window.clearTimeout(timeout);
   }
-}
-
-async function loadProtocolSnapshot(): Promise<ProtocolSnapshot> {
-  // Toncenter's unauthenticated limit is 1 request/second. Keep the two getters
-  // sequential and leave a safety margin instead of bursting with Promise.all.
-  const pool = await runGetter('poolInfo');
-  const farm = await runGetter('farmInfo');
-  consecutiveRateLimits = 0;
-  return {
-    lpSupply: readInteger(pool[0], 'poolInfo'),
-    tonReserve: readInteger(pool[1], 'poolInfo'),
-    qsrReserve: readInteger(pool[2], 'poolInfo'),
-    farmStaked: readInteger(farm[0], 'farmInfo'),
-    fetchedAt: new Date(),
-  };
 }
 
 export function fetchProtocolSnapshot(): Promise<ProtocolSnapshot> {
@@ -180,6 +114,8 @@ export function readCachedProtocolSnapshot(): ProtocolSnapshot | null {
       qsrReserve: BigInt(value.qsrReserve),
       farmStaked: BigInt(value.farmStaked),
       fetchedAt,
+      stale: true,
+      staleReason: 'Сохранено на устройстве; проверяю обновления сети',
     };
   } catch {
     return null;
