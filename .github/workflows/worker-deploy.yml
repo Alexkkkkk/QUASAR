@@ -1,0 +1,44 @@
+name: Worker deploy (Cloudflare)
+
+# Деплой Telegram-бота @Quasar_2026_bot на Cloudflare Workers и автопостановка вебхука.
+# Значения берутся только из секретов репозитория, в коде их нет.
+#
+# Нужные секреты (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN   — My Profile -> API Tokens -> шаблон "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  — необязательно (иначе определяется автоматически)
+#   BOT_TOKEN              — BotFather -> /mybots -> @Quasar_2026_bot -> API Token
+#   WEBHOOK_SECRET         — любая строка [A-Za-z0-9_-], ставится и в Telegram, и в воркер
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/worker-deploy.yml'
+
+concurrency:
+  group: worker-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy worker and configure Telegram webhook
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: bash worker/ci-deploy.sh
