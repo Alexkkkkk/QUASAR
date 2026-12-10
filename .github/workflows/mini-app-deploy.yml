@@ -1,0 +1,104 @@
+name: Mini App deploy (Cloudflare Pages)
+
+# Автодеплой Telegram Mini App: любой push в telegram-mini-app/** пересобирает
+# приложение и публикует его на Cloudflare Pages (проект quasar-mini-app).
+# Пуш в любую ветку запускает сборку: main и ручной запуск публикуют production,
+# остальные ветки получают preview-деплой своей ветки.
+#
+# Секреты (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN   — токен с правом Cloudflare Pages: Edit
+#   CLOUDFLARE_ACCOUNT_ID  — id аккаунта
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'telegram-mini-app/**'
+      - '.github/workflows/mini-app-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mini-app-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PAGES_PROJECT: quasar-mini-app
+  PAGES_URL: https://quasar-mini-app.pages.dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install and build Mini App
+        working-directory: telegram-mini-app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build stamp and manifest origin check
+        working-directory: telegram-mini-app
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          python3 - "$SHA" <<'PY'
+          import json, pathlib, sys
+          sha = sys.argv[1]
+          idx = pathlib.Path('dist/index.html')
+          html = idx.read_text(encoding='utf-8')
+          stamp = '<meta name="quasar-build" content="%s" />' % sha
+          assert '<div id="root">' in html, 'root div missing'
+          idx.write_text(html.replace('<div id="root">', stamp + '<div id="root">', 1), encoding='utf-8')
+          m = json.loads(pathlib.Path('dist/tonconnect-manifest.json').read_text(encoding='utf-8'))
+          assert m['url'] == 'https://quasar-mini-app.pages.dev', m['url']
+          assert m['iconUrl'].startswith('https://quasar-mini-app.pages.dev/'), m['iconUrl']
+          print('build stamp:', sha, '| manifest origin OK')
+          PY
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN не задан в секретах репозитория"
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            BRANCH="main"
+            echo "production=true" >> "$GITHUB_OUTPUT"
+          else
+            BRANCH="${{ github.ref_name }}"
+            echo "production=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "deploy branch: $BRANCH"
+          npx --yes wrangler@4 pages deploy telegram-mini-app/dist \
+            --project-name "$PAGES_PROJECT" --branch "$BRANCH" --commit-dirty=true
+
+      - name: Smoke check production URL
+        if: steps.deploy.outputs.production == 'true'
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          for i in $(seq 1 8); do
+            echo "smoke check attempt $i/8"
+            HTML=$(curl -fsS "$PAGES_URL/" || true)
+            if printf '%s' "$HTML" | grep -q "quasar-build\" content=\"$SHA\""; then
+              echo "live build stamp = $SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::живая страница не отдала build stamp $SHA"
+          exit 1
