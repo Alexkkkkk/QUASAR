@@ -1,6 +1,15 @@
 // Cloudflare Worker for @Quasar_2026_bot. All credentials are Worker secrets.
 const STARS_AMOUNT = 50;
 const CACHE_TTL = 60;
+const AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const AI_MAX_TOKENS = 768;
+const AI_MAX_QUESTION_LENGTH = 1000;
+const AI_SYSTEM_PROMPTS = {
+  ru:
+    "Ты — встроенный AI-ассистент Telegram-бота протокола QUASAR (TON Jetton и DeFi прототип, testnet). Отвечай кратко, по-русски и по существу. Не давай инвестиционных советов: QUASAR не запущен в mainnet и не проходил независимый аудит — напомни об этом, если вопрос касается денег или переводов. Если вопрос не о QUASAR, TON или криптовалютах — просто кратко ответь по существу.",
+  en:
+    "You are the built-in AI assistant of the QUASAR Telegram bot (a TON Jetton and DeFi prototype on testnet). Answer briefly and to the point. Do not give investment advice: QUASAR is not in mainnet and has not been independently audited - mention that when a question concerns money or transfers. If the question is not about QUASAR, TON or crypto, just answer briefly.",
+};
 const CONTRACTS = [
   [
     "QuasarMasterCore",
@@ -42,6 +51,9 @@ const TEXT = {
     farm: "<b>Фарминг</b>",
     stats: "<b>Статистика</b>",
     status: "🟢 Бот работает.",
+    aiUsage:
+      "🤖 Спросите AI: /ai <вопрос> — или просто напишите вопрос обычным сообщением. Ассистент работает на Workers AI и отвечает кратко.",
+    aiError: "🤖 AI-слой сейчас недоступен. Попробуйте позже или напишите /help.",
   },
   en: {
     menu: "⚡️ <b>QUASAR</b> — testnet bot",
@@ -57,6 +69,9 @@ const TEXT = {
     farm: "<b>Farming</b>",
     stats: "<b>Statistics</b>",
     status: "🟢 Bot is running.",
+    aiUsage:
+      "🤖 Ask the AI: /ai <question> — or just type your question as a regular message. The assistant runs on Workers AI and answers briefly.",
+    aiError: "🤖 The AI layer is unavailable right now. Try again later or send /help.",
   },
 };
 const t = (lang, key) => (TEXT[lang] || TEXT.ru)[key];
@@ -80,6 +95,9 @@ const inlineKeyboard = (lang) => ({
     [
       { text: lang === "en" ? "📢 Digest" : "📢 Дайджест", callback_data: "subscribe" },
       { text: lang === "en" ? "⭐️ Support" : "⭐️ Поддержать", callback_data: "support" },
+    ],
+    [
+      { text: lang === "en" ? "🤖 Ask AI" : "🤖 Спросить AI", callback_data: "ai-hint" },
     ],
     [
       {
@@ -195,6 +213,12 @@ async function handleUpdate(update, env) {
   }
   if (command === "subscribe") return toggleSubscription(chatId, env);
   if (command === "support") return support(chatId, env);
+  if (command === "ai") {
+    const question = text.replace(/^\/ai(?:@\S+)?\s*/, "").trim();
+    if (!question) return send(env, chatId, t(lang, "aiUsage"));
+    const answer = await aiReply(env, question, lang);
+    return send(env, chatId, answer ?? t(lang, "aiError"));
+  }
   const output = await render(
     command || (text === "/start" ? "start" : ""),
     chatId,
@@ -213,6 +237,8 @@ async function handleUpdate(update, env) {
     return broadcast(env, chatId, announcement, lang);
   }
   if (command) return send(env, chatId, t(lang, "help"));
+  const aiAnswer = await aiReply(env, text, lang);
+  if (aiAnswer) return send(env, chatId, aiAnswer);
   await send(
     env,
     chatId,
@@ -246,6 +272,7 @@ async function render(command, chatId, lang, env) {
       ? `${t(lang, "stats")}\nActive users (24h): <b>${active}</b>\nUsers tracked: <b>${users}</b>\nMessages processed: <b>${total}</b>\nStars donations: <b>${donations}</b>`
       : `${t(lang, "stats")}\nАктивны за 24 ч: <b>${active}</b>\nВсего пользователей: <b>${users}</b>\nОбработано сообщений: <b>${total}</b>\nДонатов Stars: <b>${donations}</b>`;
   }
+  if (command === "ai-hint") return t(lang, "aiUsage");
   return null;
 }
 
@@ -547,4 +574,45 @@ async function telegram(env, method, body) {
 }
 async function getLang(env, chatId) {
   return (await env.CACHE?.get(`lang:${chatId}`)) === "en" ? "en" : "ru";
+}
+
+// AI-слой: Workers AI binding (env.AI) с резервным REST-вызовом.
+async function aiReply(env, question, lang) {
+  try {
+    const reply = await runAi(env, [
+      { role: "system", content: AI_SYSTEM_PROMPTS[lang] || AI_SYSTEM_PROMPTS.ru },
+      { role: "user", content: String(question).slice(0, AI_MAX_QUESTION_LENGTH) },
+    ]);
+    if (!reply) return null;
+    return `🤖 <b>QUASAR AI</b>\n${esc(reply)}`;
+  } catch (error) {
+    console.error("ai request failed", error?.message || "");
+    return null;
+  }
+}
+
+async function runAi(env, messages) {
+  if (env.AI?.run) {
+    const result = await env.AI.run(AI_MODEL, { messages, max_tokens: AI_MAX_TOKENS });
+    const text = typeof result === "string" ? result : result?.response;
+    return typeof text === "string" && text.trim() ? text.trim() : null;
+  }
+  if (env.CF_ACCOUNT_ID && env.CF_API_TOKEN) {
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/${AI_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${env.CF_API_TOKEN}`,
+        },
+        body: JSON.stringify({ messages, max_tokens: AI_MAX_TOKENS }),
+      },
+    );
+    if (!response.ok) throw new Error(`workers ai http ${response.status}`);
+    const payload = await response.json();
+    const text = payload?.result?.response;
+    return typeof text === "string" && text.trim() ? text.trim() : null;
+  }
+  throw new Error("AI binding is not configured");
 }

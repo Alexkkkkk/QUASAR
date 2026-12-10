@@ -5,6 +5,7 @@ import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
 import { hasTelegramContext, initializeTelegramWebApp } from './lib/telegram';
+import { AiPanel } from './components/AiPanel';
 
 const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin).toString();
 
@@ -82,6 +83,15 @@ function MiniApp() {
         <span className="network-badge small-badge">TESTNET</span>
       </div>
       <ProtocolPanel />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
+          <p className="eyebrow">AI ASSISTANT</p>
+          <h2>AI-ассистент</h2>
+        </div>
+        <span className="network-badge small-badge">WORKERS AI</span>
+      </div>
+      <AiPanel />
 
       <div className="section-heading section-heading-spaced">
         <div>
