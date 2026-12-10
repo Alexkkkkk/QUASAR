@@ -19,11 +19,14 @@ The following four contract accounts are active on TON testnet:
 | `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Active; tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
 | `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Active; tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`; `get_min_delay() = 259200` seconds |
 
-On-chain code hashes for Wallet, DeFi and Timelock match the locally pinned BOC
-artifacts. The separate `QuasarMaster`, staking, vesting and referral targets
-are not confirmed on testnet. Deployment evidence does not complete the
-functional scenarios for governance, CPMM, swaps, liquidity, LP/farming,
-deferred payouts or delayed admin calls.
+The historical rehearsal record reports that on-chain code hashes for Wallet,
+DeFi and Timelock match the locally pinned BOC artifacts. It does not include
+the raw account-code BOCs or per-contract hash outputs needed to reproduce that
+comparison; use [`BUILD_HASH_METHOD.md`](BUILD_HASH_METHOD.md) and attach fresh
+outputs before independent sign-off. The separate `QuasarMaster`, staking,
+vesting and referral targets are not confirmed on testnet. Deployment evidence
+does not complete the functional scenarios for governance, CPMM, swaps,
+liquidity, LP/farming, deferred payouts or delayed admin calls.
 
 ## Reproducible contract generation
 

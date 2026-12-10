@@ -2,33 +2,37 @@
 
 > Рабочий чеклист для подготовки и проверки Stage B. Он не заменяет governance approval, независимое ревью, on-chain evidence или подпись release pack и сам по себе не закрывает Gate 8.
 
-Ниже — полный чеклист, собранный из собственного определения гейта 8 в репозитории, а не из общих соображений. Первое, что важно знать: в репозитории нет отдельного файла-чеклиста для гейта 8 — гейт определён строкой в таблице гейтов, матрицей сценариев, ранбуком и машинным валидатором evidence, и эти четыре источника не согласованы между собой по нумерации. Поэтому чеклист ниже — предлагаемый черновик (draft), а конфликт нумерации вынесен в отдельный блок как блокер, который надо закрыть до прогона.
+Ниже — рабочий чеклист Stage B. Матрица, runbook и evidence-шаблон используют B5–B9 как фазы; обязательные scenario IDs, contract и category берутся из машинного валидатора. B10 — отдельная сверка baseline/diff, а не scenario ID. Эта документационная синхронизация не меняет on-chain статусы и не закрывает Gate 8.
 
 1. Как гейт 8 определён в репозитории
 
 | Источник | Формулировка |
 |---|---|
-| docs/RELEASE_GATES_STATUS.md (строка 8 таблицы) | «Disposable testnet rehearsal — on-chain stage (deploy, happy, reject, bounce, reconciliation)» — статус OPEN — HUMAN, evidence: «B1–B4 recorded… complete B5–B10, including pre-run snapshot and reconciliation»; owner: deployer + governance |
-| docs/RELEASE_GATES_STATUS.md (раздел Consequences) | «Gate 8 (on-chain rehearsal) remains OPEN because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate» |
-| docs/TESTNET_REHEARSAL_RUNBOOK.md (Stage B, Acceptance) | «B5–B10 still require on-chain records and reconciliation; gate 8 remains open» |
-| docs/TESTNET_REHEARSAL_EVIDENCE.md | Перечисляет, что обязан содержать evidence: полный 40-символьный commit, адреса + code/StateInit hashes для Master/Wallet/DeFi/Timelock, 5 ролей, все 10 сценариев с PASS + tx hash + trace + время наблюдения, 3 подтверждения |
-| scripts/testnet_rehearsal_check.ts | Машинный валидатор: 16 обязательных scenario id, fail-closed при PENDING/BLOCKED/отсутствии tx hash |
+| docs/RELEASE_GATES_STATUS.md (строка 8 таблицы) | Статус OPEN — HUMAN; B1–B4 deployment facts recorded; B5–B9 require 16 scenario IDs, and B10 requires a separate pre-run snapshot/reconciliation |
+| docs/RELEASE_GATES_STATUS.md (раздел Consequences) | Gate 8 remains OPEN until the on-chain scenarios B5–B9 and the B10 reconciliation are complete; repository-side gate 9 does not close the rehearsal gate |
+| docs/TESTNET_REHEARSAL_RUNBOOK.md (Stage B, Acceptance) | All 16 B5–B9 scenario IDs and a separate B10 reconciliation report remain outstanding; gate 8 remains open |
+| docs/TESTNET_REHEARSAL_EVIDENCE.md | Evidence включает полный 40-символьный commit, адреса + code/StateInit hashes для Master/Wallet/DeFi/Timelock, 5 различных ролей, все 16 scenario IDs с PASS + tx hash + trace + временем наблюдения, отдельный B10 diff и 3 подтверждения |
+| scripts/testnet_rehearsal_check.ts | Машинный валидатор: 16 обязательных scenario IDs, fail-closed при PENDING/BLOCKED/отсутствии tx hash |
 
 Ключевое правило закрытия (из RELEASE_GATES_STATUS.md, раздел Reading rules): «A checkbox in the two checklists is signed by humans only; this file never ticks them». То есть валидатор со статусом GO не закрывает гейт 8 — он лишь подтверждает структурную полноту evidence.
 
-2. Блокер №1: три несовместимые нумерации B5–B10
+2. Согласованный scenario ID и фазовый план
 
-| Источник | B5 | B6 | B7 | B8 | B9 | B10 |
-|---|---|---|---|---|---|---|
-| docs/REHEARSAL_SCENARIO_MATRIX.md | Happy path: mint, transfer, burn | DeFi: liquidity, swap, farming | Timelock queue → execute после задержки | Reject: unauthorized / bad params / insufficient balance | Bounce: malformed, under-gas, cross-contract | Reconciliation |
-| docs/RELEASE_EVIDENCE_TEMPLATE.md (L40–45) | unauthorized admin rejected | over-balance transfer rejected | timelock early/wrong-target rejected | malformed/under-gas bounce | cross-contract bounce | reconciliation diff |
-| scripts/testnet_rehearsal_check.ts | 16 гранулярных id: master-mint, master-transfer, master-burn, master-unauthorized-admin, wallet-transfer, wallet-insufficient-balance, wallet-bounce-accounting, defi-liquidity, defi-swap, defi-farming, defi-bounce, timelock-execute-after-delay, timelock-execute-too-early, timelock-invalid-target, all-invalid-message, all-underfunded-bounce | | | | | |
+| Фаза | Scenario IDs из валидатора |
+|---|---|
+| B5 — Master/Wallet happy paths | `master-mint`, `master-transfer`, `master-burn`, `wallet-transfer` |
+| B6 — DeFi happy paths | `defi-liquidity`, `defi-swap`, `defi-farming` |
+| B7 — Timelock | `timelock-execute-after-delay`, `timelock-execute-too-early`, `timelock-invalid-target` |
+| B8 — другие rejection cases | `master-unauthorized-admin`, `wallet-insufficient-balance`, `all-invalid-message` |
+| B9 — bounce cases | `wallet-bounce-accounting`, `defi-bounce`, `all-underfunded-bounce` |
+| B10 — reconciliation | Отдельный baseline/diff отчёт; scenario ID в валидаторе отсутствует |
 
-- [ ] Выбрать нумерацию-эталон. Рекомендация: id валидатора — источник истины, потому что он машинно проверяется и падает fail-closed; B5–B9 матрицы трактовать как фазы прогона.
-- [ ] Привести docs/RELEASE_EVIDENCE_TEMPLATE.md (L40–45) к id валидатора — сейчас там 6 строк с другим смыслом, из-за чего заполненный по шаблону пак не пройдёт testnet:rehearsal:check.
-- [ ] Сверить матрицу с валидатором: в матрице «happy path» — одна строка B5 (mint+transfer+burn), в валидаторе это три отдельных id с тремя разными tx hash. Планировать три отдельные транзакции, не одну.
+`docs/RELEASE_EVIDENCE_TEMPLATE.md` содержит отдельную строку на каждый из 16
+обязательных ID с contract/category из валидатора. Для `all-invalid-message`
+evidence-ссылка должна включать hash и trace каждой проверяемой цели; поле
+`txHash` содержит основной hash сценария.
 
-3. Блокер №2: master-* сценарии против неразвёрнутого контракта
+3. Human blocker: master-* сценарии против неразвёрнутого контракта
 
 Валидатор требует contract: "QuasarMaster" для master-mint/master-transfer/master-burn, а docs/TESTNET_DEPLOY_CHECKLIST.md прямо говорит: «The separate QuasarMaster, staking, vesting and referral targets are not confirmed on testnet». При этом contracts.master в evidence-документе указывает на адрес QuasarMasterCore (kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei), у которого в ABI всего 3 сообщения (docs/abi/quasar-master-core.json, 3 msgs) против 56 у QuasarMaster.
 
@@ -77,9 +81,9 @@ python3 scripts/b10_reconciliation.py capture --out artifacts/b10-pre.json
 - [ ] Обязательно задать все четыре env-переменные. Начиная со схемы `quasar-b10-reconciliation-v2` (scripts/b10_reconciliation.py) capture/compare fail-closed: без всех четырёх адресов и без schema v2 baseline команда завершается ошибкой вместо молчаливой сверки только master. Старые v1-snapshot'ы нужно переснять.
 - [ ] Baseline снят после деплоя модулей, но до B5–B9 (иначе сверка покажет дельты от деплоя).
 - [ ] Хранить рядом fingerprint'ы: state, code_hash, balance, last_transaction_lt по каждому из 4 адресов.
-- [ ] Сверить code_hash из baseline с локально закреплёнными BOC (в TESTNET_REHEARSAL_EVIDENCE.md заявлено совпадение — воспроизвести самому).
+- [ ] Сверить TON cell representation hash локального code BOC с read-only account-code BOC через `scripts/ton_code_hash.mjs`; B10 `code_hash` (SHA-256 сериализованного BOC) использовать только для сравнения baseline/post-run fingerprint. См. `docs/BUILD_HASH_METHOD.md`.
 
-8. Фаза 3 — B5–B9: 13 функциональных сценариев
+8. Фаза 3 — B5–B9: 14 per-contract scenario IDs
 
 Для каждого: сохранить tx hash, ссылку на trace и observedAt в ISO. Минимальный газ — отдельная строка в матрице (under-gas идёт в bounce).
 
@@ -100,15 +104,18 @@ python3 scripts/b10_reconciliation.py capture --out artifacts/b10-pre.json
 | timelock-execute-too-early | timelock | failure | Execute до срока отклоняется | tx hash + exit code + queue-time |
 | timelock-invalid-target | timelock | failure | Невалидная цель queue/execute отклоняется | tx hash + exit code |
 
+Эти 14 per-contract сценариев не включают два сценария с `contract: "all"`,
+которые перечислены отдельно ниже.
+
 - [ ] Для failure/bounce сценариев status: "PASS" означает «ожидаемый отказ воспроизведён», а не «вызов прошёл». Валидатор проверяет только status === "PASS", семантику обеспечивает человек — поэтому в evidence строкой писать ожидаемый exit code.
 - [ ] Задокументировать фактический exit code рядом с ожидаемым; расхождение = FAIL, а не «допустимое отличие».
 - [ ] success: false в Toncenter ≠ провал сценария: abort-сценарии технически проходят как транзакция с кодом выхода. В evidence требовать именно exit code, не boolean.
 
-9. Фаза 4 — B9/all-*: сквозные отказы
+9. Фаза 4 — два cross-contract сценария `all-*` (фазы B8 и B9)
 
 | id | Что нужно | Evidence |
 |---|---|---|
-| all-invalid-message | Мусорный/неизвестный opcode в мастер, кошелёк и DeFi; каждый отвечает предсказуемым abort | tx hash + exit code по каждому адресу |
+| all-invalid-message | Мусорный/неизвестный opcode в мастер, кошелёк и DeFi; каждый отвечает предсказуемым abort | Основной tx hash; evidence-ссылка на tx hash + exit code по каждой цели |
 | all-underfunded-bounce | Сообщение с value ниже газа → bounce; балансы всех аккаунтов неизменны | bounce tx hash + state до/после |
 
 - [ ] Проверить bounce на кросс-контрактном пути (DeFi → wallet), а не только внутри одного контракта.
@@ -171,12 +178,12 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 | B4 Timelock deploy, tx 6ed9aee6…, get_min_delay=259200 | RECORDED, 2026-12-09 04:08:31 UTC | там же |
 | B2 Wallet | RECORDED с оговоркой: аккаунт старше транзакций 9 декабря, новой tx нет | там же + TESTNET_REHEARSAL_EVIDENCE.md |
 | Скрипты сверки и валидатор | готовы | scripts/b10_reconciliation.py, scripts/testnet_rehearsal_check.ts |
-| B5–B10 | PENDING (все) | docs/REHEARSAL_SCENARIO_MATRIX.md |
+| B5–B9 (16 scenario IDs) + B10 reconciliation | PENDING (все) | docs/REHEARSAL_SCENARIO_MATRIX.md |
 
 14. Что я не делал и почему
 
-- Этот документ добавлен в репозиторий отдельным draft PR. Он не изменяет статусы B5–B10 и не меняет строку Gate 8 в `docs/RELEASE_GATES_STATUS.md`.
+- Эта документационная синхронизация не меняет статусы B5–B9/B10 и не меняет строку Gate 8 в `docs/RELEASE_GATES_STATUS.md`.
 - Ни одного сценария не прогонял: нужны testnet-ключи, баланс и 72 часа реального времени. Выдуманных tx hash в чеклисте нет — все приведённые взяты из документов репозитория.
 - Stage A должен быть воспроизведён на чистом checkout с Acton 1.2.1; успешный локальный dry-run не заменяет повтор второго оператора.
 
-Итог: гейт 8 закрывается не «прогоном десяти сценариев», а согласованием трёх нумераций, решением по master-* контракту, baseline'ом сверки по всем четырём адресам, 72-часовым окном timelock и машинно проверенным evidence-паком с 16 сценариями — плюс подписью независимого ревьюера, без которой строка 8 в RELEASE_GATES_STATUS.md не меняется.
+Итог: Gate 8 остаётся открытым до завершения 16 сценариев B5–B9, B10 reconciliation по четырём адресам, 72-часового окна timelock и human approvals. Также остаётся открытым governance-решение о целевом контракте для сценариев master-*.

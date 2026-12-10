@@ -7,7 +7,7 @@ Evidence обязан содержать:
 - полный 40-символьный release commit;
 - адреса и code/StateInit hashes для Master, Wallet, DeFi и AdminTimelock;
 - публичные адреса owner, admin, guardian, treasury и oracle;
-- все 10 сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения;
+- все 16 scenario IDs из `REQUIRED_SCENARIOS` в `scripts/testnet_rehearsal_check.ts`, каждый с `PASS`, transaction hash, ссылкой на trace и временем наблюдения; B10 reconciliation прилагается отдельным diff-отчётом;
 - три подтверждения: security review, key verification и независимая репетиция.
 
 Файл не должен содержать mnemonic, seed, private key, API token или иные секреты. Валидатор проверяет только структуру и согласованность предоставленного evidence. Он не подтверждает подписи, не заменяет независимый аудит, не получает данные из TON и не отправляет транзакции.
@@ -15,8 +15,10 @@ Evidence обязан содержать:
 ## Read-only on-chain snapshot от 2026-12-09
 
 Toncenter account-state данные и Tonviewer-проверка подтверждают, что следующие
-аккаунты активны. On-chain code hashes Wallet, DeFi и Timelock совпали с локально
-закреплёнными BOC-артефактами.
+аккаунты активны. Историческая запись утверждает, что code hashes Wallet, DeFi
+и Timelock совпали с локально закреплёнными BOC-артефактами, но не содержит
+исходные account-code BOC или per-contract hash outputs. Для независимого
+подтверждения сравнение нужно воспроизвести по процедуре ниже.
 
 | Компонент | Адрес | Подтверждение |
 |---|---|---|

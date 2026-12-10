@@ -1,7 +1,7 @@
 # QUASAR — Disposable Testnet Rehearsal Runbook
 
 Status: **B1–B4 recorded; remaining on-chain rehearsal is HUMAN-required.**
-Date: 2026-12-09. Rule: **no step here may broadcast without the separately approved
+Date: 2026-12-10. Rule: **no step here may broadcast without the separately approved
 governance decision** (see `TESTNET_DEPLOY_CHECKLIST.md`). This runbook splits the
 rehearsal into a machine-executable dry-run stage and a manual on-chain stage.
 
@@ -46,15 +46,21 @@ Run matrix (full scenario detail: `docs/REHEARSAL_SCENARIO_MATRIX.md`):
 | B2 | Deploy QuasarWallet for owner/core pair | Active account at [address](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe); account predates 2026-12-09, no new Wallet tx confirmed | account state and code-hash comparison in `TESTNET_REHEARSAL_EVIDENCE.md` |
 | B3 | Deploy QuasarDeFi with pinned `STATEINIT_TIME` | Confirmed active on 2026-12-09; [address](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
 | B4 | Deploy QuasarAdminTimelock with delay ≥72 hours | Confirmed active on 2026-12-09; `get_min_delay() = 259200` seconds; [address](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f` |
-| B5 | Happy path: mint → transfer → burn | Emulator scripts and local tests, then separately approved manual sends | tx hashes and getter reconciliation |
-| B6 | DeFi: liquidity, swap and farming paths | Separately approved manual sends / scripts | tx hashes, getter results and reward-state record |
-| B7 | Timelock queue then execute after delay | Separately approved manual sends / scripts | queued/execute tx hashes and elapsed-delay proof |
-| B8 | Reject unauthorized call, bad params or insufficient balance | Separately approved negative-path sends → expect abort | abort/exit result and transaction trace |
-| B9 | Bounce handling for malformed, under-gas and cross-contract messages | Separately approved malformed/low-value sends | bounce tx hashes and unchanged-accounting check |
-| B10 | Reconciliation | `scripts/b10_reconciliation.py` against pre-run snapshot | diff report, zero unexplained deltas |
+| B5 | Master and wallet happy paths: mint, transfer and burn | `master-mint`, `master-transfer`, `master-burn`, `wallet-transfer`; emulator tests, then separately approved manual sends | One primary tx hash per ID and getter reconciliation; attach every related trace |
+| B6 | DeFi happy paths: liquidity, swap and farming | `defi-liquidity`, `defi-swap`, `defi-farming`; separately approved manual sends | Tx hashes, getter results and reward-state record |
+| B7 | Timelock: execute after delay, reject early execution and invalid target | `timelock-execute-after-delay`, `timelock-execute-too-early`, `timelock-invalid-target` | Queue/execute hashes, elapsed-delay proof and expected exit codes |
+| B8 | Other rejection paths | `master-unauthorized-admin`, `wallet-insufficient-balance`, `all-invalid-message`; separately approved negative-path sends | Expected exit codes and traces; `all-invalid-message` evidence must link each affected contract trace |
+| B9 | Bounce handling | `wallet-bounce-accounting`, `defi-bounce`, `all-underfunded-bounce`; separately approved malformed/low-value sends | Bounce hashes and unchanged-accounting checks; include cross-contract traces where applicable |
+| B10 | Reconciliation against the pre-run snapshot | `scripts/b10_reconciliation.py` after the B5–B9 scenarios; B10 is not a validator scenario ID | Diff report with zero unexplained deltas; explain every balance and last-transaction delta |
+
+The 16 scenario IDs, their expected contract and category are defined by
+`REQUIRED_SCENARIOS` in `scripts/testnet_rehearsal_check.ts` and listed in
+`docs/RELEASE_EVIDENCE_TEMPLATE.md`. `PASS` for a rejection or bounce means the
+expected abort/bounce was observed; record its exit result and trace.
 
 **Acceptance for Stage B:** B1–B4 have the deployment/state evidence listed above.
-B5–B10 still require on-chain records and reconciliation; gate 8 remains open.
+B5–B9 still require on-chain records for all 16 IDs; B10 requires a separate
+pre/post-run reconciliation report. Gate 8 remains open.
 Only after the relevant module deployment evidence and B1–B10 may
 `website/deployment.json` be updated — by the separately approved deployment
 decision, not by this runbook. The current file intentionally contains only the

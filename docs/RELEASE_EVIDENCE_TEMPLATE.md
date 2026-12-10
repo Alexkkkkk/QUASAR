@@ -31,18 +31,53 @@ line), plus CI run URLs:
 
 ## 3. Testnet rehearsal evidence (Stage B)
 
-| Step | tx hash / result | Notes |
+### Deployment records (B1–B4)
+
+| Step | Address / transaction hash / result | Evidence reference |
 |---|---|---|
-| B1 deploy master | | |
-| B2 deploy wallet/DeFi/timelock | | |
-| B3 mint/transfer/burn | | |
-| B4 liquidity/swap/farm + timelock execute | | |
-| B5 unauthorized admin rejected | | |
-| B6 over-balance transfer rejected | | |
-| B7 timelock early/wrong-target rejected | | |
-| B8 malformed/under-gas bounce | | |
-| B9 cross-contract bounce | | |
-| B10 reconciliation diff | | |
+| B1 `QuasarMasterCore` account/deployment | | |
+| B2 `QuasarWallet` account/deployment; state whether a new transaction is confirmed | | |
+| B3 `QuasarDeFi` account/deployment | | |
+| B4 `QuasarAdminTimelock` account/deployment; include observed `get_min_delay()` | | |
+
+### Functional scenarios (B5–B9)
+
+The scenario ID, contract and category must match `REQUIRED_SCENARIOS` in
+`scripts/testnet_rehearsal_check.ts`. Record one primary transaction hash per
+row; for a multi-transaction scenario, the evidence reference must link every
+transaction hash and trace. `PASS` means the expected outcome was observed,
+including an expected abort or bounce.
+
+The master target is a HUMAN decision gate: the validator labels `master-*`
+scenarios `QuasarMaster`, while the currently recorded master address is
+`QuasarMasterCore`. Do not claim those scenarios passed against that address
+until governance records the target decision or an approved deployment changes
+the target.
+
+| Scenario ID | Contract | Category | Status | Primary tx hash | Evidence reference | Observed at (UTC) |
+|---|---|---|---|---|---|---|
+| `master-mint` | `QuasarMaster` | `happy` | | | | |
+| `master-transfer` | `QuasarMaster` | `happy` | | | | |
+| `master-burn` | `QuasarMaster` | `happy` | | | | |
+| `master-unauthorized-admin` | `QuasarMaster` | `failure` | | | | |
+| `wallet-transfer` | `QuasarWallet` | `happy` | | | | |
+| `wallet-insufficient-balance` | `QuasarWallet` | `failure` | | | | |
+| `wallet-bounce-accounting` | `QuasarWallet` | `bounce` | | | | |
+| `defi-liquidity` | `QuasarDeFi` | `happy` | | | | |
+| `defi-swap` | `QuasarDeFi` | `happy` | | | | |
+| `defi-farming` | `QuasarDeFi` | `happy` | | | | |
+| `defi-bounce` | `QuasarDeFi` | `bounce` | | | | |
+| `timelock-execute-after-delay` | `QuasarAdminTimelock` | `happy` | | | | |
+| `timelock-execute-too-early` | `QuasarAdminTimelock` | `failure` | | | | |
+| `timelock-invalid-target` | `QuasarAdminTimelock` | `failure` | | | | |
+| `all-invalid-message` | `all` | `failure` | | | | |
+| `all-underfunded-bounce` | `all` | `bounce` | | | | |
+
+### Reconciliation (B10)
+
+| Pre-run baseline | Post-run diff report | Unexplained deltas | Reviewer |
+|---|---|---|---|
+| | | Must be zero; explain each balance and last-transaction delta | |
 
 Attach traces; record disposable wallet retirement.
 
@@ -50,7 +85,8 @@ Attach traces; record disposable wallet retirement.
 
 | Role | Address | Threshold | On-chain verified | Custodian initials |
 |---|---|---|---|---|
-| owner/admin | | 3-of-5 | | |
+| owner | | 3-of-5 policy | | |
+| admin | | 3-of-5 policy | | |
 | guardian | | 2-of-3 | | |
 | treasury | | 2-of-3 | | |
 | oracle | | 1 + rotation ≤90d | | |
@@ -71,10 +107,21 @@ Attach traces; record disposable wallet retirement.
 
 ## 7. Approvals (human)
 
-| Decision | Name | Date |
+The rehearsal validator requires these three evidence approvals to be `true`.
+Each value is supplied by the named human approver, not inferred from this
+template or from a successful validator run.
+
+| Validator field | Approved (`true` / `false`) | Approver | Date / evidence reference |
 |---|---|---|
-| Independent internal review sign-off | | |
+| `securityReview` | | | |
+| `keysVerified` | | | |
+| `independentRehearsal` | | | |
+
+Separate release decisions:
+
+| Decision | Name | Date / evidence reference |
+|---|---|---|
 | Signer policy execution | | |
 | Testnet rehearsal acceptance | | |
-| Deployment authorization (separate decision) | | |
+| Deployment authorization | | |
 | Public release approval | | |
