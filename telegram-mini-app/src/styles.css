@@ -197,3 +197,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.monitor-list { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: rgba(7, 12, 24, .38); }
+.monitor-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 12px; font-size: 10px; }
+.monitor-row + .monitor-row { border-top: 1px solid var(--line); }
+.monitor-key { color: #8692ac; flex: none; }
+.monitor-val { min-width: 0; overflow-wrap: anywhere; text-align: right; color: #eff3ff; font: 9px var(--mono); }
+.monitor-val.ok { color: var(--green); }
+.monitor-val.bad { color: var(--danger); }
+.monitor-meta { margin: 11px 1px 0; color: #8290aa; font-size: 9px; line-height: 1.45; }
