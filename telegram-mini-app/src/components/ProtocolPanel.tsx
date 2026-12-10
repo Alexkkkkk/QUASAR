@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { fetchProtocolSnapshot, formatCoins, type ProtocolSnapshot } from '../lib/toncenter';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  cacheProtocolSnapshot,
+  fetchProtocolSnapshot,
+  formatCoins,
+  readCachedProtocolSnapshot,
+  type ProtocolSnapshot,
+} from '../lib/toncenter';
+
+const AUTO_REFRESH_INTERVAL_MS = 30_000;
 
 interface Metric {
   label: string;
@@ -8,26 +16,51 @@ interface Metric {
   accent: string;
 }
 
-export function ProtocolPanel() {
-  const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+function formatUpdatedAt(date: Date): string {
+  return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
 
-  const refresh = useCallback(async () => {
+export function ProtocolPanel() {
+  const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(() => readCachedProtocolSnapshot());
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(() => readCachedProtocolSnapshot() === null);
+  const refreshInProgress = useRef(false);
+  const lastAttemptAt = useRef(0);
+
+  const refresh = useCallback(async (automatic = false) => {
+    if (refreshInProgress.current) return;
+    const now = Date.now();
+    if (automatic && now - lastAttemptAt.current < AUTO_REFRESH_INTERVAL_MS) return;
+
+    lastAttemptAt.current = now;
+    refreshInProgress.current = true;
     setLoading(true);
     try {
       const next = await fetchProtocolSnapshot();
+      cacheProtocolSnapshot(next);
       setSnapshot(next);
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось прочитать данные testnet');
     } finally {
+      refreshInProgress.current = false;
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    }, AUTO_REFRESH_INTERVAL_MS);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [refresh]);
 
   const metrics: Metric[] = snapshot ? [
@@ -51,7 +84,7 @@ export function ProtocolPanel() {
         </div>
         <button type="button" className="refresh-button" onClick={() => void refresh()} disabled={loading} aria-label="Обновить данные протокола">
           <svg className={loading ? 'refresh-icon spinning' : 'refresh-icon'} viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.4 8A6.5 6.5 0 0 0 5.2 4.9L3.7 6.4M3.7 6.4V3.7M3.7 6.4h2.7M3.6 12a6.5 6.5 0 0 0 11.2 3.1l1.5-1.5m0 0v2.7m0-2.7h-2.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span>{loading ? 'Читаю…' : 'Обновить'}</span>
+          <span>{loading ? 'Сверяю…' : 'Обновить'}</span>
         </button>
       </div>
       <div className="metrics-grid">
@@ -66,10 +99,14 @@ export function ProtocolPanel() {
         ))}
       </div>
       {error ? (
-        <p className="rpc-status error-status" role="status">Не удалось получить live-данные: {error}. Проверьте соединение или откройте контракт в TonScan.</p>
+        <p className="rpc-status error-status" role="status">
+          {snapshot ? `Последние успешные данные от ${formatUpdatedAt(snapshot.fetchedAt)}. ` : 'Нет успешного ответа от testnet. '}
+          {error} Следующая автоматическая проверка — не позднее чем через 30 сек.
+        </p>
       ) : (
         <p className="rpc-status" role="status">
-          {snapshot ? `Обновлено ${snapshot.fetchedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} · значения получены из getter-методов.` : 'Ожидание ответа TON testnet RPC…'}
+          {snapshot ? `Обновлено ${formatUpdatedAt(snapshot.fetchedAt)} · проверка каждые 30 сек.` : 'Ожидание ответа TON testnet RPC…'}
+          {loading && snapshot ? ' Проверяю новые данные…' : ''}
         </p>
       )}
       <div className="read-only-footer">
