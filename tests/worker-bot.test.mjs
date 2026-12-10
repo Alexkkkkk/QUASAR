@@ -65,6 +65,22 @@ test("webhook rejects missing or invalid secret", async () => {
   assert.equal(response.status, 403);
 });
 
+test("webhook returns a retryable error when update processing fails", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("Telegram unavailable", { status: 503 });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const originalError = console.error;
+  console.error = () => {};
+  t.after(() => {
+    console.error = originalError;
+  });
+  const response = await post({ message: { chat: { id: 41 }, text: "/start" } }, env());
+  assert.equal(response.status, 500);
+  assert.equal(await response.text(), "processing failed");
+});
+
 test("/start sends HTML menu with inline keyboard and tracks user", async (t) => {
   const environment = env();
   const calls = telegramStub(t);
@@ -89,10 +105,20 @@ test("/lang persists selection and localizes subsequent replies", async (t) => {
 
 test("inline query returns matching testnet contract result", async (t) => {
   const calls = telegramStub(t);
-  await post({ inline_query: { id: "inline-1", query: "QuasarDeFi" } }, env());
+  await post({ inline_query: { id: "inline-1", from: { id: 51 }, query: "QuasarDeFi" } }, env());
   assert.equal(calls[0].method, "answerInlineQuery");
   assert.equal(calls[0].body.results.length, 1);
   assert.match(calls[0].body.results[0].input_message_content.message_text, /QuasarDeFi/);
+  assert.match(calls[0].body.results[0].description, /CPMM \/ фарминг/);
+});
+
+test("inline query follows the user's saved English language", async (t) => {
+  const environment = env();
+  await environment.CACHE.put("lang:52", "en");
+  const calls = telegramStub(t);
+  await post({ inline_query: { id: "inline-2", from: { id: 52 }, query: "farming" } }, environment);
+  assert.equal(calls[0].body.results.length, 1);
+  assert.match(calls[0].body.results[0].description, /CPMM \/ farming/);
 });
 
 test("pre-checkout accepts only the expected Stars invoice", async (t) => {

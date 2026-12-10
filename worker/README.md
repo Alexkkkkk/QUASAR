@@ -9,7 +9,8 @@ Worker для `@Quasar_2026_bot`. Исходники не содержат bot/A
 - `/pool` и `/farm` вызывают `poolInfo` и `farmInfo` контракта QUASAR DeFi в TON testnet через документированный `POST /api/v2/runGetMethod`; результаты кэшируются в KV на 60 секунд. Порядок полей следует ABI: `poolInfo` = LP supply, TON reserve, QSR reserve; `farmInfo` = stake, reward rate, timestamps, accumulated reward per LP. `/contracts` показывает тестнет-адреса из Mini App и TonScan.
 - KV-реестр пользователей, подсчёт сообщений/донатов, подписки на дайджесты и ограниченная по `ADMIN_ID` рассылка.
 - Ежедневный дайджест в 06:00 UTC и почасовая проверка getter-ов (Cloudflare Cron Triggers).
-- Донаты Telegram Stars через invoice на 50 Stars с проверкой payload/currency/amount и дедупликацией charge ID; BotFather inline mode для поиска адресов контрактов; RU/EN.
+- Донаты Telegram Stars через invoice на 50 Stars с проверкой payload/currency/amount и дедупликацией charge ID; BotFather inline mode для поиска адресов контрактов; RU/EN, включая подсказки команд и inline-ответы.
+- При временной ошибке обработки webhook возвращается HTTP 500, чтобы Telegram повторил доставку обновления; успешная обработка отвечает HTTP 200.
 
 QUASAR — предзапусковой прототип. Актуальные контракты не прошли независимый аудит, официальных mainnet deployment addresses нет. Worker использует только testnet адреса и не совершает транзакции.
 
@@ -50,4 +51,4 @@ CI workflow `.github/workflows/worker-deploy.yml` развёртывает Worke
 
 ## Ограничения данных
 
-Cloudflare KV обеспечивает eventual consistency, поэтому агрегированные счётчики сообщений/пользователей являются best-effort при конкурентных обновлениях. Листинги KV обрабатываются постранично. Команда `/stats` считает активных пользователей по `lastSeen` за скользящие 24 часа. Telegram Stars amount задан константой `STARS_AMOUNT` в worker-коде. Getter-значения показываются как тестнет-данные и не являются обещанием доходности.
+Cloudflare KV обеспечивает eventual consistency, поэтому агрегированные счётчики сообщений/пользователей являются best-effort при конкурентных обновлениях. Листинги KV обрабатываются постранично. Команда `/stats` считает активных пользователей по `lastSeen` за скользящие 24 часа. Worker хранит chat ID, язык и агрегированные счётчики для работы функций бота; содержимое сообщений не сохраняется. Telegram Stars amount задан константой `STARS_AMOUNT` в worker-коде. Getter-значения показываются как тестнет-данные и не являются обещанием доходности.

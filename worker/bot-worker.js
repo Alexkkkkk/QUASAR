@@ -2,13 +2,29 @@
 const STARS_AMOUNT = 50;
 const CACHE_TTL = 60;
 const CONTRACTS = [
-  ["QuasarMasterCore", "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei", "Jetton core"],
-  ["QuasarWallet", "kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe", "Jetton wallet code"],
-  ["QuasarDeFi", "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY", "CPMM / farming"],
+  [
+    "QuasarMasterCore",
+    "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
+    "Jetton core",
+    "Ядро Jetton",
+  ],
+  [
+    "QuasarWallet",
+    "kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe",
+    "Jetton wallet code",
+    "Код кошелька Jetton",
+  ],
+  [
+    "QuasarDeFi",
+    "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY",
+    "CPMM / farming",
+    "CPMM / фарминг",
+  ],
   [
     "QuasarAdminTimelock",
     "kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae",
     "Delayed admin calls",
+    "Отложенные admin-вызовы",
   ],
 ];
 const TEXT = {
@@ -93,6 +109,7 @@ export default {
       await handleUpdate(update, env);
     } catch (error) {
       console.error("update processing failed", error?.message || "unknown error");
+      return new Response("processing failed", { status: 500 });
     }
     return new Response("ok");
   },
@@ -212,14 +229,8 @@ async function render(command, chatId, lang, env) {
   if (command === "help") return t(lang, "help");
   if (command === "contracts")
     return `<b>📜 ${lang === "en" ? "Contracts" : "Контракты"} — TON testnet</b>\n\n${CONTRACTS.map(
-      ([name, address, role], index) => {
-        const ruRoles = [
-          "Ядро Jetton",
-          "Код кошелька Jetton",
-          "CPMM / фарминг",
-          "Отложенные admin-вызовы",
-        ];
-        return `<b>${name}</b> — ${lang === "en" ? role : ruRoles[index]}\n<code>${address}</code>\n<a href="${explorer(address)}">TonScan</a>`;
+      ([name, address, role, ruRole]) => {
+        return `<b>${name}</b> — ${lang === "en" ? role : ruRole}\n<code>${address}</code>\n<a href="${explorer(address)}">TonScan</a>`;
       },
     ).join("\n\n")}`;
   if (command === "pool") return (await getInfo(env, "poolInfo", lang)) || t(lang, "unavailable");
@@ -476,23 +487,27 @@ async function broadcast(env, adminChat, text, lang) {
   );
 }
 async function inlineQuery(query, env) {
+  const lang = query.from?.id ? await getLang(env, query.from.id) : "ru";
   const needle = (query.query || "").toLowerCase().trim();
   const matches = CONTRACTS.filter(
-    ([name, address, role]) =>
-      !needle || `${name} ${address} ${role}`.toLowerCase().includes(needle),
+    ([name, address, role, ruRole]) =>
+      !needle || `${name} ${address} ${role} ${ruRole}`.toLowerCase().includes(needle),
   ).slice(0, 10);
-  const results = matches.map(([name, address, role]) => ({
-    type: "article",
-    id: name,
-    title: name,
-    description: `${role} · ${address}`,
-    input_message_content: {
-      message_text: `<b>${name}</b> — ${esc(role)}\n<code>${address}</code>\n<a href="${explorer(address)}">TonScan</a>`,
-      parse_mode: "HTML",
-    },
-    url: explorer(address),
-    hide_url: false,
-  }));
+  const results = matches.map(([name, address, role, ruRole]) => {
+    const localizedRole = lang === "en" ? role : ruRole;
+    return {
+      type: "article",
+      id: name,
+      title: name,
+      description: `${localizedRole} · ${address}`,
+      input_message_content: {
+        message_text: `<b>${name}</b> — ${esc(localizedRole)}\n<code>${address}</code>\n<a href="${explorer(address)}">TonScan</a>`,
+        parse_mode: "HTML",
+      },
+      url: explorer(address),
+      hide_url: false,
+    };
+  });
   return telegram(env, "answerInlineQuery", {
     inline_query_id: query.id,
     results,

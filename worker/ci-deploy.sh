@@ -137,6 +137,20 @@ curl -sS --max-time 30 "${TG}/setMyCommands" -H 'Content-Type: application/json'
   {"command":"support","description":"Поддержать QUASAR Stars"},
   {"command":"lang","description":"Язык: /lang ru или /lang en"}
 ]}'; echo
+curl -sS --max-time 30 "${TG}/setMyCommands" -H 'Content-Type: application/json' -d '{"language_code":"en","commands":[
+  {"command":"start","description":"Welcome and command menu"},
+  {"command":"about","description":"About QUASAR"},
+  {"command":"help","description":"Help"},
+  {"command":"status","description":"Bot status"},
+  {"command":"id","description":"Show chat ID"},
+  {"command":"contracts","description":"Contract addresses"},
+  {"command":"pool","description":"Pool status"},
+  {"command":"farm","description":"Farming status"},
+  {"command":"stats","description":"Bot statistics"},
+  {"command":"subscribe","description":"Daily digest subscription"},
+  {"command":"support","description":"Support QUASAR with Stars"},
+  {"command":"lang","description":"Language: /lang ru or /lang en"}
+]}'; echo
 
 echo "== getWebhookInfo =="
 curl -sS --max-time 30 "${TG}/getWebhookInfo"; echo

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Идемпотентная настройка Telegram для @Quasar_2026_bot:
 #   1) setWebhook: url + secret_token + drop_pending_updates=true (очистка зависших апдейтов)
-#   2) setMyCommands: /start /about /help /status
+#   2) setMyCommands: русские и английские подсказки команд
 #   3) getWebhookInfo: контроль итогового состояния
 # Требует переменные окружения: BOT_TOKEN, WEBHOOK_URL, WEBHOOK_SECRET.
 # Значения нигде не хранятся и не захардкожены.
@@ -34,6 +34,23 @@ api setMyCommands -H 'Content-Type: application/json' -d '{
     {"command": "subscribe", "description": "Подписка на дайджест"},
     {"command": "support", "description": "Поддержать QUASAR Stars"},
     {"command": "lang", "description": "Язык: /lang ru или /lang en"}
+  ]}'
+echo
+api setMyCommands -H 'Content-Type: application/json' -d '{
+  "language_code": "en",
+  "commands": [
+    {"command": "start", "description": "Welcome and command menu"},
+    {"command": "about", "description": "About QUASAR"},
+    {"command": "help", "description": "Help"},
+    {"command": "status", "description": "Bot status"},
+    {"command": "id", "description": "Show chat ID"},
+    {"command": "contracts", "description": "Contract addresses"},
+    {"command": "pool", "description": "Pool status"},
+    {"command": "farm", "description": "Farming status"},
+    {"command": "stats", "description": "Bot statistics"},
+    {"command": "subscribe", "description": "Daily digest subscription"},
+    {"command": "support", "description": "Support QUASAR with Stars"},
+    {"command": "lang", "description": "Language: /lang ru or /lang en"}
   ]}'
 echo
 echo "== getWebhookInfo =="
