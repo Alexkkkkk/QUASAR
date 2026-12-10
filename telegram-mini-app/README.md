@@ -4,16 +4,18 @@
 
 ## Запуск
 
+Команды ниже выполняются из корня репозитория:
+
 ```sh
-npm install
-npm run dev -- --host 0.0.0.0 --port 3000 --strictPort
+npm --prefix telegram-mini-app ci
+npm --prefix telegram-mini-app run dev -- --host 0.0.0.0 --port 3000 --strictPort
 ```
 
 Проверки:
 
 ```sh
-npm run typecheck
-npm run build
+npm --prefix telegram-mini-app run typecheck
+npm --prefix telegram-mini-app run build
 ```
 
 ## Публичный запуск
