@@ -93,6 +93,22 @@ test("/start sends HTML menu with inline keyboard and tracks user", async (t) =>
   assert.equal(await environment.CACHE.get("messages:total"), "1");
 });
 
+test("/contracts lists the four recorded active testnet contract addresses", async (t) => {
+  const calls = telegramStub(t);
+  await post({ message: { chat: { id: 43 }, text: "/contracts" } }, env());
+
+  const text = calls[0].body.text;
+  for (const [name, address] of [
+    ["QuasarMasterCore", "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei"],
+    ["QuasarWallet", "kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe"],
+    ["QuasarDeFi", "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY"],
+    ["QuasarAdminTimelock", "kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae"],
+  ]) {
+    assert.match(text, new RegExp(name));
+    assert.match(text, new RegExp(address));
+  }
+});
+
 test("/lang persists selection and localizes subsequent replies", async (t) => {
   const environment = env();
   const calls = telegramStub(t);

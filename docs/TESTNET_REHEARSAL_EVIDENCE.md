@@ -25,6 +25,8 @@ Toncenter account-state данные и Tonviewer-проверка подтве�
 | `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Активен; tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, подтверждена в 04:07:59 UTC. |
 | `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Активен; tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, подтверждена в 04:08:31 UTC; `get_min_delay() = 259200` секунд. |
 
+Метод проверки code hash задокументирован в [`BUILD_HASH_METHOD.md`](BUILD_HASH_METHOD.md). Историческая запись выше не содержит сырые BOC-ответы или хеш-выводы по каждому контракту, поэтому для независимого воспроизведения сверку нужно повторить и приложить результаты. B10 `code_hash` — это SHA-256 сериализованного BOC для сравнения снимков, а не TON cell representation hash.
+
 Эти записи подтверждают активность аккаунтов и deployment-состояние, но не
 покрывают функциональные on-chain-сценарии B5–B10. Gate 8 остаётся открытым.
 В `website/deployment.json` по-прежнему указан только `QuasarMasterCore`.
