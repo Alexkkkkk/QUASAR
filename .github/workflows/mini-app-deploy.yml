@@ -2,14 +2,15 @@ name: Mini App deploy (Cloudflare Pages)
 
 # Автодеплой Telegram Mini App: любой push в telegram-mini-app/** пересобирает
 # приложение и публикует его на Cloudflare Pages (проект quasar-mini-app).
-# Пуш в main и ручной запуск обновляют production, остальные ветки — preview.
+# Пуш в любую ветку запускает сборку: main и ручной запуск публикуют production,
+# остальные ветки получают preview-деплой своей ветки.
 #
 # Секреты (Settings -> Secrets and variables -> Actions):
 #   CLOUDFLARE_API_TOKEN   — токен с правом Cloudflare Pages: Edit
 #   CLOUDFLARE_ACCOUNT_ID  — id аккаунта
 on:
   push:
-    branches: [main, feat/telegram-mini-app]
+    branches: ['**']
     paths:
       - 'telegram-mini-app/**'
       - '.github/workflows/mini-app-deploy.yml'
