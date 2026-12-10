@@ -27,3 +27,17 @@ npm --prefix telegram-mini-app run build
 ## Ограничения и безопасность
 
 QUASAR не запущен в TON mainnet; интерфейс явно помечает testnet. Адреса контрактов и TonScan-ссылки взяты из testnet evidence в исходном репозитории. Карточки pool/farm вызывают только `poolInfo` и `farmInfo` у testnet `QuasarDeFi`; значения и доступность зависят от сети. Эти факты не являются аудитом, гарантией доступности или обещанием доходности. Проверьте адреса и сеть в TonScan перед использованием.
+
+## Автодеплой
+
+Публикация больше не ручная: `.github/workflows/mini-app-deploy.yml` собирает
+приложение и выкладывает его на Cloudflare Pages (`quasar-mini-app`) при каждом
+push в `telegram-mini-app/**`.
+
+- push в `main` или ручной запуск (`workflow_dispatch`) → production, `https://quasar-mini-app.pages.dev`
+- push в любую другую ветку → preview-деплой этой ветки
+
+Нужны секреты репозитория: `CLOUDFLARE_API_TOKEN` (право Cloudflare Pages: Edit)
+и `CLOUDFLARE_ACCOUNT_ID`. Значения в код не попадают. После деплоя workflow
+проверяет, что живая страница отдаёт build stamp собранного коммита
+(`<meta name="quasar-build" content="<short-sha>" />`).
