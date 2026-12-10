@@ -1,0 +1,135 @@
+import { useEffect, useState } from 'react';
+import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
+import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
+import { ProtocolPanel } from './components/ProtocolPanel';
+import { WalletCard } from './components/WalletCard';
+import { hasTelegramContext, initializeTelegramWebApp } from './lib/telegram';
+
+const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin).toString();
+
+function MiniApp() {
+  const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
+  const [telegramContext, setTelegramContext] = useState(false);
+
+  useEffect(() => {
+    const cleanup = initializeTelegramWebApp();
+    setTelegramContext(hasTelegramContext());
+    return () => cleanup?.();
+  }, []);
+
+  useEffect(() => {
+    setTonConnectOptions({
+      language: 'ru',
+      uiPreferences: { theme: THEME.DARK },
+    });
+  }, [setTonConnectOptions, tonConnectUI]);
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#top" aria-label="QUASAR — на главную">
+          <img src="/quasar-icon.png" alt="" className="brand-icon" />
+          <span className="brand-word">QUASAR</span>
+        </a>
+        <div className="topbar-badges">
+          <span className="context-badge">
+            <span className="context-dot" />
+            {telegramContext ? 'Telegram Mini App' : 'Web Preview'}
+          </span>
+          <span className="network-badge">{NETWORK_NAME.toUpperCase()}</span>
+        </div>
+      </header>
+
+      <section className="hero" id="top">
+        <div className="hero-copy">
+          <p className="eyebrow"><span className="eyebrow-line" /> TON · READ-ONLY DASHBOARD</p>
+          <h1>Protocol<br /><span>in orbit.</span></h1>
+          <p className="hero-description">
+            Безопасный обзор QUASAR в тестовой сети TON. Подключение кошелька — только через TON Connect.
+          </p>
+        </div>
+        <div className="hero-orbit" aria-hidden="true">
+          <span className="orbit-ring orbit-ring-one" />
+          <span className="orbit-ring orbit-ring-two" />
+          <span className="orbit-core" />
+          <span className="orbit-star orbit-star-one" />
+          <span className="orbit-star orbit-star-two" />
+        </div>
+        <div className="hero-status">
+          <span className="status-pulse" />
+          <div>
+            <strong>Экспериментальный testnet</strong>
+            <span>Mainnet не запущен · доходность не гарантируется</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">ACCOUNT</p>
+          <h2>Ваш кошелёк</h2>
+        </div>
+        <span className="read-only-tag">Без транзакций</span>
+      </div>
+      <WalletCard />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
+          <p className="eyebrow">ON-CHAIN DATA</p>
+          <h2>Состояние протокола</h2>
+        </div>
+        <span className="network-badge small-badge">TESTNET</span>
+      </div>
+      <ProtocolPanel />
+
+      <section className="contracts-section">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">VERIFIED ADDRESSES</p>
+            <h2>Контракты</h2>
+          </div>
+          <a className="text-link" href="https://github.com/Alexkkkkk/QUASAR/blob/main/docs/TESTNET_REHEARSAL_EVIDENCE.md" target="_blank" rel="noreferrer">
+            Evidence <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <p className="section-caption">Адреса подтверждены в testnet evidence репозитория; проверяйте текущий статус по ссылкам TonScan.</p>
+        <div className="contract-list">
+          {CONTRACTS.map((contract) => (
+            <article className="contract-row" key={contract.name}>
+              <div className="contract-symbol" aria-hidden="true">Q</div>
+              <div className="contract-copy">
+                <div className="contract-title-line">
+                  <strong>{contract.name}</strong>
+                  <span className="contract-network">TESTNET</span>
+                </div>
+                <span className="contract-role">{contract.role}</span>
+                <code>{contract.address.slice(0, 9)}…{contract.address.slice(-7)}</code>
+              </div>
+              <a className="explorer-link" href={getExplorerUrl(contract.address)} target="_blank" rel="noreferrer" aria-label={`Открыть ${contract.name} в TonScan`}>
+                ↗
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <aside className="safety-note">
+        <span className="safety-icon" aria-hidden="true">!</span>
+        <p><strong>Только testnet.</strong> QUASAR не запущен в mainnet и текущий релиз не прошёл независимый аудит. Никогда не вводите seed-фразу или приватный ключ; приложение не запрашивает и не отправляет транзакции.</p>
+      </aside>
+
+      <footer className="footer">
+        <span>QUASAR · Experimental TON interface</span>
+        <a href="https://github.com/Alexkkkkk/QUASAR" target="_blank" rel="noreferrer">Исходный код <span aria-hidden="true">↗</span></a>
+      </footer>
+    </main>
+  );
+}
+
+export function App() {
+  return (
+    <TonConnectUIProvider manifestUrl={manifestUrl}>
+      <MiniApp />
+    </TonConnectUIProvider>
+  );
+}
