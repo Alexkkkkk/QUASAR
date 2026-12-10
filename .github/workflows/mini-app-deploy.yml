@@ -92,6 +92,7 @@ jobs:
         run: |
           SHA=$(git rev-parse --short HEAD)
           for i in $(seq 1 8); do
+            echo "smoke check attempt $i/8"
             HTML=$(curl -fsS "$PAGES_URL/" || true)
             if printf '%s' "$HTML" | grep -q "quasar-build\" content=\"$SHA\""; then
               echo "live build stamp = $SHA"
