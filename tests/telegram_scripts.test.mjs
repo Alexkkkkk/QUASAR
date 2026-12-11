@@ -94,6 +94,14 @@ function runScript(script, fixture, env = {}) {
   });
 }
 
+function isTelegramApiUrl(url) {
+  try {
+    return new URL(url).hostname === "api.telegram.org";
+  } catch {
+    return false;
+  }
+}
+
 function readCalls(file) {
   try {
     return readFileSync(file, "utf8").trim().split("\n").filter(Boolean);
@@ -101,6 +109,17 @@ function readCalls(file) {
     return [];
   }
 }
+
+test("telegram API URL matcher accepts only the real host", () => {
+  assert.equal(isTelegramApiUrl("https://api.telegram.org/bot123/setMyCommands"), true);
+  assert.equal(
+    isTelegramApiUrl("https://api.telegram.org.evil.example/bot123/setMyCommands"),
+    false,
+  );
+  assert.equal(isTelegramApiUrl("https://evil.example/api.telegram.org"), false);
+  assert.equal(isTelegramApiUrl("https://api.telegram.org@evil.example/bot123/getMe"), false);
+  assert.equal(isTelegramApiUrl("not a url"), false);
+});
 
 test("AI bot setup stores ADMIN_ID in the Worker secret as well as the Pages admin list", () => {
   const setup = readFileSync(path.join(workerDir, "setup-ai-bot.sh"), "utf8");
@@ -147,10 +166,7 @@ test("CI deploy stops when a required Worker secret cannot be written", (t) => {
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Worker secret BOT_TOKEN/);
-  assert.equal(
-    readCalls(fixture.callsFile).some((url) => url.includes("api.telegram.org")),
-    false,
-  );
+  assert.equal(readCalls(fixture.callsFile).some(isTelegramApiUrl), false);
   assert.doesNotMatch(
     result.stdout + result.stderr,
     /FAKE_BOT_TOKEN|FAKE_WEBHOOK_SECRET|FAKE_CF_TOKEN/,
