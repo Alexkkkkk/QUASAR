@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CONTRACTS } from '../data/contracts';
-import { fetchProtocolSnapshot, formatCoins, type ProtocolSnapshot } from '../lib/toncenter';
+import { fetchProtocolSnapshot, type ProtocolSnapshot } from '../lib/toncenter';
 import { fetchAddressBalances, type BalancesPayload } from '../lib/balances';
 import { getInitData } from '../lib/telegram';
+import { analyzeAuto, createRemoteProvider, analyzeMetrics, type AnalyzeResult, type MetricsPayload } from '../lib/ai';
 
-const API_BASE = 'https://quasar-bot.quasar-kander.workers.dev';
 const SNAPSHOT_INTERVAL_MS = 30_000;
-const INSIGHT_INTERVAL_MS = 60_000;
 
-interface InsightState {
-  text: string;
-  generatedAt: string | null;
-}
-
-function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null) {
+function buildMetrics(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null): MetricsPayload | null {
   if (!snapshot && !balances) return null;
   const contractBalances: Record<string, { ton: string | null; qsr: string | null; error?: string }> = {};
   for (const contract of CONTRACTS) {
@@ -21,16 +15,16 @@ function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: Balanc
     if (entry) contractBalances[contract.name] = { ton: entry.ton, qsr: entry.qsr, error: entry.error };
   }
   const walletEntry = balances
-    ? Object.entries(balances.balances).find(([address]) => !CONTRACTS.some((c) => c.address === address))
+    ? Object.entries(balances.balances).find(([address]) => !CONTRACTS.some((contract) => contract.address === address))
     : undefined;
   if (walletEntry) contractBalances['User wallet'] = walletEntry[1];
 
   return {
     fetchedAt: (snapshot?.fetchedAt ?? (balances ? new Date(balances.fetchedAt) : null))?.toISOString() ?? '',
-    tonReserve: snapshot ? formatCoins(snapshot.tonReserve) : '',
-    qsrReserve: snapshot ? formatCoins(snapshot.qsrReserve) : '',
-    lpSupply: snapshot ? snapshot.lpSupply.toLocaleString('ru-RU') : '',
-    farmStaked: snapshot ? formatCoins(snapshot.farmStaked) : '',
+    tonReserve: snapshot ? snapshot.tonReserve.toString() : '',
+    qsrReserve: snapshot ? snapshot.qsrReserve.toString() : '',
+    lpSupply: snapshot ? snapshot.lpSupply.toString() : '',
+    farmStaked: snapshot ? snapshot.farmStaked.toString() : '',
     stale: snapshot?.stale === true || balances?.stale === true,
     balances: contractBalances,
   };
@@ -39,45 +33,15 @@ function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: Balanc
 export function AiInsights() {
   const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
   const [balances, setBalances] = useState<BalancesPayload | null>(null);
-  const [insight, setInsight] = useState<InsightState | null>(null);
+  const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const inFlight = useRef(false);
-  const telegramAvailable = Boolean(getInitData());
+  const [note, setNote] = useState('');
 
-  const requestInsight = useCallback(async () => {
-    if (inFlight.current || !telegramAvailable) return;
-    const metrics = buildMetricsPayload(snapshot, balances);
-    if (!metrics) return;
-    inFlight.current = true;
-    setBusy(true);
-    try {
-      const response = await fetch(`${API_BASE}/api/ai/insights`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'X-Telegram-Init-Data': getInitData() ?? '',
-        },
-        body: JSON.stringify({ metrics }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(String((data as { error?: string }).error || 'AI-слой недоступен'));
-      setInsight({
-        text: String((data as { insight?: string }).insight || 'AI не вернул сводку.'),
-        generatedAt: typeof (data as { generatedAt?: string }).generatedAt === 'string'
-          ? (data as { generatedAt: string }).generatedAt
-          : new Date().toISOString(),
-      });
-      setError('');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Неизвестная ошибка AI-слоя');
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }, [snapshot, balances, telegramAvailable]);
+  const metrics = useMemo(() => buildMetrics(snapshot, balances), [snapshot, balances]);
+  const metricsRef = useRef<MetricsPayload | null>(null);
+  metricsRef.current = metrics;
 
-  // Live on-chain reads: protocol snapshot + contract balances, polled like the rest of the dashboard.
+  // Живые чтения: пул + балансы, раз в 30 секунд, как и остальной дашборд.
   useEffect(() => {
     let cancelled = false;
     const load = () => {
@@ -94,52 +58,82 @@ export function AiInsights() {
     };
   }, []);
 
-  // AI layer reacts to fresh data: regenerate the insight when metrics change.
+  // Колбэк стабилен: локальный анализ считается мгновенно, внешняя модель —
+  // только если она реально доступна (Telegram initData + binding на воркере).
+  const recompute = useCallback(async () => {
+    const current = metricsRef.current;
+    if (!current) return;
+    setBusy(true);
+    const local = analyzeMetrics(current);
+    setResult(local);
+    const initData = getInitData();
+    if (initData) {
+      const remote = createRemoteProvider({ initData, metrics: current });
+      const { result: enhanced, usedRemote, remoteError } = await analyzeAuto(current, remote);
+      setResult(enhanced);
+      setNote(remoteError ? `Внешняя модель недоступна (${remoteError}) — разбор локальный.` : usedRemote ? '' : '');
+    } else {
+      setNote('Внешняя модель не подключена — разбор считает локальный движок без ключей.');
+    }
+    setBusy(false);
+  }, []);
+
   useEffect(() => {
-    if (!telegramAvailable) return;
-    void requestInsight();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void requestInsight();
-    }, INSIGHT_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [requestInsight, telegramAvailable]);
+    if (!metrics) return;
+    void recompute();
+  }, [metrics, recompute]);
+
+  const score = result?.score ?? null;
+  const tone = score === null ? 'idle' : score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'alert';
 
   return (
-    <section className="panel ai-insights-panel" aria-label="AI-аналитика QUASAR в реальном времени">
+    <section className="panel ai-insights-panel" aria-label="AI-анализ QUASAR в реальном времени">
       <div className="protocol-panel-head">
         <div>
           <span className={`live-read-dot${busy ? ' pulse' : ''}`} />
-          <span className="card-kicker">AI LAYER · LIVE METRICS</span>
+          <span className="card-kicker">AI LAYER · LOCAL ENGINE · LIVE METRICS</span>
         </div>
-        <button
-          type="button"
-          className="refresh-button"
-          onClick={() => void requestInsight()}
-          disabled={busy || !telegramAvailable}
-          aria-label="Обновить AI-сводку"
-        >
-          <span>{busy ? 'Анализирую…' : 'Обновить'}</span>
-        </button>
+        <div className="insight-head-right">
+          {score !== null && (
+            <span className={`insight-score insight-tone-${tone}`} title="Индекс здоровья протокола по живым метрикам">
+              {score}/100
+            </span>
+          )}
+          <button
+            type="button"
+            className="refresh-button"
+            onClick={() => void recompute()}
+            disabled={busy || !metrics}
+            aria-label="Пересчитать AI-разбор"
+          >
+            <span>{busy ? 'Считаю…' : 'Обновить'}</span>
+          </button>
+        </div>
       </div>
 
-      {!telegramAvailable ? (
-        <p className="ai-insight-text muted" role="status">
-          AI-аналитика работает внутри Telegram: откройте mini-app через Telegram, чтобы AI-слой читал живые метрики testnet.
-        </p>
-      ) : insight ? (
-        <p className="ai-insight-text" role="status" aria-live="polite">
-          {insight.text}
-        </p>
-      ) : (
-        <p className="ai-insight-text muted" role="status">
-          {busy || !snapshot ? 'AI-слой читает живые метрики TON testnet…' : 'Ожидание первой AI-сводки…'}
-        </p>
-      )}
+      <p className="ai-insight-text" role="status" aria-live="polite">
+        {result
+          ? result.text
+          : metrics
+            ? 'AI-слой читает живые метрики TON testnet…'
+            : 'Ожидание первого чтения пула и балансов…'}
+      </p>
 
-      {error && <p className="ai-error" role="status">⚠️ {error} Повтор — кнопкой «Обновить» или автоматически через 60 сек.</p>}
+      {result?.lines.length ? (
+        <dl className="insight-lines">
+          {result.lines.map((line) => (
+            <div key={line.label} className={`insight-line insight-tone-${line.tone}`}>
+              <dt>{line.label}</dt>
+              <dd>{line.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {note && <p className="ai-insight-note" role="status">{note}</p>}
 
       <div className="read-only-footer">
-        <span>llama-3.3-70b · poolInfo · getAddressBalance</span>
+        <span>local-rules · poolInfo · farmInfo · getAddressBalance</span>
         <span className="read-only-lock"><span aria-hidden="true">◈</span> Только чтение</span>
       </div>
     </section>
