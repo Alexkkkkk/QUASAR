@@ -1,4 +1,5 @@
 // Reproducible release manifest: SHA-256 over tracked sources + generated artifacts.
+// The output manifest is excluded from entries to prevent a self-referential hash.
 // Deterministic: sorted entries, no wall-clock timestamps, commit recorded from git.
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
@@ -40,6 +41,7 @@ const INCLUDE_EXT = new Set([
   ".boc",
 ]);
 const EXTRA_DIRS = ["tolk/build/synchronized"]; // generated ABI/BOC/wrappers
+const SELF_MANIFEST = "docs/release-manifest.json";
 
 type Entry = { file: string; sha256: string; bytes: number };
 type Manifest = {
@@ -67,6 +69,7 @@ async function collect(dir: string, base = dir): Promise<string[]> {
       if (SKIP_DIRS.has(rel) || SKIP_DIRS.has(relative(root, p))) continue;
       out.push(...(await collect(p, base)));
     } else if (e.isFile()) {
+      if (relative(root, p).replaceAll("\\", "/") === SELF_MANIFEST) continue;
       if (!INCLUDE_EXT.has(e.name.slice(e.name.lastIndexOf(".")))) continue;
       out.push(p);
     }

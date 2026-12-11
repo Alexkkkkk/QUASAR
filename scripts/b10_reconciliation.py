@@ -40,6 +40,7 @@ import binascii
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -57,6 +58,51 @@ DEFAULT_CONTRACTS = {
     "timelock": "",
 }
 HARD_FIELDS = ("state", "code_hash")
+RAW_ADDRESS = re.compile(r"^(-?\d+):([0-9a-fA-F]{64})$")
+
+
+def canonical_ton_address(address: str) -> tuple[int, bytes]:
+    """Parse raw or user-friendly TON address into its workchain and account ID."""
+    if not isinstance(address, str):
+        raise ValueError("TON address must be a string")
+    address = address.strip()
+    raw = RAW_ADDRESS.fullmatch(address)
+    if raw:
+        workchain = int(raw.group(1))
+        if not -128 <= workchain <= 127:
+            raise ValueError("raw TON address workchain must fit in a signed byte")
+        return workchain, bytes.fromhex(raw.group(2))
+
+    try:
+        encoded = address.encode("ascii")
+        payload = base64.b64decode(
+            encoded + b"=" * (-len(encoded) % 4), altchars=b"-_", validate=True
+        )
+    except (UnicodeEncodeError, binascii.Error, ValueError) as error:
+        raise ValueError("address must be a raw or user-friendly TON address") from error
+    if len(payload) != 36:
+        raise ValueError("user-friendly TON address must decode to 36 bytes")
+    tag = payload[0] & 0x7F
+    if tag not in (0x11, 0x51):
+        raise ValueError("user-friendly TON address has an unsupported tag")
+    checksum = binascii.crc_hqx(payload[:34], 0)
+    if payload[34:] != checksum.to_bytes(2, "big"):
+        raise ValueError("user-friendly TON address has an invalid checksum")
+    return int.from_bytes(payload[1:2], "big", signed=True), payload[2:34]
+
+
+def validate_unique_contract_addresses(contracts: dict[str, str]) -> None:
+    """Reject invalid addresses and aliases of the same TON account."""
+    seen: dict[tuple[int, bytes], str] = {}
+    for name, address in contracts.items():
+        try:
+            canonical = canonical_ton_address(address)
+        except ValueError as error:
+            raise ValueError(f"{name} address is invalid: {error}") from error
+        previous = seen.get(canonical)
+        if previous:
+            raise ValueError(f"{previous} and {name} use the same TON address")
+        seen[canonical] = name
 
 
 def code_hash_from_boc64(code_b64: str) -> str:
@@ -183,12 +229,14 @@ def load_baseline(path: Path) -> dict:
         )
     if extra:
         raise ValueError("baseline contains unsupported contracts: " + ", ".join(extra))
+    addresses: dict[str, str] = {}
     for name in REQUIRED_CONTRACTS:
         record = contracts[name]
         if not isinstance(record, dict):
             raise ValueError(f"baseline.contracts.{name} must be an object")
         if not isinstance(record.get("address"), str) or not record["address"].strip():
             raise ValueError(f"baseline.contracts.{name}.address must be a non-empty string")
+        addresses[name] = record["address"]
         if not isinstance(record.get("state"), str) or not record["state"].strip():
             raise ValueError(f"baseline.contracts.{name}.state must be a non-empty string")
         last_transaction_lt = record.get("last_transaction_lt")
@@ -205,6 +253,7 @@ def load_baseline(path: Path) -> dict:
             raise ValueError(f"baseline.contracts.{name}.code_hash must be hexadecimal")
         if not isinstance(record.get("balance"), int) or record["balance"] < 0:
             raise ValueError(f"baseline.contracts.{name}.balance must be a non-negative integer")
+    validate_unique_contract_addresses(addresses)
     return payload
 
 
@@ -217,6 +266,11 @@ def capture(args: argparse.Namespace) -> int:
             + " (set MASTER_ADDRESS, QSR_WALLET_ADDRESS, DEFI_ADDRESS, TIMELOCK_ADDRESS)",
             file=sys.stderr,
         )
+        return 1
+    try:
+        validate_unique_contract_addresses(contracts)
+    except ValueError as error:
+        print(f"::error::B10 contract addresses are invalid: {error}", file=sys.stderr)
         return 1
     try:
         api_key = resolve_api_key(args.allow_unauthenticated)

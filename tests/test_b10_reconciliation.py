@@ -9,6 +9,7 @@ return a ``code_hash`` field, which made the hard check vacuous.
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import io
 import json
@@ -31,13 +32,33 @@ from scripts.b10_reconciliation import (
     SCHEMA,
     USER_AGENT,
     build_request,
+    canonical_ton_address,
     code_hash_from_boc64,
     compare,
     contracts_from_env,
     load_baseline,
     parse_fingerprint,
     resolve_api_key,
+    validate_unique_contract_addresses,
 )
+
+
+def raw_address(index: int) -> str:
+    return f"0:{index:064x}"
+
+
+def friendly_address(raw: str, *, testnet: bool = False, bounceable: bool = True) -> str:
+    workchain_text, account_hex = raw.split(":", 1)
+    tag = 0x11 if bounceable else 0x51
+    if testnet:
+        tag |= 0x80
+    payload = (
+        bytes([tag])
+        + int(workchain_text).to_bytes(1, "big", signed=True)
+        + bytes.fromhex(account_hex)
+    )
+    crc = binascii.crc_hqx(payload, 0).to_bytes(2, "big")
+    return base64.urlsafe_b64encode(payload + crc).decode("ascii").rstrip("=")
 
 
 class CodeHashTests(unittest.TestCase):
@@ -155,14 +176,28 @@ class CoverageGuardTests(unittest.TestCase):
         # This check happens before any network call, so the test stays offline.
         proc, out = self.run_capture(
             {
-                "QSR_WALLET_ADDRESS": "kQTestWallet",
-                "DEFI_ADDRESS": "kQTestDefi",
-                "TIMELOCK_ADDRESS": "kQTestTimelock",
+                "QSR_WALLET_ADDRESS": raw_address(2),
+                "DEFI_ADDRESS": raw_address(3),
+                "TIMELOCK_ADDRESS": raw_address(4),
             }
         )
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("TONCENTER_API_KEY", proc.stderr)
         self.assertFalse(out.exists(), "no snapshot may be written without an API key")
+
+    def test_capture_rejects_raw_and_friendly_aliases_before_network_access(self) -> None:
+        duplicate = raw_address(1)
+        proc, out = self.run_capture(
+            {
+                "MASTER_ADDRESS": duplicate,
+                "QSR_WALLET_ADDRESS": friendly_address(duplicate, testnet=True),
+                "DEFI_ADDRESS": raw_address(3),
+                "TIMELOCK_ADDRESS": raw_address(4),
+            }
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("same TON address", proc.stderr)
+        self.assertFalse(out.exists())
 
 
 class SchemaGuardTests(unittest.TestCase):
@@ -171,15 +206,43 @@ class SchemaGuardTests(unittest.TestCase):
             "schema": SCHEMA,
             "contracts": {
                 name: {
-                    "address": f"kQ{name}",
+                    "address": raw_address(index),
                     "state": "active",
                     "code_hash": "a" * 64,
                     "balance": 0,
                     "last_transaction_lt": "10",
                 }
-                for name in REQUIRED_CONTRACTS
+                for index, name in enumerate(REQUIRED_CONTRACTS, start=1)
             },
         }
+
+    def test_baseline_rejects_duplicate_raw_and_friendly_aliases(self) -> None:
+        payload = self.complete_baseline()
+        payload["contracts"]["wallet"]["address"] = friendly_address(raw_address(1), testnet=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "same TON address"):
+                load_baseline(path)
+
+    def test_friendly_address_flags_do_not_change_canonical_account(self) -> None:
+        raw = raw_address(9)
+        mainnet_bounceable = friendly_address(raw)
+        testnet_non_bounceable = friendly_address(raw, testnet=True, bounceable=False)
+        self.assertEqual(canonical_ton_address(raw), canonical_ton_address(mainnet_bounceable))
+        self.assertEqual(canonical_ton_address(raw), canonical_ton_address(testnet_non_bounceable))
+        with self.assertRaisesRegex(ValueError, "same TON address"):
+            validate_unique_contract_addresses({"master": raw, "wallet": testnet_non_bounceable})
+
+    def test_baseline_rejects_invalid_friendly_address_checksum(self) -> None:
+        payload = self.complete_baseline()
+        valid = friendly_address(raw_address(1))
+        payload["contracts"]["master"]["address"] = valid[:-1] + ("A" if valid[-1] != "A" else "B")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                load_baseline(path)
 
     def test_baseline_rejects_unsupported_contract(self) -> None:
         payload = self.complete_baseline()
@@ -213,11 +276,11 @@ class SchemaGuardTests(unittest.TestCase):
             baseline_path = Path(tmp) / "b10-pre.json"
             payload = self.complete_baseline()
             payload["contracts"]["master"].update(
-                {"address": "kQTest", "balance": 2, "last_transaction_lt": "100"}
+                {"address": raw_address(1), "balance": 2, "last_transaction_lt": "100"}
             )
             baseline_path.write_text(json.dumps(payload), encoding="utf-8")
             after = {
-                "address": "kQTest",
+                "address": raw_address(1),
                 "state": "active",
                 "code_hash": "a" * 64,
                 "balance": 7,

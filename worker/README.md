@@ -39,6 +39,8 @@ node --test tests/worker-bot.test.mjs
 - `TONCENTER_API_KEY` — рекомендуется для более высокой квоты; без ключа публичный API ограничен 1 запросом/с.
 - `CLOUDFLARE_ACCOUNT_ID` — опционально для workflow, если аккаунт не определяется автоматически.
 
+`setup-ai-bot.sh` записывает `ADMIN_ID` в секреты Worker для `/broadcast` и admin alerts, а `BOT_STATUS_ADMIN_IDS` — в секреты Pages для раздела мониторинга.
+
 Не вставляйте значения секретов в git, issue или логи. Если token ранее публиковался, отзовите его в BotFather и выпустите новый до подключения к production bot.
 
 ## Deploy

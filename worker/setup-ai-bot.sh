@@ -7,7 +7,7 @@
 #   ADMIN_ID   — ваш числовой Telegram user id (узнать: @userinfobot)
 #
 # Что делает скрипт:
-#   1. Кладёт BOT_TOKEN + WEBHOOK_SECRET в секреты Cloudflare Worker quasar-bot
+#   1. Кладёт BOT_TOKEN + WEBHOOK_SECRET + ADMIN_ID в секреты Worker quasar-bot
 #   2. Кладёт BOT_TOKEN + BOT_STATUS_ADMIN_IDS в секреты Cloudflare Pages
 #      quasar-mini-app (для раздела «Мониторинг»)
 #   3. Устанавливает Telegram webhook на воркер (с secret_token) и меню команд
@@ -35,10 +35,11 @@ WEBHOOK_URL="https://${WORKER_NAME}.quasar-kander.workers.dev"
 WEBHOOK_SECRET="${WEBHOOK_SECRET:-$(openssl rand -hex 24)}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-echo "== 1/4 Секреты воркера (BOT_TOKEN, WEBHOOK_SECRET) =="
+echo "== 1/4 Секреты воркера (BOT_TOKEN, WEBHOOK_SECRET, ADMIN_ID) =="
 ( cd "$ROOT/worker"
   wrangler secret put BOT_TOKEN --name "$WORKER_NAME" <<< "$BOT_TOKEN"
   wrangler secret put WEBHOOK_SECRET --name "$WORKER_NAME" <<< "$WEBHOOK_SECRET"
+  wrangler secret put ADMIN_ID --name "$WORKER_NAME" <<< "$ADMIN_ID"
 )
 
 echo "== 2/4 Секреты Pages (BOT_TOKEN, BOT_STATUS_ADMIN_IDS) =="

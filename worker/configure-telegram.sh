@@ -1,16 +1,28 @@
 #!/usr/bin/env bash
 # Идемпотентная настройка Telegram для @Quasar_2026_bot:
-#   1) setWebhook: url + secret_token + drop_pending_updates=true (очистка зависших апдейтов)
+#   1) setWebhook: url + secret_token + drop_pending_updates=true
 #   2) setMyCommands: русские и английские подсказки команд
 #   3) getWebhookInfo: контроль итогового состояния
 # Требует переменные окружения: BOT_TOKEN, WEBHOOK_URL, WEBHOOK_SECRET.
-# Значения нигде не хранятся и не захардкожены.
+# Значения нигде не хранятся и сырые ответы Telegram не печатаются.
 set -euo pipefail
 : "${BOT_TOKEN:?экспортируйте BOT_TOKEN из BotFather}"
 : "${WEBHOOK_URL:?экспортируйте WEBHOOK_URL — адрес воркера (https://quasar-bot.<субдомен>.workers.dev)}"
 : "${WEBHOOK_SECRET:?экспортируйте WEBHOOK_SECRET (openssl rand -hex 24)}"
 
-api() { curl -sS "https://api.telegram.org/bot${BOT_TOKEN}/$1" "${@:2}"; }
+API_RESPONSE=""
+api() {
+  local method="$1"
+  shift
+  if ! API_RESPONSE=$(curl -fsS --max-time 30 "https://api.telegram.org/bot${BOT_TOKEN}/${method}" "$@"); then
+    echo "::error::Telegram API ${method}: запрос завершился сетевой ошибкой." >&2
+    return 1
+  fi
+  if ! printf '%s' "$API_RESPONSE" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,dict) and d.get("ok") is True else 1)' 2>/dev/null; then
+    echo "::error::Telegram API ${method} вернул ошибку или некорректный JSON." >&2
+    return 1
+  fi
+}
 
 echo "== setWebhook (url + secret_token + drop_pending_updates) =="
 api setWebhook \
@@ -19,7 +31,8 @@ api setWebhook \
   -d "drop_pending_updates=true" \
   -d "max_connections=40" \
   --data-urlencode 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'
-echo
+echo "Telegram webhook: accepted"
+
 echo "== setMyCommands =="
 api setMyCommands -H 'Content-Type: application/json' -d '{
   "commands": [
@@ -35,7 +48,6 @@ api setMyCommands -H 'Content-Type: application/json' -d '{
     {"command": "support", "description": "Поддержать QUASAR Stars"},
     {"command": "lang", "description": "Язык: /lang ru или /lang en"}
   ]}'
-echo
 api setMyCommands -H 'Content-Type: application/json' -d '{
   "language_code": "en",
   "commands": [
@@ -52,10 +64,14 @@ api setMyCommands -H 'Content-Type: application/json' -d '{
     {"command": "support", "description": "Support QUASAR with Stars"},
     {"command": "lang", "description": "Language: /lang ru or /lang en"}
   ]}'
-echo
+echo "Telegram command menus: accepted"
+
 echo "== getWebhookInfo =="
 api getWebhookInfo
-echo
-echo "Далее: тот же WEBHOOK_SECRET должен лежать в секретах воркера (WEBHOOK_SECRET),"
-echo "а BOT_TOKEN — в секрете BOT_TOKEN. Заголовок x-telegram-bot-api-secret-token"
-echo "проверяется в worker/bot-worker.js."
+if ! printf '%s' "$API_RESPONSE" | python3 -c 'import json,sys; d=json.load(sys.stdin); expected=sys.argv[1]; result=d.get("result") or {}; sys.exit(0 if d.get("ok") is True and result.get("url") == expected else 1)' "$WEBHOOK_URL" 2>/dev/null; then
+  echo "::error::Telegram reports a different webhook URL." >&2
+  exit 1
+fi
+echo "Telegram webhook URL verified"
+echo "Далее проверьте, что WEBHOOK_SECRET и BOT_TOKEN заданы в секретах воркера."
+echo "Заголовок x-telegram-bot-api-secret-token проверяется в worker/bot-worker.js."
