@@ -98,6 +98,18 @@ def deployment() -> dict[str, str]:
     return walk(data)
 
 
+def f61_decision() -> str:
+    """Решение по F-6.1 из `docs/gate6/signer-enforcement.json` — без домыслов."""
+    path = ROOT / "docs" / "gate6" / "signer-enforcement.json"
+    if not path.exists():
+        return "MISSING"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return "UNPARSEABLE"
+    return str(data.get("decision") or "MISSING").upper()
+
+
 def render() -> str:
     total, opened = open_gates()
     hashes = build_hashes()
@@ -179,7 +191,10 @@ def render() -> str:
         "## 7. Заведомо открытые вопросы к аудитору",
         "",
         "1. Пороги мультисига не исполняются в контрактах — роль это один адрес "
-        "(`docs/GATE6_ROLE_MATRIX.md`). Оценить риск и достаточность внешнего мультисига.",
+        "(`docs/GATE6_ROLE_MATRIX.md`). Решение о способе исполнения "
+        "(внешний мультисиг / политика не enforced) на момент генерации: "
+        f"`{f61_decision()}` (`docs/gate6/signer-enforcement.json`). Оценить риск и "
+        "достаточность внешнего мультисига.",
         "2. Расхождение маркировки `3.0.0` (проект) и Acton `1.2.1` (toolchain) — "
         "требуется письменное уточнение, что именно означает версия.",
         "3. `customPackUnpack`-патч генератора wrapper — проверить fail-closed поведение.",
@@ -198,6 +213,8 @@ def render() -> str:
         "",
         "- Отчёта об аудите здесь нет и он не подменяется этим индексом.",
         "- Ни одна строка гейта 16 не помечается закрытой автоматически.",
+        "- Сборка индекса — structural step: `[gate16] индекс собран` в выводе означает "
+        "готовность пакета, а не пройденный аудит. Gate 16 остаётся `OPEN — HUMAN`.",
         "",
     ]
     return "\n".join(lines)
