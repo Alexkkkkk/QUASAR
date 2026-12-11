@@ -171,9 +171,9 @@ The Dockerfile builds a verification image and runs deployment preflight. [`depl
 
 ## Deployment and security
 
-`QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on TON testnet. Their addresses and verified transactions are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) still contains only the core configuration; this change does not modify it. No mainnet addresses exist.
+The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) still contains only the core configuration; this change does not modify it. No mainnet addresses exist.
 
-`QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on testnet; their addresses and evidence are documented in the rehearsal records. `QuasarWallet` existed before the December 9 DeFi and Timelock transactions. Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
+The 2026-12-09 snapshot records `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. The evidence pack does not establish Wallet's first-active date, and a Wallet transaction on December 9 is not confirmed. Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
 
 A release requires a separate code and ABI review, rehearsal of rejection and bounce paths, a state and authority decision, and a signed release decision. Use `npm run deployment:preflight` only as a local check: it does not sign or send transactions. Current procedures and gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 
