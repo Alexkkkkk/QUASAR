@@ -28,7 +28,7 @@ node --test tests/worker-bot.test.mjs
 
 ## Настройка Cloudflare
 
-В `wrangler.toml` указаны KV binding `CACHE` (namespace `942b459ec7744660a78dedbd648207d9`) и расписания Cron. Убедитесь, что namespace существует в нужном Cloudflare account. При переносе в другой аккаунт замените `id` на namespace ID этого аккаунта.
+В `wrangler.toml` указаны KV binding `CACHE` и расписания Cron. Единственный источник истины для namespace ID — поле `id` у `[[kv_namespaces]]` в `worker/wrangler.toml`; в этом README ID намеренно не дублируется, чтобы копия не расходилась с конфигом (соответствие проверяет `tests/worker_kv_binding.test.mjs`). Убедитесь, что namespace существует в нужном Cloudflare account. При переносе в другой аккаунт замените `id` в `wrangler.toml` на namespace ID этого аккаунта.
 
 Необходимые секреты Worker/GitHub:
 

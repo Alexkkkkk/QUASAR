@@ -121,7 +121,7 @@ Exceptions or stop reason:
 
 ### 3. Сверить Worker target и KV до деплоя
 
-`worker/README.md` указывает KV namespace ID `942b459ec7744660a78dedbd648207d9`, а `worker/wrangler.toml` в том же `origin/main` задаёт `aecc9cbc0089401b8625f58a5a2bd8ef` для binding `CACHE`. Это расхождение нельзя разрешать догадкой. Владелец подтверждает Cloudflare account, namespace и наличие данных. Не создавать новый namespace и не менять binding до решения о сохранении существующего KV. [13] [14]
+`worker/README.md` дублировал KV namespace ID `942b459ec7744660a78dedbd648207d9`, а `worker/wrangler.toml` в том же `origin/main` задаёт `aecc9cbc0089401b8625f58a5a2bd8ef` для binding `CACHE`. Копия ID из README удалена: единственный источник истины — `worker/wrangler.toml`, совпадение проверяет `tests/worker_kv_binding.test.mjs`. Остаётся решение владельца, какой namespace содержит рабочие данные: выбирать его по документации нельзя. Владелец подтверждает Cloudflare account, namespace и наличие данных. Не создавать новый namespace и не менять binding до решения о сохранении существующего KV. [13] [14]
 
 ### 4. Ротировать секреты у владельцев
 
