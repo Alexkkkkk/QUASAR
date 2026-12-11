@@ -29,6 +29,7 @@ addresses and run local tests, but it never broadcasts. Stage B records the
 already confirmed deployments in B1–B4; do not broadcast them again as part of
 this documentation update. The remaining on-chain scenarios are B5–B10.
 
-`website/deployment.json` still contains only the published `QuasarMasterCore`
-configuration. B5–B10 remain `PENDING`; B2–B4 record account/deployment state
+`website/deployment.json` publishes `QuasarMasterCore`, `QuasarDeFi` and
+`QuasarAdminTimelock` with their transaction hashes; `QuasarWallet` is not
+published because its activation transaction is not recorded. B5–B10 remain `PENDING`; B2–B4 record account/deployment state
 and do not imply that the full on-chain rehearsal or release gate 8 is complete.

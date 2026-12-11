@@ -46,7 +46,7 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 | Project version | `3.0.0` |
 | TON mainnet | No addresses; no production launch |
 | TON testnet | `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active; addresses and transactions are in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
-| Public website configuration | [`website/deployment.json`](website/deployment.json) contains the core testnet configuration |
+| Public website configuration | [`website/deployment.json`](website/deployment.json) contains the `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock` testnet addresses with their transaction hashes; `QuasarWallet` stays unpublished until its activation transaction is recorded |
 | Other Tolk targets | On-chain deployments are not confirmed |
 | `customPackUnpack` wrapper generation | Fixed in `scripts/acton_custom_packunpack.mjs`; both `declarations` and `types` ABI layouts are covered with fail-closed regressions |
 | Shared `SweepTon` opcode | Fixed: one `0x871208ba` declaration in `tolk/contracts/QuasarCommon.tolk`, checked for Master and DeFi |
@@ -129,6 +129,8 @@ npm test
 
 `setup-toolchain.sh` installs the pinned Acton CLI and initializes its standard library. `npm run acton:init` only refreshes Acton’s standard library. The CLI version is pinned in `tolk/Acton.toml`; the command does not rewrite the pin or replace the CLI. `npm test` runs the Tolk build (including Acton tests), source-level security checks, Node.js tests and the Python unittest suite. To run the emulator tests directly, use `npm run test:tolk`.
 
+After `setup-toolchain.sh`, add the CLI to the current shell's `PATH`: `source $HOME/.acton/bin/env`. Without that step `npm test` fails on a clean checkout with `acton: command not found`, because the installer does not modify `PATH` and does not restart the shell. CI adds the path in a separate step, so a local run must repeat it manually.
+
 ## Commands
 
 ### Build and test
@@ -171,7 +173,7 @@ The Dockerfile builds a verification image and runs deployment preflight. [`depl
 
 ## Deployment and security
 
-`QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on TON testnet. Their addresses and verified transactions are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) still contains only the core configuration; this change does not modify it. No mainnet addresses exist.
+`QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on TON testnet. Their addresses and verified transactions are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) now publishes the three confirmed module addresses with their transaction hashes; `QuasarWallet` remains unpublished because its activation transaction is not recorded. No mainnet addresses exist.
 
 `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on testnet; their addresses and evidence are documented in the rehearsal records. `QuasarWallet` existed before the December 9 DeFi and Timelock transactions. Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
 

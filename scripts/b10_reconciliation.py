@@ -23,6 +23,13 @@ Fail-closed guarantees:
   let "zero unexplained deltas" stand in for contracts that were never checked.
 - A baseline produced by a different schema version is rejected rather than
   compared field-by-field with changed semantics.
+- ``TONCENTER_API_KEY`` is required, because toncenter v3 throttles anonymous
+  traffic and a throttled request would otherwise abort a rehearsal halfway
+  through with a misleading error. ``--allow-unauthenticated`` is the explicit
+  opt-out for local diagnostics and records a warning in the log.
+- Every request sends an explicit ``User-Agent``. Python's default
+  ``Python-urllib/x.y`` agent is answered with HTTP 403 by the testnet
+  endpoint, which is indistinguishable from a bad API key in the error path.
 """
 
 from __future__ import annotations
@@ -40,6 +47,7 @@ import urllib.request
 from pathlib import Path
 
 ENDPOINT = "https://testnet.toncenter.com/api/v3"
+USER_AGENT = "quasar-b10-reconciliation/2.0 (+https://github.com/Alexkkkkk/QUASAR)"
 SCHEMA = "quasar-b10-reconciliation-v2"
 REQUIRED_CONTRACTS = ("master", "wallet", "defi", "timelock")
 DEFAULT_CONTRACTS = {
@@ -75,12 +83,36 @@ def parse_fingerprint(address: str, info: dict) -> dict:
     }
 
 
-def fingerprint(address: str, api_key: str) -> dict:
+def build_request(address: str, api_key: str) -> urllib.request.Request:
+    """Build the toncenter request with an explicit User-Agent and optional key."""
     query = "addressInformation?" + urllib.parse.urlencode({"address": address, "use_v2": "false"})
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
     if api_key:
         headers["X-API-Key"] = api_key
-    request = urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)
+    return urllib.request.Request(f"{ENDPOINT}/{query}", headers=headers)
+
+
+def resolve_api_key(allow_unauthenticated: bool) -> str:
+    """Return the toncenter API key, or fail closed when it is missing."""
+    api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
+    if api_key:
+        return api_key
+    if allow_unauthenticated:
+        print(
+            "::warning::TONCENTER_API_KEY is not set; running unauthenticated because "
+            "--allow-unauthenticated was passed (toncenter may throttle this run)",
+            file=sys.stderr,
+        )
+        return ""
+    raise RuntimeError(
+        "TONCENTER_API_KEY is not set: toncenter v3 throttles anonymous requests "
+        "(HTTP 429/403), so a rehearsal capture must not start without it. Export the key, "
+        "or pass --allow-unauthenticated for a local diagnostic run."
+    )
+
+
+def fingerprint(address: str, api_key: str) -> dict:
+    request = build_request(address, api_key)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -159,7 +191,6 @@ def load_baseline(path: Path) -> dict:
 
 
 def capture(args: argparse.Namespace) -> int:
-    api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
     contracts, missing = contracts_from_env()
     if missing:
         print(
@@ -168,6 +199,11 @@ def capture(args: argparse.Namespace) -> int:
             + " (set MASTER_ADDRESS, QSR_WALLET_ADDRESS, DEFI_ADDRESS, TIMELOCK_ADDRESS)",
             file=sys.stderr,
         )
+        return 1
+    try:
+        api_key = resolve_api_key(args.allow_unauthenticated)
+    except RuntimeError as error:
+        print(f"::error::{error}", file=sys.stderr)
         return 1
     try:
         snapshot = {name: fingerprint(address, api_key) for name, address in contracts.items()}
@@ -183,7 +219,11 @@ def capture(args: argparse.Namespace) -> int:
 
 
 def compare(args: argparse.Namespace) -> int:
-    api_key = os.environ.get("TONCENTER_API_KEY", "").strip()
+    try:
+        api_key = resolve_api_key(args.allow_unauthenticated)
+    except RuntimeError as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
     try:
         baseline = load_baseline(Path(args.baseline))["contracts"]
     except ValueError as error:
@@ -240,6 +280,12 @@ def main(argv: list[str] | None = None) -> int:
     capture_parser.add_argument("--out", default="artifacts/b10-pre.json")
     compare_parser = subparsers.add_parser("compare")
     compare_parser.add_argument("--baseline", default="artifacts/b10-pre.json")
+    for subparser in (capture_parser, compare_parser):
+        subparser.add_argument(
+            "--allow-unauthenticated",
+            action="store_true",
+            help="run without TONCENTER_API_KEY (local diagnostics only; may be throttled)",
+        )
     args = parser.parse_args(argv)
     return capture(args) if args.command == "capture" else compare(args)
 
