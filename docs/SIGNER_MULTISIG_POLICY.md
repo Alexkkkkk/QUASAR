@@ -3,6 +3,17 @@
 Status: **policy adopted in-repo; signer set and on-chain multisig confirmation remain HUMAN-required.**
 Date: 2026-12-08. Scope: Tolk generation (Acton 1.2.1) contracts and release tooling.
 
+> **Enforcement status: NOT ENFORCED IN CONTRACTS (F-6.1).** No threshold logic
+> (`multisig` / `threshold` / `signature` over a signer set) exists in
+> `tolk/contracts/`. Each role slot holds **one address**. The thresholds in §1
+> therefore bind only if that address is an external multisig wallet — an
+> architecture decision that is **PENDING**, tracked in
+> [`gate6/signer-enforcement.json`](gate6/signer-enforcement.json) and
+> [`GATE6_ROLE_MATRIX.md`](GATE6_ROLE_MATRIX.md) §2.1. Until that decision is
+> recorded, this document must be read as a **requirement on the type of the
+> address in the slot**, not as a property of the deployed code. Gate 6 is not
+> closed by any deployment alone.
+
 This document fixes the *rules* for key custody and signing authority. It does not
 create keys, does not name custodians, and does not confirm any on-chain multisig.
 Those steps are release gates owned by humans (see
@@ -57,6 +68,8 @@ is the containment window; guardian cancel is the kill switch.
 
 ## 5. Verification checklist before launch (human)
 
+- [ ] F-6.1 decision recorded: (a) external multisig wallet for role slots, or
+  (b) policy marked not-enforced — `docs/gate6/signer-enforcement.json`.
 - [ ] Owner/admin multisig deployed on-chain, threshold matches this policy.
 - [ ] Guardian multisig deployed, distinct custody, pause drill executed on testnet.
 - [ ] Treasury multisig deployed, receives-only behavior verified.

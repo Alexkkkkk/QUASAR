@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -26,6 +27,30 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTRACTS = ROOT / "tolk" / "contracts"
 POLICY = ROOT / "docs" / "SIGNER_MULTISIG_POLICY.md"
 OUT = ROOT / "docs" / "GATE6_ROLE_MATRIX.md"
+ENFORCEMENT = ROOT / "docs" / "gate6" / "signer-enforcement.json"
+
+# Решения по F-6.1. Ни одно из них не закрывает Gate 6 — он закрывается только
+# развёрнутыми мультисигами и чтением порогов из сети.
+DECISIONS: dict[str, str] = {
+    "PENDING": "решение не принято — Gate 6 не закрывается ни одним деплоем",
+    "EXTERNAL_MULTISIG": "(a) адрес роли принадлежит внешнему мультисиг-кошельку",
+    "NOT_ENFORCED": "(b) политика не исполняется контрактами и помечена как таковая",
+}
+ENFORCED_ROLES: tuple[str, ...] = ("owner/admin", "emergency guardian", "treasury", "AI oracle")
+SIGNER_PATTERNS = (r"\bmultisig\b", r"\bthreshold\b", r"\bsignature\b")
+ECONOMIC_MARKERS = (
+    "buyback",
+    "burn",
+    "cooldown",
+    "pool",
+    "fee",
+    "limit",
+    "percent",
+    "price",
+    "reserve",
+)
+EOA_KINDS = {"", "eoa", "single", "single-key", "wallet-v4-single"}
+
 
 # Ожидаемые возможности: (роль, контракт, regex слота, regex операции, описание)
 EXPECTED: tuple[tuple[str, str, str, str, str], ...] = (
@@ -141,21 +166,107 @@ def build() -> tuple[list[Hit], list[str]]:
     return hits, errors
 
 
-def threshold_enforcement() -> tuple[bool, str]:
-    """Пороги мультисига ищутся в контрактах: ожидается отсутствие."""
-    patterns = (r"\bmultisig\b", r"\bthreshold\b", r"\bsignature\b")
-    hits: list[str] = []
+def classify(line: str, window: str) -> str:
+    """Отнести совпадение к классу: подпись / экономический лимит / не разобрано.
+
+    Смотрим строку и её окно: `threshold: coins` внутри структуры buyback — это
+    экономический лимит, а имя поля само по себе этого не показывает.
+    """
+    low = line.lower()
+    if "signature" in low or "bits512" in low:
+        return "crypto"
+    if any(marker in low for marker in ECONOMIC_MARKERS):
+        return "economic"
+    if any(marker in window.lower() for marker in ECONOMIC_MARKERS):
+        return "economic"
+    return "signer"
+
+
+def threshold_enforcement() -> tuple[list[str], list[str], list[str]]:
+    """Классифицировать совпадения `multisig`/`threshold`/`signature` в контрактах.
+
+    Ожидание F-6.1: класс `signer` пуст — порогов набора подписантов в Tolk нет.
+    Экономические лимиты buyback и поле `signature` кадра оракула порогами не являются.
+    """
+    buckets: dict[str, list[str]] = {"signer": [], "economic": [], "crypto": []}
     for path in sorted(CONTRACTS.glob("*.tolk")):
         text = read(path)
-        for pattern in patterns:
+        file_lines = text.splitlines()
+        for pattern in SIGNER_PATTERNS:
             for match in re.finditer(pattern, text):
-                line = text.count("\n", 0, match.start()) + 1
-                hits.append(f"{path.name}:{line}:{match.group(0)}")
-    return bool(hits), ", ".join(hits[:6]) if hits else "нет совпадений"
+                line_no = text.count("\n", 0, match.start()) + 1
+                line = file_lines[line_no - 1] if line_no else ""
+                window = "\n".join(file_lines[max(0, line_no - 7) : line_no + 6])
+                buckets[classify(line, window)].append(f"{path.name}:{line_no}:{match.group(0)}")
+    return buckets["signer"], buckets["economic"], buckets["crypto"]
 
 
-def render(hits: list[Hit], errors: list[str], enforcement: tuple[bool, str]) -> str:
-    found, sample = enforcement
+def load_enforcement() -> dict:
+    """Машиночитаемое решение по F-6.1 (`docs/gate6/signer-enforcement.json`)."""
+    if not ENFORCEMENT.exists():
+        return {"decision": "MISSING", "roles": {}}
+    return json.loads(ENFORCEMENT.read_text(encoding="utf-8"))
+
+
+def validate_enforcement(data: dict) -> list[str]:
+    """Проверить решение F-6.1.
+
+    При выборе пути (a) проверка fail-closed: адрес роли обязателен, тип не EOA,
+    code_hash записан, адреса ролей различаются (политика §2.2). При PENDING и (b)
+    адреса не требуются — требовать их значило бы выдумать мультисиг.
+    """
+    errors: list[str] = []
+    decision = str(data.get("decision") or "MISSING").upper()
+    if decision not in DECISIONS:
+        errors.append(
+            "docs/gate6/signer-enforcement.json: решение "
+            f"{decision!r} не распознано; ожидается одно из {', '.join(DECISIONS)}"
+        )
+    roles = data.get("roles") or {}
+    for role in ENFORCED_ROLES:
+        spec = roles.get(role)
+        if not isinstance(spec, dict):
+            errors.append(f"signer-enforcement: нет записи для роли {role}")
+            continue
+        if not str(spec.get("threshold") or "").strip():
+            errors.append(f"signer-enforcement: {role} без ожидаемого порога политики")
+    if decision != "EXTERNAL_MULTISIG":
+        return errors
+
+    seen: dict[str, str] = {}
+    for role in ENFORCED_ROLES:
+        spec = roles.get(role) or {}
+        address = str(spec.get("address") or "").strip()
+        kind = str(spec.get("kind") or "").strip().lower()
+        code_hash = str(spec.get("code_hash") or "").strip()
+        if not address:
+            errors.append(f"[a] {role}: адрес мультисига не записан")
+        if kind in EOA_KINDS:
+            errors.append(
+                f"[a] {role}: kind={kind or '—'} — путь (a) требует мультисиг-кошелёк, EOA запрещён"
+            )
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", code_hash):
+            errors.append(f"[a] {role}: code_hash должен быть 64 hex (фактический код кошелька)")
+        if address and address in seen:
+            errors.append(
+                f"[a] {role}: адрес совпадает с {seen[address]} — нарушено разделение "
+                "обязанностей (политика §2.2)"
+            )
+        elif address:
+            seen[address] = role
+    return errors
+
+
+def render(
+    hits: list[Hit],
+    errors: list[str],
+    enforcement: tuple[list[str], list[str], list[str]],
+    enforcement_data: dict,
+) -> str:
+    signer, economic, crypto = enforcement
+    decision = str(enforcement_data.get("decision") or "MISSING").upper()
+    decision_line = DECISIONS.get(decision, "решение не распознано")
+    pending = decision != "EXTERNAL_MULTISIG"
     lines = [
         "# Gate 6 — матрица ролей: политика против кода",
         "",
@@ -180,18 +291,36 @@ def render(hits: list[Hit], errors: list[str], enforcement: tuple[bool, str]) ->
         "",
         "## 2. Где исполняются пороги",
         "",
-        f"Совпадения по `multisig` / `threshold` / `signature` в `tolk/contracts/`: {sample}.",
+        "Классификация совпадений `multisig` / `threshold` / `signature` в `tolk/contracts/`:",
+        "",
+        "| Класс | Совпадений | Что это |",
+        "|---|---|---|",
+        f"| Порог набора подписантов | {len(signer)} | исполнение N-of-M внутри контракта |",
+        f"| Экономический лимит | {len(economic)} | `buybackThreshold`, `cooldown`, `burnPercent` — лимиты buyback, не подписанты |",
+        f"| Криптографическая подпись | {len(crypto)} | поле `signature` кадра оракула, не набор ключей |",
         "",
         (
-            "**F-6.1 (medium, by design):** в контрактах нет логики порогов. Роль — "
-            "один адрес, поэтому 3-of-5, 2-of-3 и 1+ротация обеспечиваются кошельком-"
-            "мультисигом снаружи контракта. Политика §1 должна читаться как требование "
-            "к типу адреса в слоте, а не как проверка внутри Tolk. Расхождением кода "
-            "это не является, но должно быть зафиксировано в evidence pack §4."
-            if not found
-            else "**F-6.1 (изменено):** найдены совпадения в контрактах — проверить "
-            "вручную, относятся ли они к порогам подписантов или к экономическим "
-            "лимитам (buyback / veto)."
+            "**F-6.1 (fact):** порогов набора подписантов в контрактах нет. Роль — один "
+            "адрес, поэтому 3-of-5 / 2-of-3 / 1+ротация исполняются только кошельком-"
+            "мультисигом снаружи контракта. Деплоем это не исправляется."
+            if not signer
+            else "**F-6.1 (unclassified):** найдены совпадения класса «порог подписантов» "
+            "— разметить вручную и обновить классификатор."
+        ),
+        "",
+        "### 2.1 Исполнение мультисига: решение (a) / (b)",
+        "",
+        "| Поле | Значение |",
+        "|---|---|",
+        f"| Решение | `{decision}` — {decision_line} |",
+        "| Источник | `docs/gate6/signer-enforcement.json` |",
+        "| (a) `EXTERNAL_MULTISIG` | адрес роли = мультисиг-кошелёк; проверка требует `address`, `kind != EOA`, `code_hash` и уникальность адресов |",
+        "| (b) `NOT_ENFORCED` | `SIGNER_MULTISIG_POLICY.md` помечена как не исполняемая контрактами |",
+        (
+            "| Проверка адресов | NOT RUN — решение PENDING; при выборе (a) проверка "
+            "падает fail-closed без адресов |"
+            if pending
+            else "| Проверка адресов | RUN — см. §4 |"
         ),
         "",
         "## 3. Сверка с политикой",
@@ -202,13 +331,17 @@ def render(hits: list[Hit], errors: list[str], enforcement: tuple[bool, str]) ->
         "## 4. Результат машинной проверки",
         "",
         (
-            "- PASS: все ожидаемые слоты и операции присутствуют."
+            "- structural check PASS (слоты и операции присутствуют) — **гейт 6 при этом "
+            "остаётся OPEN — HUMAN**; PASS здесь не означает закрытие гейта."
             if not errors
             else "- FAIL:\n" + "\n".join(f"  - {err}" for err in errors)
         ),
+        f"- решение F-6.1: `{decision}`",
         "",
         "## 5. Что остаётся человеку (Gate 6)",
         "",
+        "- [ ] Принять решение F-6.1: (a) внешний мультисиг или (b) политика не "
+        "enforced — записать в `docs/gate6/signer-enforcement.json`.",
         "- [ ] Развернуть мультисиги owner/admin 3-of-5, guardian 2-of-3, treasury 2-of-3.",
         "- [ ] Подтвердить пороги чтением сети и записать адреса в evidence pack §4.",
         "- [ ] Провести pause drill силами guardian на testnet.",
@@ -226,7 +359,14 @@ def main() -> int:
 
     hits, errors = build()
     enforcement = threshold_enforcement()
-    report = render(hits, errors, enforcement)
+    enforcement_data = load_enforcement()
+    errors = errors + validate_enforcement(enforcement_data)
+    if enforcement[0]:
+        errors.append(
+            "в контрактах найдены совпадения класса «порог подписантов» — "
+            f"разметить: {', '.join(enforcement[0][:4])}"
+        )
+    report = render(hits, errors, enforcement, enforcement_data)
 
     if args.write:
         OUT.write_text(report, encoding="utf-8")
@@ -237,7 +377,12 @@ def main() -> int:
         for err in errors:
             print(f"[gate6] FAIL: {err}", file=sys.stderr)
         return 1
-    print(f"[gate6] PASS: ролей проверено {len(hits)}, расхождений с политикой нет")
+    decision = str(enforcement_data.get("decision") or "MISSING").upper()
+    print(
+        f"[gate6] structural check PASS — ролей {len(hits)}, "
+        f"порогов подписантов в Tolk {len(enforcement[0])}, решение F-6.1 {decision}; "
+        "gate 6 остаётся OPEN (human)"
+    )
     return 0
 
 
