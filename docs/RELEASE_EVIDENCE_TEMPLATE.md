@@ -31,7 +31,7 @@ line), plus CI run URLs:
 
 ## 3. Testnet rehearsal evidence (Stage B)
 
-This manual table follows the high-level B1–B10 groups in `docs/REHEARSAL_SCENARIO_MATRIX.md`. It is not the machine-readable evidence accepted by `scripts/testnet_rehearsal_check.ts`, which requires 16 granular scenario IDs. Before Stage B, record a reviewed crosswalk and approved contract targets as described in `docs/GATE8_REHEARSAL_CHECKLIST.md`. This template does not close Gate 8.
+This manual table follows the high-level B1–B10 groups in `docs/REHEARSAL_SCENARIO_MATRIX.md`. It is not the machine-readable evidence accepted by `scripts/testnet_rehearsal_check.ts`, which requires 16 granular scenario IDs. Before Stage B, record a reviewed crosswalk and approved contract targets as described in `docs/GATE8_REHEARSAL_CHECKLIST.md`. The draft machine-checked mapping lives in [`gate8/scenario-crosswalk.json`](gate8/scenario-crosswalk.json) (`npm run gates:check` validates it against `scripts/testnet_rehearsal_check.ts`). This template does not close Gate 8.
 
 | Step | tx hash / result | Notes |
 |---|---|---|
