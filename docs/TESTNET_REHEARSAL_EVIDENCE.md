@@ -7,7 +7,7 @@ Evidence обязан содержать:
 - полный 40-символьный release commit;
 - адреса и code/StateInit hashes для Master, Wallet, DeFi и AdminTimelock;
 - публичные адреса owner, admin, guardian, treasury и oracle;
-- все 10 сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения;
+- все 10 высокоуровневых сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения; machine-readable evidence дополнительно должно содержать 16 granular IDs, требуемых `scripts/testnet_rehearsal_check.ts` (см. незакрытый crosswalk в `GATE8_REHEARSAL_CHECKLIST.md`);
 - три подтверждения: security review, key verification и независимая репетиция.
 
 Файл не должен содержать mnemonic, seed, private key, API token или иные секреты. Валидатор проверяет только структуру и согласованность предоставленного evidence. Он не подтверждает подписи, не заменяет независимый аудит, не получает данные из TON и не отправляет транзакции.
@@ -21,7 +21,7 @@ Toncenter account-state данные и Tonviewer-проверка подтве�
 | Компонент | Адрес | Подтверждение |
 |---|---|---|
 | `QuasarMasterCore` | [`kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`](https://testnet.tonscan.org/address/kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei) | Активен; баланс в наблюдённом snapshot — `1394067367` nanoTON. |
-| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Активен; аккаунт существовал до транзакций 2026-12-09. Новая транзакция Wallet от этой даты не подтверждена. |
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Активен в snapshot от 2026-12-09; пакет не содержит исторического подтверждения даты, когда аккаунт впервые стал активным. Новая транзакция Wallet от этой даты не подтверждена. |
 | `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Активен; tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, подтверждена в 04:07:59 UTC. |
 | `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Активен; tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, подтверждена в 04:08:31 UTC; `get_min_delay() = 259200` секунд. |
 
@@ -111,7 +111,7 @@ on-chain BOC = 38 602 байта, но SHA-256 различается
 | Компонент | Адрес | Статус |
 | --- | --- | --- |
 | `QuasarMasterCore` | `kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei` | уже существует в TON testnet |
-| `QuasarWallet` | `kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe` | Адрес dry-run совпадает с active аккаунтом выше; этот аккаунт существовал ранее. |
+| `QuasarWallet` | `kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe` | Адрес dry-run совпадает с active аккаунтом в snapshot выше; этот пакет не подтверждает, когда аккаунт впервые стал активным. |
 | `QuasarDeFi` | `kQBpwpr6AjnteuRtDoiq3Ynehfmi8R4F-0eUrDDI-aJifFhU` | Исторический расчёт dry-run; не адрес активного аккаунта из snapshot выше. |
 | `QuasarAdminTimelock` | `kQAOlDk8TOae-IVc5ENfluuacCjGYIOM3OoFnK4vPIRfTuA4` | Исторический расчёт dry-run; не адрес активного аккаунта из snapshot выше. |
 

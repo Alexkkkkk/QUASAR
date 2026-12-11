@@ -2,7 +2,7 @@
 
 > Рабочий чеклист для подготовки и проверки Stage B. Он не заменяет governance approval, независимое ревью, on-chain evidence или подпись release pack и сам по себе не закрывает Gate 8.
 
-Ниже — полный чеклист, собранный из собственного определения гейта 8 в репозитории, а не из общих соображений. Первое, что важно знать: в репозитории нет отдельного файла-чеклиста для гейта 8 — гейт определён строкой в таблице гейтов, матрицей сценариев, ранбуком и машинным валидатором evidence, и эти четыре источника не согласованы между собой по нумерации. Поэтому чеклист ниже — предлагаемый черновик (draft), а конфликт нумерации вынесен в отдельный блок как блокер, который надо закрыть до прогона.
+Ниже — полный чеклист, собранный из собственного определения гейта 8 в репозитории, а не из общих соображений. Первое, что важно знать: высокоуровневые группы B1–B10 в матрице и ручном evidence-шаблоне отличаются от 16 granular IDs, которые требует машинный валидатор. Поэтому до Stage B нужна проверенная crosswalk; этот документ — предлагаемый черновик (draft) и сам не закрывает Gate 8.
 
 1. Как гейт 8 определён в репозитории
 
@@ -16,17 +16,16 @@
 
 Ключевое правило закрытия (из RELEASE_GATES_STATUS.md, раздел Reading rules): «A checkbox in the two checklists is signed by humans only; this file never ticks them». То есть валидатор со статусом GO не закрывает гейт 8 — он лишь подтверждает структурную полноту evidence.
 
-2. Блокер №1: три несовместимые нумерации B5–B10
+2. Блокер №1: отсутствует проверенная crosswalk между группами B5–B10 и IDs валидатора
 
-| Источник | B5 | B6 | B7 | B8 | B9 | B10 |
-|---|---|---|---|---|---|---|
-| docs/REHEARSAL_SCENARIO_MATRIX.md | Happy path: mint, transfer, burn | DeFi: liquidity, swap, farming | Timelock queue → execute после задержки | Reject: unauthorized / bad params / insufficient balance | Bounce: malformed, under-gas, cross-contract | Reconciliation |
-| docs/RELEASE_EVIDENCE_TEMPLATE.md (L40–45) | unauthorized admin rejected | over-balance transfer rejected | timelock early/wrong-target rejected | malformed/under-gas bounce | cross-contract bounce | reconciliation diff |
-| scripts/testnet_rehearsal_check.ts | 16 гранулярных id: master-mint, master-transfer, master-burn, master-unauthorized-admin, wallet-transfer, wallet-insufficient-balance, wallet-bounce-accounting, defi-liquidity, defi-swap, defi-farming, defi-bounce, timelock-execute-after-delay, timelock-execute-too-early, timelock-invalid-target, all-invalid-message, all-underfunded-bounce | | | | | |
+| Источник | Назначение |
+|---|---|
+| `docs/REHEARSAL_SCENARIO_MATRIX.md` и `docs/RELEASE_EVIDENCE_TEMPLATE.md` | Высокоуровневые группы B1–B10; B5–B10 описывают happy path, DeFi, timelock, reject, bounce и reconciliation. |
+| `scripts/testnet_rehearsal_check.ts` | Машинный JSON-пак обязан содержать 16 granular IDs: `master-mint`, `master-transfer`, `master-burn`, `master-unauthorized-admin`, `wallet-transfer`, `wallet-insufficient-balance`, `wallet-bounce-accounting`, `defi-liquidity`, `defi-swap`, `defi-farming`, `defi-bounce`, `timelock-execute-after-delay`, `timelock-execute-too-early`, `timelock-invalid-target`, `all-invalid-message`, `all-underfunded-bounce`. |
 
-- [ ] Выбрать нумерацию-эталон. Рекомендация: id валидатора — источник истины, потому что он машинно проверяется и падает fail-closed; B5–B9 матрицы трактовать как фазы прогона.
-- [ ] Привести docs/RELEASE_EVIDENCE_TEMPLATE.md (L40–45) к id валидатора — сейчас там 6 строк с другим смыслом, из-за чего заполненный по шаблону пак не пройдёт testnet:rehearsal:check.
-- [ ] Сверить матрицу с валидатором: в матрице «happy path» — одна строка B5 (mint+transfer+burn), в валидаторе это три отдельных id с тремя разными tx hash. Планировать три отдельные транзакции, не одну.
+- [x] Согласовать подписи B1–B10 в ручном шаблоне с высокоуровневой матрицей. Это изменение документации не меняет валидатор, статусы сценариев или Gate 8.
+- [ ] Зафиксировать проверенную crosswalk от B1–B10 к 16 granular IDs до Stage B; machine-readable evidence должен содержать IDs валидатора.
+- [ ] Сверить детализацию матрицы с валидатором: happy path включает отдельные `master-mint`, `master-transfer` и `master-burn`; планировать отдельные транзакции и evidence для каждого ID.
 
 3. Блокер №2: master-* сценарии против неразвёрнутого контракта
 
@@ -169,7 +168,7 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 | B1 core deploy | RECORDED | docs/REHEARSAL_SCENARIO_MATRIX.md |
 | B3 DeFi deploy, tx 3cd8ec59… | RECORDED, 2026-12-09 04:07:59 UTC | там же |
 | B4 Timelock deploy, tx 6ed9aee6…, get_min_delay=259200 | RECORDED, 2026-12-09 04:08:31 UTC | там же |
-| B2 Wallet | RECORDED с оговоркой: аккаунт старше транзакций 9 декабря, новой tx нет | там же + TESTNET_REHEARSAL_EVIDENCE.md |
+| B2 Wallet | RECORDED: active в snapshot; первая дата активности не подтверждена этим evidence-пакетом; новой tx от 9 декабря нет | там же + TESTNET_REHEARSAL_EVIDENCE.md |
 | Скрипты сверки и валидатор | готовы | scripts/b10_reconciliation.py, scripts/testnet_rehearsal_check.ts |
 | B5–B10 | PENDING (все) | docs/REHEARSAL_SCENARIO_MATRIX.md |
 
@@ -179,4 +178,4 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 - Ни одного сценария не прогонял: нужны testnet-ключи, баланс и 72 часа реального времени. Выдуманных tx hash в чеклисте нет — все приведённые взяты из документов репозитория.
 - Stage A должен быть воспроизведён на чистом checkout с Acton 1.2.1; успешный локальный dry-run не заменяет повтор второго оператора.
 
-Итог: гейт 8 закрывается не «прогоном десяти сценариев», а согласованием трёх нумераций, решением по master-* контракту, baseline'ом сверки по всем четырём адресам, 72-часовым окном timelock и машинно проверенным evidence-паком с 16 сценариями — плюс подписью независимого ревьюера, без которой строка 8 в RELEASE_GATES_STATUS.md не меняется.
+Итог: гейт 8 закрывается не «прогоном десяти сценариев», а проверенной crosswalk между высокоуровневыми группами B1–B10 и 16 IDs валидатора, решением по master-* контракту, baseline'ом сверки по всем четырём адресам, 72-часовым окном timelock и машинно проверенным evidence-паком — плюс подписью независимого ревьюера, без которой строка 8 в RELEASE_GATES_STATUS.md не меняется.

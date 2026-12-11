@@ -43,7 +43,7 @@ Run matrix (full scenario detail: `docs/REHEARSAL_SCENARIO_MATRIX.md`):
 | # | Step | Tool / action | Evidence captured |
 |---|---|---|---|
 | B1 | Deploy QuasarMasterCore (fresh StateInit) | Recorded on 2026-12-06; do not redeploy in this rehearsal | core address and prior evidence in the linked smoke record |
-| B2 | Deploy QuasarWallet for owner/core pair | Active account at [address](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe); account predates 2026-12-09, no new Wallet tx confirmed | account state and code-hash comparison in `TESTNET_REHEARSAL_EVIDENCE.md` |
+| B2 | Record QuasarWallet account state for the owner/core pair | Active in the 2026-12-09 snapshot at [address](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe); the evidence pack does not establish its first-active date, and no new Wallet tx on that date is confirmed | account state and code-hash comparison in `TESTNET_REHEARSAL_EVIDENCE.md` |
 | B3 | Deploy QuasarDeFi with pinned `STATEINIT_TIME` | Confirmed active on 2026-12-09; [address](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | tx `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e` |
 | B4 | Deploy QuasarAdminTimelock with delay ≥72 hours | Confirmed active on 2026-12-09; `get_min_delay() = 259200` seconds; [address](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | tx `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f` |
 | B5 | Happy path: mint → transfer → burn | Emulator scripts and local tests, then separately approved manual sends | tx hashes and getter reconciliation |

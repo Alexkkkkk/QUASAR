@@ -60,7 +60,7 @@ gates listed above.
 
 | Contract | Address | Observation |
 |---|---|---|
-| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active; the account predates the December 9 module transactions. A new Wallet transaction on that date is not confirmed. |
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active in the 2026-12-09 snapshot; this evidence pack does not include a historical record proving when the account first became active. A new Wallet transaction on that date is not confirmed. |
 | `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Active; transaction `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, confirmed at 2026-12-09 04:07:59 UTC. |
 | `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Active; transaction `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, confirmed at 2026-12-09 04:08:31 UTC; `get_min_delay() = 259200` seconds. |
 
@@ -68,7 +68,7 @@ The on-chain code hashes for Wallet, DeFi and Timelock match the locally pinned 
 
 Consequences, stated factually:
 
-- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on testnet; the DeFi and Timelock transactions are recorded above, while Wallet's account predates those transactions. Gate 8 (on-chain rehearsal) remains **OPEN** because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate.
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active in the documented testnet snapshot; the DeFi and Timelock transactions are recorded above. This package does not independently establish Wallet's first-active date, and a Wallet transaction on 2026-12-09 is not confirmed. Gate 8 (on-chain rehearsal) remains **OPEN** because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate.
 - The core deployment path remains deliberately **not idempotent**. A repeated core `broadcast=true` stops at the existing-account guard. The separate modules-only workflow avoids that path and does not relax the core guard.
 - On-chain state re-read after the 2026-12-08 attempt: master `state=active`, balance `1.394 TON`; the recorded read was specific to that historical attempt.
 

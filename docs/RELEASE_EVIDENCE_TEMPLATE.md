@@ -31,18 +31,20 @@ line), plus CI run URLs:
 
 ## 3. Testnet rehearsal evidence (Stage B)
 
+This manual table follows the high-level B1–B10 groups in `docs/REHEARSAL_SCENARIO_MATRIX.md`. It is not the machine-readable evidence accepted by `scripts/testnet_rehearsal_check.ts`, which requires 16 granular scenario IDs. Before Stage B, record a reviewed crosswalk and approved contract targets as described in `docs/GATE8_REHEARSAL_CHECKLIST.md`. This template does not close Gate 8.
+
 | Step | tx hash / result | Notes |
 |---|---|---|
-| B1 deploy master | | |
-| B2 deploy wallet/DeFi/timelock | | |
-| B3 mint/transfer/burn | | |
-| B4 liquidity/swap/farm + timelock execute | | |
-| B5 unauthorized admin rejected | | |
-| B6 over-balance transfer rejected | | |
-| B7 timelock early/wrong-target rejected | | |
-| B8 malformed/under-gas bounce | | |
-| B9 cross-contract bounce | | |
-| B10 reconciliation diff | | |
+| B1 deploy `QuasarMasterCore` | | |
+| B2 record `QuasarWallet` account state and deployment evidence, where confirmed | | |
+| B3 deploy `QuasarDeFi` | | |
+| B4 deploy `QuasarAdminTimelock` and record `get_min_delay()` | | |
+| B5 happy path: mint, transfer, burn | | |
+| B6 DeFi: liquidity, swap, farming | | |
+| B7 Timelock: queue and execute after delay | | |
+| B8 reject unauthorized calls, bad parameters, and insufficient-balance transfers | | |
+| B9 bounce: malformed, under-gas, and cross-contract messages | | |
+| B10 reconcile against the pre-run snapshot | | |
 
 Attach traces; record disposable wallet retirement.
 
