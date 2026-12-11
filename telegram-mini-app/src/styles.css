@@ -303,3 +303,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 }
 .ai-insight-text { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 28, 48, .6); color: #dbe3f5; font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-insight-text.muted { color: #8290ae; font-style: italic; }
+
+/* === Local AI layer (no tokens): metrics, trends, anomalies, forecast === */
+.ai-layers-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.ai-layers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-metric-card { border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 28, 48, .6); padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; }
+.ai-metric-card.anomaly { border-color: rgba(255, 128, 90, .55); }
+.ai-metric-card header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ai-metric-card header strong { font-size: 10px; color: #dbe3f5; }
+.trend-badge { font: 8px var(--mono); letter-spacing: .06em; padding: 2px 6px; border-radius: 7px; border: 1px solid var(--line); color: #8290ae; }
+.trend-up { color: #6de0b5; border-color: rgba(109, 224, 181, .4); }
+.trend-down { color: #ff805a; border-color: rgba(255, 128, 90, .4); }
+.metric-value { margin: 0; color: var(--text); font-size: 13px; font-weight: 600; }
+.metric-details { margin: 0; color: #8290ae; font-size: 9px; }
+.metric-forecast { margin: 0; color: #b9a4ff; font-size: 9px; }
+.metric-samples { margin: 0; color: #66738f; font: 8px var(--mono); }
+.ai-health-line { display: flex; justify-content: space-between; gap: 10px; color: #8290ae; font-size: 9px; }
+@media (max-width: 380px) { .ai-layers-grid { grid-template-columns: 1fr; } }
