@@ -320,3 +320,62 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .metric-samples { margin: 0; color: #66738f; font: 8px var(--mono); }
 .ai-health-line { display: flex; justify-content: space-between; gap: 10px; color: #8290ae; font-size: 9px; }
 @media (max-width: 380px) { .ai-layers-grid { grid-template-columns: 1fr; } }
+
+.ai-insight-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted, rgba(200, 214, 255, .62));
+}
+
+/* --- Локальный AI-слой: провайдер, подсказки, арт, инсайты --- */
+.ai-provider-tag {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 1px 6px;
+  border: 1px solid rgba(109, 224, 181, .35);
+  border-radius: 6px;
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--green, #6de0b5);
+  opacity: .8;
+}
+
+.ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.ai-suggestion {
+  padding: 5px 9px;
+  border: 1px solid rgba(120, 150, 220, .28);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.ai-suggestion:hover:not(:disabled) {
+  border-color: rgba(255, 201, 135, .55);
+  background: rgba(255, 201, 135, .08);
+}
+
+.ai-art { margin: 10px 0; }
+.ai-image { width: 100%; border-radius: 12px; display: block; }
+.ai-caption-dim { opacity: .5; }
+.insight-head-right { display: flex; align-items: center; gap: 8px; }
+.insight-score { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; }
+
+.insight-lines { display: grid; gap: 6px; margin: 10px 0 0; }
+.insight-line { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; padding-bottom: 5px; border-bottom: 1px dashed rgba(120, 150, 220, .16); }
+.insight-line dt { opacity: .66; }
+.insight-line dd { margin: 0; font-variant-numeric: tabular-nums; }
+.insight-tone-ok { color: var(--green, #6de0b5); }
+.insight-tone-warn { color: var(--gold, #ffc987); }
+.insight-tone-alert { color: var(--danger, #ffb084); }
+.insight-tone-idle { color: inherit; opacity: .6; }
