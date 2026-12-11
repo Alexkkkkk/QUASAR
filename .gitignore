@@ -52,3 +52,6 @@ docs/ai/knowledge/state/*
 # tgcloud bot
 bot/.tgcloud/
 bot/node_modules/
+
+# Локальные артефакты self-heal слоя
+.selfheal/
