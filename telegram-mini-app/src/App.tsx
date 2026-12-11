@@ -86,21 +86,21 @@ function MiniApp() {
 
       <div className="section-heading section-heading-spaced">
         <div>
+          <p className="eyebrow">AI ASSISTANT</p>
+          <h2>AI-ассистент</h2>
+        </div>
+        <span className="network-badge small-badge">WORKERS AI</span>
+      </div>
+      <AiPanel />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
           <p className="eyebrow">SYSTEM MONITORING</p>
           <h2>Мониторинг</h2>
         </div>
         <span className="network-badge small-badge">LIVE</span>
       </div>
       <MonitoringPanel />
-
-      <div className="section-heading section-heading-spaced">
-        <div>
-          <p className="eyebrow">QUASAR AI</p>
-          <h2>AI-слои</h2>
-        </div>
-        <span className="network-badge small-badge">BETA</span>
-      </div>
-      <AiPanel />
 
       <section className="contracts-section">
         <div className="section-heading">

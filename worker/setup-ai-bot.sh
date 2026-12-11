@@ -58,15 +58,11 @@ echo "== 3/4 Telegram: setWebhook + команды =="
 export BOT_TOKEN WEBHOOK_URL WEBHOOK_SECRET
 bash "$ROOT/worker/configure-telegram.sh"
 
-echo "== 4/4 Проверка AI API воркера =="
+echo "== 4/4 Проверка доступности воркера (без платного AI-запроса) =="
 curl -fsS "$WEBHOOK_URL/api/health" && echo
-curl -fsS -X POST "$WEBHOOK_URL/api/ai/chat" \
-  -H 'content-type: application/json' \
-  -H "origin: https://${PAGES_PROJECT}.pages.dev" \
-  -d '{"prompt":"ping"}' | head -c 300 && echo
 
 echo
 echo "✅ Готово. Откройте бота в Telegram и отправьте /start —"
-echo "   затем попробуйте: /ai привет, /image космический кит, /tts привет,"
+echo "   затем попробуйте: /ai привет, /image космический кит, /tts Hello (сначала /lang en),"
 echo "   голосовое сообщение и фото."
 echo "   Mini App (кнопка меню бота): https://${PAGES_PROJECT}.pages.dev"

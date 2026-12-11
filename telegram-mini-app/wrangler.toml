@@ -1,0 +1,5 @@
+# Конфигурация деплоя Telegram Mini App на Cloudflare Pages.
+# Используется командой: npx wrangler@4 pages deploy dist
+name = "quasar-mini-app"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-10"
