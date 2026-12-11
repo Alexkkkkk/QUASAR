@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""QUASAR Self-Heal fixer.
+"""QUASAR AI Fixer — собственный AI-слой исправления кода в репозитории.
 
-Находит упавшие CI-прогоны, забирает логи, просит LLM (Groq/Gemini) предложить
-патч, применяет его на фикс-ветке и открывает/обновляет PR. В main сам не мержит —
-PR обязан пройти обязательные проверки. Ограничен лимитами итераций и открытых PR.
+Полный цикл: упавший CI (или команда /fix в issue/PR) -> сбор логов и
+релевантных файлов -> LLM возвращает unified diff -> валидация (allowlist
+путей, лимит размера) -> git apply --check -> локальный прогон тестов ->
+коммит на фикс-ветку -> PR. В main агент никогда не пушит напрямую.
+
+Защита от зацикливания: счётчик итераций в footer коммита, лимит попыток
+на ветку, label `self-heal-exhausted`, максимум открытых fix-PR.
+
+Запуск: python3 .github/scripts/self_heal.py [--dry-run]
 """
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import urllib.request
+import urllib.error
 
 REPO = os.environ.get("REPO", "Alexkkkkk/QUASAR")
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -17,231 +25,372 @@ API = f"https://api.github.com/repos/{REPO}"
 HEADERS = {
     "Authorization": f"token {TOKEN}",
     "Accept": "application/vnd.github+json",
-    "User-Agent": "quasar-self-heal",
+    "User-Agent": "quasar-ai-fixer",
 }
+
+# --- Настройки (можно переопределять через env в workflow) ---
 MAX_ITERATIONS = int(os.environ.get("MAX_ITERATIONS", "5"))
 MAX_OPEN_FIX_PRS = int(os.environ.get("MAX_OPEN_FIX_PRS", "3"))
+MAX_DIFF_LINES = int(os.environ.get("MAX_DIFF_LINES", "300"))
+MAX_DIFF_BYTES = int(os.environ.get("MAX_DIFF_BYTES", "40000"))
+LABEL_EXHAUSTED = "self-heal-exhausted"
 FIX_PREFIX = "self-heal/"
-STATE_FILE = ".self_heal_state.json"
+PR_BASE = "main"
+
+# Allowlist путей, которые агент имеет право менять. Служебное — запрещено.
+ALLOWED_PATHS = (
+    "bot/", "telegram-mini-app/", "worker/", "website/", "scripts/",
+    "integrations/", "monitoring/", "tolk/", "tests/", "examples/",
+    "docs/", "assets/", "reports/",
+)
+ALLOWED_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".css", ".md", ".json",
+                ".yml", ".yaml", ".toml", ".sh", ".txt", ".fc", ".tact")
+DENIED_PATHS = (".github/workflows/", ".github/scripts/", ".env", "secret",
+                "mnemonic", "credential", "token")
 
 
 def api(method, path, body=None):
-    req = urllib.request.Request(f"{API}{path}", method=method, headers=HEADERS,
-                                 data=json.dumps(body).encode() if body else None)
+    req = urllib.request.Request(
+        f"{API}{path}", method=method, headers=HEADERS,
+        data=json.dumps(body).encode() if body else None)
     try:
         with urllib.request.urlopen(req) as r:
             data = r.read()
             return json.loads(data) if data else {}
     except urllib.error.HTTPError as e:
-        print(f"API {method} {path} -> {e.code}: {e.read().decode()[:500]}")
+        print(f"API {method} {path} -> {e.code}: {e.read().decode()[:400]}")
         return {}
 
 
-def sh(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
+def sh(cmd, cwd=None):
+    return subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
 
 
-def load_state():
-    try:
-        with open(STATE_FILE) as f:
-            return json.load(f)
-    except Exception:
-        return {}
-
-
-def save_state(state):
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f)
-
-
-def bump_iteration(branch):
-    """Читает счётчик итераций с последнего self-heal коммита (message footer)."""
+def iteration_of(branch):
+    """Счётчик итераций self-heal из footer последнего коммита ветки."""
     out = sh(f"git log -1 --format=%s origin/{branch}").stdout
-    for token in out.split():
-        if token.startswith("[self-heal/"):
+    for tok in out.split():
+        if tok.startswith("[self-heal/"):
             try:
-                return int(token.replace("[self-heal/", "").rstrip("]"))
+                return int(tok.replace("[self-heal/", "").rstrip("]"))
             except ValueError:
                 pass
     return 0
 
 
-def find_failing_runs():
-    """Свежие упавшие прогоны на PR-ветках (не main)."""
-    runs = api("GET", "/actions/runs?per_page=20&status=failure").get("workflow_runs", [])
-    seen, result = set(), []
-    for r in runs:
-        branch = r.get("head_branch", "")
-        if branch == "main" or branch.startswith("self-heal/") or branch in seen:
-            continue
-        seen.add(branch)
-        result.append(r)
-        if len(result) >= 3:
-            break
-    return result
+# ---------------------------------------------------------------- диагностика
 
-
-def fetch_logs(run_id):
+def failing_jobs_logs(run_id):
+    """Логи упавших джоб прогона."""
     jobs = api("GET", f"/actions/runs/{run_id}/jobs?per_page=20").get("jobs", [])
     parts = []
     for j in jobs:
-        if j.get("conclusion") not in ("failure", None):
+        failed = j.get("conclusion") == "failure" or any(
+            s.get("conclusion") == "failure" for s in j.get("steps", []))
+        if not failed:
             continue
-        if any(s.get("conclusion") == "failure" for s in j.get("steps", [])) or j.get("conclusion") == "failure":
-            log_resp = urllib.request.Request(j["logs_url"], headers=HEADERS)
-            try:
-                with urllib.request.urlopen(log_resp) as r:
-                    text = r.read().decode(errors="replace")
-                parts.append(f"=== JOB: {j['name']} ===\n{text[-12000:]}")
-            except Exception as e:
-                parts.append(f"=== JOB: {j['name']} === (log unavailable: {e})")
+        try:
+            req = urllib.request.Request(j["logs_url"], headers=HEADERS)
+            with urllib.request.urlopen(req) as r:
+                text = r.read().decode(errors="replace")
+            parts.append(f"=== JOB: {j['name']} ===\n{text[-12000:]}")
+        except Exception as e:
+            parts.append(f"=== JOB: {j['name']} === (log unavailable: {e})")
     return "\n\n".join(parts)[:30000]
 
 
-def ask_llm(logs, branch, iteration):
-    groq_key = os.environ.get("GROQ_API_KEY")
-    gemini_key = os.environ.get("GEMINI_API_KEY")
-    system = (
-        "You are QUASAR self-heal agent. Fix the failing CI. Reply ONLY with a JSON object: "
-        '{"analysis": "...", "files": [{"path": "...", "content": "full new file content"}], '
-        '"commands": ["shell commands to run, optional"]}. '
-        "Rules: keep changes minimal; never touch .github/workflows/security; never add external services; "
-        "never touch main branch; preserve existing functionality. "
-        "Do not include credentials or tokens in output."
-    )
-    user = f"Branch: {branch} (fix iteration {iteration} of {MAX_ITERATIONS}).\nFailing logs:\n{logs}"
-    prompt = f"{system}\n\n{user}"
+def branch_context_files(branch, limit=15):
+    """Файлы, меняющиеся в последних коммитах ветки — их отдаем LLM как контекст."""
+    out = sh(f"git log origin/{branch} -3 --name-only --format=").stdout
+    files = []
+    for line in out.splitlines():
+        line = line.strip()
+        if line and line not in files and os.path.exists(line):
+            files.append(line)
+        if len(files) >= limit:
+            break
+    return files
 
-    if groq_key:
-        body = {
-            "model": "llama-3.3-70b-versatile",
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.1,
-        }
-        req = urllib.request.Request(
-            "https://api.groq.com/openai/v1/chat/completions",
-            data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=120) as r:
+
+# ------------------------------------------------------------------- LLM слой
+
+def llm_call(prompt):
+    """Вызывает LLM по провайдеру из AI_PROVIDER (groq|gemini|openai).
+    Ключ берётся из AI_API_KEY или из провайдер-специфичного секрета."""
+    provider = os.environ.get("AI_PROVIDER", "").lower()
+    key = os.environ.get("AI_API_KEY", "")
+    if not provider:
+        if os.environ.get("GROQ_API_KEY"):
+            provider, key = "groq", os.environ["GROQ_API_KEY"]
+        elif os.environ.get("GEMINI_API_KEY"):
+            provider, key = "gemini", os.environ["GEMINI_API_KEY"]
+    if not key:
+        raise SystemExit("::error::Нет AI_API_KEY (или GROQ/GEMINI_API_KEY) в секретах репозитория.")
+
+    if provider in ("groq", "openai"):
+        url = ("https://api.groq.com/openai/v1/chat/completions"
+               if provider == "groq" else
+               os.environ.get("AI_BASE_URL", "https://api.openai.com/v1/chat/completions"))
+        model = os.environ.get("AI_MODEL", "llama-3.3-70b-versatile")
+        body = {"model": model, "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1}
+        req = urllib.request.Request(url, data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as r:
             return json.loads(r.read())["choices"][0]["message"]["content"]
-    if gemini_key:
-        body = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 8192},
-        }
+
+    if provider == "gemini":
+        model = os.environ.get("AI_MODEL", "gemini-2.0-flash")
+        body = {"contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.1, "maxOutputTokens": 8192}}
         req = urllib.request.Request(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             data=json.dumps(body).encode(),
-            headers={"x-goog-api-key": gemini_key, "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=120) as r:
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as r:
             return json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
-    raise SystemExit("::error::Нужен секрет GROQ_API_KEY или GEMINI_API_KEY в настройках репозитория.")
+
+    raise SystemExit(f"::error::Неизвестный AI_PROVIDER={provider}")
 
 
-def parse_fix(raw):
+SYSTEM_PROMPT = """You are QUASAR AI repair agent. You receive failing CI logs and
+source files. Diagnose the failure and return a fix.
+Reply with ONE unified diff (git format: lines starting with 'diff --git' or '--- '/'+++ ')
+and NOTHING else — no prose, no code fences.
+Rules: minimal change; do not touch .github/, secrets, credentials; do not rename
+public APIs; keep existing tests passing; if the failure is flaky infra, return an
+empty diff."""
+
+
+def build_prompt(logs, files):
+    ctx = []
+    for path in files:
+        try:
+            with open(path) as f:
+                ctx.append(f"--- FILE: {path} ---\n{f.read()[:6000]}")
+        except OSError:
+            pass
+    return f"{SYSTEM_PROMPT}\n\nFailing CI logs:\n{logs}\n\nSource files:\n" + "\n".join(ctx)
+
+
+def parse_diff(raw):
     text = raw.strip()
-    if text.startswith("```"):
-        text = text.split("```")[1]
-        if text.startswith("json"):
-            text = text[4:]
-    return json.loads(text)
+    if "```" in text:  # модель обернула дифф в code fence
+        for chunk in text.split("```"):
+            if "diff --git" in chunk or chunk.lstrip().startswith("---"):
+                text = chunk
+                break
+    if text.lstrip().startswith("diff") or text.lstrip().startswith("---"):
+        return text.strip()
+    return ""  # пустой дифф = инфраструктурный флейк, фикс не требуется
 
 
-def open_fix_pr(branch, iteration, analysis):
+# --------------------------------------------------------------- защита
+
+def diff_paths(diff):
+    paths = set()
+    for line in diff.splitlines():
+        if line.startswith("+++ b/") or line.startswith("--- a/"):
+            paths.add(line.split("/", 1)[1].split("\t")[0])
+        elif line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) >= 4:
+                paths.add(parts[3].removeprefix("b/"))
+    return paths
+
+
+def validate_diff(diff):
+    """Возвращает (ok, причина). Лимиты размера + allowlist путей."""
+    if len(diff) > MAX_DIFF_BYTES:
+        return False, f"diff слишком большой: {len(diff)} B > {MAX_DIFF_BYTES}"
+    if len(diff.splitlines()) > MAX_DIFF_LINES:
+        return False, f"diff слишком длинный: {len(diff.splitlines())} строк > {MAX_DIFF_LINES}"
+    if not diff_paths(diff):
+        return False, "в diff не найдено путей файлов"
+    for p in diff_paths(diff):
+        low = p.lower()
+        if any(d in low for d in DENIED_PATHS):
+            return False, f"путь запрещён: {p}"
+        if not (p.startswith(ALLOWED_PATHS) or p.endswith(ALLOWED_EXTS)):
+            return False, f"путь вне allowlist: {p}"
+    return True, "ok"
+
+
+def run_local_tests(changed_paths):
+    """Локальная проверка: pytest для python, node test для dapp/mini-app."""
+    py_changed = [p for p in changed_paths if p.endswith(".py")]
+    if sh("python3 -m pytest --version").returncode == 0 and (
+            os.path.isdir("tests") or py_changed):
+        r = sh("python3 -m pytest tests -x -q 2>/dev/null || python3 -m pytest -x -q")
+        print(r.stdout[-3000:], r.stderr[-500:])
+        if r.returncode != 0:
+            return False
+    js_dirs = [d for d in ("telegram-mini-app", "worker", "website")
+               if os.path.isfile(f"{d}/package.json")
+               and any(p.startswith(d) for p in changed_paths)]
+    for d in js_dirs:
+        if sh(f"cd {d} && npm test --if-present --silent").returncode != 0:
+            return False
+    for p in py_changed:  # хотя бы синтаксис
+        if sh(f"python3 -m py_compile {p}").returncode != 0:
+            return False
+    return True
+
+
+# -------------------------------------------------------------- PR механика
+
+def open_or_update_pr(fix_branch, iteration, analysis):
     existing = api("GET", "/pulls?state=open&per_page=50")
+    body = (f"## AI self-heal fix (итерация {iteration}/{MAX_ITERATIONS})\n\n{analysis}\n\n"
+            f"_Автономный PR AI-слоя. В main не пушится напрямую — обязан пройти полный CI._")
     for pr in existing if isinstance(existing, list) else []:
-        if pr["head"]["ref"] == branch:
-            api("PATCH", f"/pulls/{pr['number']}",
-                {"body": f"## AI self-heal fix (iteration {iteration}/{MAX_ITERATIONS})\n\n{analysis}"})
+        if pr["head"]["ref"] == fix_branch:
+            api("PATCH", f"/pulls/{pr['number']}", {"body": body})
             return pr["html_url"]
     pr = api("POST", "/pulls", {
-        "title": f"[self-heal] AI fix for {branch} (iter {iteration})",
-        "head": branch,
-        "base": "main",
-        "body": f"## AI self-heal fix (iteration {iteration}/{MAX_ITERATIONS})\n\n{analysis}\n\n"
-                "_Автоматический PR от self-heal слоя. Мержить только после полного зелёного CI._",
-    })
+        "title": f"[ai-fixer] исправление CI (итерация {iteration})",
+        "head": fix_branch, "base": PR_BASE, "body": body})
     return pr.get("html_url")
 
 
+def mark_exhausted(branch):
+    """Защита от бесконечного цикла: после исчерпания лимита агент
+    открывает issue, чтобы позвать человека, и больше не трогает ветку."""
+    api("POST", "/issues", {
+        "title": f"[ai-fixer] лимит {MAX_ITERATIONS} итераций исчерпан для {branch}",
+        "body": f"Автоматические попытки починить ветку `{branch}` исчерпаны. "
+                f"Требуется ручной разбор. После фикса закройте issue — счётчик сбросится с новым прогоном.",
+        "labels": [LABEL_EXHAUSTED],
+    })
+    print(f"::error::Лимит {MAX_ITERATIONS} итераций для {branch} исчерпан — нужно вмешательство человека.")
+
+
+# --------------------------------------------------------------- dry-run
+
+def dry_run():
+    """Локальная проверка всего конвейера (без LLM): дифф -> валидация ->
+    git apply --check -> apply -> тест. Нарочно сломанный тест + дифф-фикс."""
+    with tempfile.TemporaryDirectory() as tmp:
+        sh("git init -q && git config user.email t@t && git config user.name t", cwd=tmp)
+        broken = "def add(a, b):\n    return a - b\n"  # баг
+        with open(f"{tmp}/calc.py", "w") as f:
+            f.write(broken)
+        with open(f"{tmp}/test_calc.py", "w") as f:
+            f.write("from calc import add\n\ndef test_add():\n    assert add(2, 3) == 5\n")
+        sh("git add -A && git commit -qm base", cwd=tmp)
+        diff = ("--- a/calc.py\n+++ b/calc.py\n"
+                "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n")
+        print("== ВХОДНОЙ (сломанный) тест ==")
+        before = sh("python3 -m pytest -q test_calc.py", cwd=tmp)
+        print(before.stdout.strip() or before.stderr.strip()[-400:])
+        assert before.returncode != 0, "тест должен падать до фикса"
+
+        ok, why = validate_diff(diff)
+        print(f"\n== Валидация diff: ok={ok}, причина={why} ==")
+        assert ok
+        chk = subprocess.run("git apply --check -", shell=True, cwd=tmp,
+                             input=diff, capture_output=True, text=True)
+        print("== git apply --check:", "OK ==" if chk.returncode == 0 else f"FAIL: {chk.stderr}")
+        assert chk.returncode == 0
+        ap = subprocess.run("git apply -", shell=True, cwd=tmp,
+                            input=diff, capture_output=True, text=True)
+        assert ap.returncode == 0, ap.stderr
+        after = sh("python3 -m pytest -q test_calc.py", cwd=tmp)
+        print("\n== Тест после фикса ==")
+        print(after.stdout.strip() or after.stderr.strip()[-400:])
+        assert after.returncode == 0, "тест должен проходить после фикса"
+        print("\n✅ DRY-RUN PASS: дифф сгенерирован, прошёл валидацию, "
+              "применён через git apply, тест переведён из FAIL в PASS.")
+
+
+# -------------------------------------------------------------------- main
+
 def main():
-    state = load_state()
-    events = [os.environ.get("EVENT_NAME", "workflow_dispatch")]
-    mode = events[0]
-
-    if mode == "workflow_run":
-        run_id = os.environ.get("RUN_ID")
-        branch = os.environ.get("HEAD_BRANCH", "")
-        if not branch or branch == "main":
-            print("Failing branch is main or empty — skipping.")
-            return
-        if bump_iteration(branch) >= MAX_ITERATIONS:
-            print(f"::error::Лимит {MAX_ITERATIONS} итераций self-heal для {branch} исчерпан — требуется человек.")
-            return
-        fix_branch = f"self-heal/{branch}"
-        logs = fetch_logs(run_id)
-        if not logs:
-            print("Не удалось получить логи упавших джоб — skipping.")
-            return
-        head_ref = branch
-    else:  # schedule / manual: scan for latest failing runs
-        failing = find_failing_runs()
-        if not failing:
-            print("Упавших CI на PR-ветках не найдено — всё в рабочем состоянии.")
-            return
-        run = failing[0]
-        branch, run_id = run["head_branch"], str(run["id"])
-        if bump_iteration(branch) >= MAX_ITERATIONS:
-            print(f"::error::Лимит {MAX_ITERATIONS} итераций self-heal для {branch} исчерпан.")
-            return
-        fix_branch = f"self-heal/{branch}"
-        logs = fetch_logs(run_id)
-        head_ref = branch
-
-    # Abort if too many open self-heal PRs already
-    open_prs = [p for p in (api("GET", "/pulls?state=open&per_page=50") or [])
-                if p.get("title", "").startswith("[self-heal]")]
-    if len(open_prs) >= MAX_OPEN_FIX_PRS:
-        print(f"Уже открыто {len(open_prs)} self-heal PR (лимит {MAX_OPEN_FIX_PRS}) — skipping.")
+    if "--dry-run" in sys.argv:
+        dry_run()
         return
 
-    iteration = bump_iteration(fix_branch) + 1
-    print(f"Self-heal iteration {iteration} for branch {branch}")
+    event = os.environ.get("EVENT_NAME", "workflow_dispatch")
+    mode = os.environ.get("MODE", "ci")  # ci | comment
 
-    raw = ask_llm(logs, branch, iteration)
-    fix = parse_fix(raw)
-
-    sh("git config user.name 'quasar-self-heal[bot]' && git config user.email 'self-heal@users.noreply.github.com'")
-    sh(f"git fetch origin {head_ref} && git checkout -B {fix_branch} origin/{head_ref}")
-
-    for f in fix.get("files", []):
-        path = f["path"]
-        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-        with open(path, "w") as fh:
-            fh.write(f["content"])
-        sh(f"git add {path}")
-
-    for cmd in fix.get("commands", [])[:5]:
-        if any(bad in cmd for bad in ("curl ", "wget ", "git push --force", "chmod 777")):
-            print(f"Опасная команда отклонена: {cmd}")
-            continue
-        print(f"$ {cmd}")
-        print(sh(cmd).stdout[-1000:])
-
-    msg = f"self-heal: AI fix iteration {iteration} [self-heal/{iteration}]\n\n{fix.get('analysis','')[:300]}"
-    if sh("git diff --cached --quiet").returncode != 0:
-        sh(f'git commit -m "{msg}"')
-        push = sh(f"git push origin {fix_branch}")
-        if push.returncode != 0:
-            print("Push failed:", push.stderr[-500:])
+    if mode == "comment":  # /fix в issue или PR
+        payload = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+        if "/fix" not in payload.get("comment", {}).get("body", ""):
             return
-        pr_url = open_fix_pr(fix_branch, iteration, fix.get("analysis", ""))
-        print(f"✅ Self-heal PR готов: {pr_url}")
-    else:
-        print("LLM не предложил изменений файлов — пробую просто перезапустить упавший workflow.")
-        api("POST", f"/actions/runs/{run_id}/rerun-failed-jobs")
+        if payload["issue"].get("pull_request"):
+            pr = api("GET", f"/pulls/{payload['issue']['number']}")
+            branch = pr.get("head", {}).get("ref", "")
+        else:
+            failing = find_failing_runs()
+            if not failing:
+                print("Нет упавших прогонов — чинить нечего.")
+                return
+            branch = failing[0]["head_branch"]
+        if not branch:
+            print("Не удалось определить ветку для /fix — пропуск.")
+            return
+    else:  # упавший CI или расписание/ручной запуск
+        branch = os.environ.get("HEAD_BRANCH", "")
+        if not branch or branch == PR_BASE:
+            print("Ветка пустая или main — пропуск.")
+            return
+
+    fix_branch = f"{FIX_PREFIX}{branch}"
+    if iteration_of(branch) >= MAX_ITERATIONS:
+        mark_exhausted(branch)
+        return
+    open_fix = [p for p in (api("GET", "/pulls?state=open&per_page=50") or [])
+                if p.get("title", "").startswith("[ai-fixer]")]
+    if len(open_fix) >= MAX_OPEN_FIX_PRS:
+        print(f"Открыто {len(open_fix)} fix-PR (лимит {MAX_OPEN_FIX_PRS}) — стоп.")
+        return
+
+    run_id = os.environ.get("RUN_ID", "")
+    logs = failing_jobs_logs(run_id) if run_id else "(логи недоступны — /fix без прогона)"
+    files = branch_context_files(branch)
+    print(f"AI-fixer: ветка {branch}, итерация {iteration_of(branch) + 1}, файлов в контексте: {len(files)}")
+
+    diff = parse_diff(llm_call(build_prompt(logs, files)))
+    if not diff:
+        print("LLM вернул пустой дифф — флейк/инфраструктура, фикс не нужен.")
+        return
+    ok, why = validate_diff(diff)
+    if not ok:
+        print(f"::error::Diff отклонён защитой: {why}")
+        return
+
+    sh(f"git fetch origin {branch} && git checkout -B {fix_branch} origin/{branch}")
+    chk = subprocess.run("git apply --check -", shell=True, input=diff,
+                         capture_output=True, text=True)
+    if chk.returncode != 0:
+        print(f"::error::git apply --check не прошёл: {chk.stderr[:500]}")
+        return
+    subprocess.run("git apply -", shell=True, input=diff, check=True, text=True)
+    changed = sorted(diff_paths(diff))
+
+    if not run_local_tests(changed):
+        print("::error::Локальные тесты после фикса упали — PR не открываю.")
+        return
+
+    sh("git config user.name 'quasar-ai-fixer[bot]' && git config user.email 'ai-fixer@users.noreply.github.com'")
+    sh("git add -A")
+    it = iteration_of(fix_branch) + 1
+    sh(f'git commit -m "ai-fixer: автоматическое исправление [self-heal/{it}]"')
+    if sh(f"git push origin {fix_branch}").returncode != 0:
+        print("::error::push не удался")
+        return
+    print(f"✅ Fix-PR: {open_or_update_pr(fix_branch, it, 'исправление по логам CI')}")
+
+
+def find_failing_runs():
+    runs = api("GET", "/actions/runs?per_page=20&status=failure").get("workflow_runs", [])
+    seen, out = set(), []
+    for r in runs:
+        b = r.get("head_branch", "")
+        if b and b != "main" and not b.startswith(FIX_PREFIX) and b not in seen:
+            seen.add(b)
+            out.append(r)
+    return out
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ on:
       - "QUASAR security depth"
       - "dapp CI"
     types: [completed]
+  issue_comment:
+    types: [created] # команда /fix в issue или PR
   schedule:
     - cron: "0 */6 * * *" # каждые 6 часов — проверка и доведение до рабочего состояния
   workflow_dispatch: {}
@@ -41,12 +43,28 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve mode
+        if: github.event_name == 'issue_comment'
+        run: |
+          if [[ "${{ github.event.comment.body }}" == *"/fix"* ]]; then
+            echo "MODE=comment" >> "$GITHUB_ENV"
+          else
+            echo "MODE=skip" >> "$GITHUB_ENV"
+          fi
+
       - name: Run AI self-heal fixer
+        if: env.MODE != 'skip'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Собственный AI-слой: провайдер и ключ настраиваются секретами репозитория.
+          # Достаточно ОДНОГО: AI_API_KEY (+ AI_PROVIDER), либо готовые GROQ/GEMINI_API_KEY.
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           EVENT_NAME: ${{ github.event_name }}
+          MODE: ${{ env.MODE || 'ci' }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
