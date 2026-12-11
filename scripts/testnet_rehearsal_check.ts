@@ -47,6 +47,8 @@ const ROLE_NAMES = ["owner", "admin", "guardian", "treasury", "oracle"] as const
 const HEX64 = /^[0-9a-f]{64}$/i;
 const COMMIT40 = /^[0-9a-f]{40}$/i;
 const TX_HASH = /^[0-9a-f]{64}$/i;
+const ISO_TIMESTAMP =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):(\d{2}))$/;
 
 function fail(message: string): never {
   throw new Error(`[testnet:rehearsal-check] ${message}`);
@@ -68,6 +70,38 @@ function hash(value: unknown, label: string): string {
   if (typeof value !== "string" || !HEX64.test(value))
     fail(`${label} must be a 64-character hex hash`);
   return value.toLowerCase();
+}
+
+function isIsoTimestamp(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = ISO_TIMESTAMP.exec(value);
+  if (!match || Number.isNaN(Date.parse(value))) return false;
+  const [
+    ,
+    yearText,
+    monthText,
+    dayText,
+    hourText,
+    minuteText,
+    secondText,
+    ,
+    ,
+    offsetHourText,
+    offsetMinuteText,
+  ] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const offsetHour = Number(offsetHourText || 0);
+  const offsetMinute = Number(offsetMinuteText || 0);
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false;
+  if (offsetHour > 23 || offsetMinute > 59) return false;
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const monthDays = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= monthDays[month - 1];
 }
 
 function rejectSecrets(value: unknown, path = "evidence"): void {
@@ -105,7 +139,17 @@ export function validate(input: Evidence): { status: "GO"; scenarios: number; ro
   if (!Array.isArray(input.scenarios)) fail("scenarios must be an array");
   const byId = new Map<string, Scenario>();
   for (const scenario of input.scenarios) {
-    if (!scenario.id || byId.has(scenario.id)) fail("scenario ids must be present and unique");
+    if (
+      !scenario ||
+      typeof scenario.id !== "string" ||
+      scenario.id.length === 0 ||
+      byId.has(scenario.id)
+    ) {
+      fail("scenario ids must be present and unique");
+    }
+    if (!REQUIRED_SCENARIOS.some(([id]) => id === scenario.id)) {
+      fail(`unexpected scenario ${scenario.id}`);
+    }
     byId.set(scenario.id, scenario);
   }
   for (const [id, contract, category] of REQUIRED_SCENARIOS) {
@@ -121,7 +165,7 @@ export function validate(input: Evidence): { status: "GO"; scenarios: number; ro
     if (typeof scenario.evidence !== "string" || scenario.evidence.trim() === "") {
       fail(`scenario ${id} requires an evidence reference`);
     }
-    if (typeof scenario.observedAt !== "string" || Number.isNaN(Date.parse(scenario.observedAt))) {
+    if (!isIsoTimestamp(scenario.observedAt)) {
       fail(`scenario ${id} requires an ISO observedAt timestamp`);
     }
   }

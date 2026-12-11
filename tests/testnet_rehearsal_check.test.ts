@@ -51,6 +51,31 @@ test("pending, blocked or missing transaction evidence fails closed", () => {
   assert.throws(() => validate(complete), /master-transfer requires a transaction hash/);
 });
 
+test("unknown scenario IDs are rejected instead of being ignored", () => {
+  const evidence = valid();
+  evidence.scenarios.push({
+    id: "unexpected-regression",
+    status: "FAIL",
+  } as unknown as (typeof evidence.scenarios)[number]);
+  assert.throws(() => validate(evidence), /unexpected scenario unexpected-regression/);
+});
+
+test("observedAt must be a strict ISO-8601 timestamp", () => {
+  const evidence = valid();
+  evidence.scenarios[0].observedAt = "0";
+  assert.throws(() => validate(evidence), /master-mint requires an ISO observedAt timestamp/);
+
+  const invalidCalendarDate = valid();
+  invalidCalendarDate.scenarios[0].observedAt = "2026-02-30T00:00:00.000Z";
+  assert.throws(
+    () => validate(invalidCalendarDate),
+    /master-mint requires an ISO observedAt timestamp/,
+  );
+
+  const validIso = valid();
+  assert.deepEqual(validate(validIso), { status: "GO", scenarios: 16, roles: 5 });
+});
+
 test("role addresses must be valid and distinct", () => {
   const evidence = valid();
   evidence.roles.guardian = evidence.roles.admin;
