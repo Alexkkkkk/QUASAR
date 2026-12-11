@@ -59,7 +59,12 @@
     "website": "npx serve website",
     "wrappers:ts": "npm run build",
     "gates:check": "python3 scripts/check_signer_policy_roles.py && python3 scripts/monitoring_drill_readiness.py && python3 scripts/check_gate8_crosswalk.py && python3 scripts/build_audit_pack.py",
-    "gates:refresh": "python3 scripts/check_signer_policy_roles.py --write && python3 scripts/build_audit_pack.py --write"
+    "gates:refresh": "python3 scripts/check_signer_policy_roles.py --write && python3 scripts/build_audit_pack.py --write",
+    "selfheal": "python3 -m scripts.selfheal.cli heal --profile quick",
+    "selfheal:doctor": "python3 -m scripts.selfheal.cli doctor",
+    "selfheal:gates": "python3 -m scripts.selfheal.cli gates --profile quick",
+    "selfheal:watch": "python3 -m scripts.selfheal.cli watch --interval 60 --minutes 30",
+    "selfheal:test": "python3 -m unittest tests.test_selfheal -v"
   },
   "keywords": [
     "ton",
