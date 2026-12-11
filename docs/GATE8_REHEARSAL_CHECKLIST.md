@@ -50,7 +50,7 @@
 - [ ] Disposable testnet-кошелёк, пополнен с крана; баланс ≥ min_deployer_balance_ton, проверка scripts/check_deployer_balance.py (fail-closed). Значение параметра — input воркфлоу (min_deployer_balance_ton, .github/workflows/deploy-modules-testnet.yml L42); в записанном прогоне использовалось 1 (RELEASE_GATES_STATUS.md, запись 48101525237).
 - [ ] Мнемоника только в secret manager оператора / GitHub Environment secrets — не в репозитории, не в evidence, не в логах.
 - [ ] Пять различных адресов ролей: owner, admin, guardian, treasury, oracle — валидатор отвергает совпадающие (roles must be distinct).
-- [ ] TONCENTER_API_KEY для scripts/b10_reconciliation.py (без него — жёсткие rate-limit'ы).
+- [ ] TONCENTER_API_KEY для scripts/b10_reconciliation.py. Теперь обязателен: без него `capture` завершается с ошибкой до первого запроса. Для локальной диагностики есть явный флаг `--allow-unauthenticated`. Скрипт отправляет собственный `User-Agent`, потому что на дефолтный `Python-urllib/x.y` testnet-эндпоинт отвечает HTTP 403 (это не проблема ключа).
 - [ ] Убедиться, что docs/migration/release-evidence.json отсутствует или заполнен: migration:release-check намеренно SKIP/падает fail-closed, это не часть гейта 8, но ломает общий прогон.
 
 6. Фаза 1 — Stage A (машинный dry-run, без broadcast)

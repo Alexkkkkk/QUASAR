@@ -10,12 +10,16 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "b10_reconciliation.py"
@@ -25,10 +29,14 @@ sys.path.insert(0, str(REPO))
 from scripts.b10_reconciliation import (
     REQUIRED_CONTRACTS,
     SCHEMA,
+    USER_AGENT,
+    build_request,
     code_hash_from_boc64,
+    compare,
     contracts_from_env,
     load_baseline,
     parse_fingerprint,
+    resolve_api_key,
 )
 
 
@@ -49,33 +57,76 @@ class CodeHashTests(unittest.TestCase):
         # The endpoint response does not carry code_hash; even if some proxy
         # injected a wrong one, the fingerprint must use the decoded BOC.
         boc = b"\x01\x02\x03"
-        info = {"code": base64.b64encode(boc).decode(), "code_hash": "deadbeef", "balance": "7"}
+        info = {
+            "code": base64.b64encode(boc).decode(),
+            "code_hash": "deadbeef",
+            "balance": "7",
+            "last_transaction_lt": "42",
+        }
         fp = parse_fingerprint("kQTest", info)
         self.assertEqual(fp["code_hash"], hashlib.sha256(boc).hexdigest())
         self.assertNotEqual(fp["code_hash"], "deadbeef")
         self.assertEqual(fp["balance"], 7)
+        self.assertEqual(fp["last_transaction_lt"], "42")
         self.assertEqual(fp["state"], "active")
 
     def test_fingerprint_without_code_is_uninitialised(self) -> None:
-        fp = parse_fingerprint("kQTest", {"code": "", "balance": "0"})
+        fp = parse_fingerprint("kQTest", {"code": "", "balance": "0", "last_transaction_lt": "0"})
         self.assertEqual(fp["state"], "uninitialised")
         self.assertEqual(fp["code_hash"], "")
 
 
+class TransportTests(unittest.TestCase):
+    def test_request_sends_explicit_user_agent(self) -> None:
+        request = build_request("kQTest", "secret-key")
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+        self.assertNotIn("Python-urllib", USER_AGENT)
+        self.assertEqual(request.get_header("X-api-key"), "secret-key")
+        self.assertEqual(request.get_header("Accept"), "application/json")
+
+    def test_request_omits_api_key_header_when_key_is_empty(self) -> None:
+        request = build_request("kQTest", "")
+        self.assertIsNone(request.get_header("X-api-key"))
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+
+    def test_missing_api_key_fails_closed_by_default(self) -> None:
+        import os
+
+        saved = os.environ.pop("TONCENTER_API_KEY", None)
+        try:
+            with self.assertRaisesRegex(RuntimeError, "TONCENTER_API_KEY"):
+                resolve_api_key(False)
+        finally:
+            if saved is not None:
+                os.environ["TONCENTER_API_KEY"] = saved
+
+    def test_unauthenticated_opt_out_is_explicit(self) -> None:
+        import os
+
+        saved = os.environ.pop("TONCENTER_API_KEY", None)
+        try:
+            self.assertEqual(resolve_api_key(True), "")
+        finally:
+            if saved is not None:
+                os.environ["TONCENTER_API_KEY"] = saved
+
+
 class CoverageGuardTests(unittest.TestCase):
-    def run_capture(self, env_extra: dict[str, str]) -> subprocess.CompletedProcess:
+    def run_capture(
+        self, env_extra: dict[str, str], extra_args: list[str] | None = None
+    ) -> subprocess.CompletedProcess:
         import os
 
         env = {
             k: v
             for k, v in os.environ.items()
-            if not k.startswith(("MASTER_", "QSR_", "DEFI_", "TIMELOCK_"))
+            if not k.startswith(("MASTER_", "QSR_", "DEFI_", "TIMELOCK_", "TONCENTER_"))
         }
         env.update(env_extra)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "b10-pre.json"
             proc = subprocess.run(
-                [sys.executable, str(SCRIPT), "capture", "--out", str(out)],
+                [sys.executable, str(SCRIPT), "capture", "--out", str(out), *(extra_args or [])],
                 capture_output=True,
                 text=True,
                 env=env,
@@ -99,6 +150,20 @@ class CoverageGuardTests(unittest.TestCase):
     def test_required_contract_set_covers_all_four(self) -> None:
         self.assertEqual(set(REQUIRED_CONTRACTS), {"master", "wallet", "defi", "timelock"})
 
+    def test_capture_refuses_to_start_without_api_key(self) -> None:
+        # A rehearsal capture must not half-run on anonymous, throttled traffic.
+        # This check happens before any network call, so the test stays offline.
+        proc, out = self.run_capture(
+            {
+                "QSR_WALLET_ADDRESS": "kQTestWallet",
+                "DEFI_ADDRESS": "kQTestDefi",
+                "TIMELOCK_ADDRESS": "kQTestTimelock",
+            }
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("TONCENTER_API_KEY", proc.stderr)
+        self.assertFalse(out.exists(), "no snapshot may be written without an API key")
+
 
 class SchemaGuardTests(unittest.TestCase):
     def complete_baseline(self) -> dict:
@@ -110,6 +175,7 @@ class SchemaGuardTests(unittest.TestCase):
                     "state": "active",
                     "code_hash": "a" * 64,
                     "balance": 0,
+                    "last_transaction_lt": "10",
                 }
                 for name in REQUIRED_CONTRACTS
             },
@@ -133,6 +199,42 @@ class SchemaGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "code_hash"):
                 load_baseline(path)
 
+    def test_baseline_requires_last_transaction_lt(self) -> None:
+        payload = self.complete_baseline()
+        del payload["contracts"]["wallet"]["last_transaction_lt"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "last_transaction_lt"):
+                load_baseline(path)
+
+    def test_compare_reports_balance_and_transaction_lt_deltas(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline_path = Path(tmp) / "b10-pre.json"
+            payload = self.complete_baseline()
+            payload["contracts"]["master"].update(
+                {"address": "kQTest", "balance": 2, "last_transaction_lt": "100"}
+            )
+            baseline_path.write_text(json.dumps(payload), encoding="utf-8")
+            after = {
+                "address": "kQTest",
+                "state": "active",
+                "code_hash": "a" * 64,
+                "balance": 7,
+                "last_transaction_lt": "115",
+            }
+            output = io.StringIO()
+            args = SimpleNamespace(baseline=str(baseline_path), allow_unauthenticated=True)
+            with (
+                patch("scripts.b10_reconciliation.resolve_api_key", return_value=""),
+                patch("scripts.b10_reconciliation.fingerprint", return_value=after),
+                redirect_stdout(output),
+            ):
+                result = compare(args)
+            self.assertEqual(result, 0)
+            self.assertIn("Last tx LT before | Last tx LT after | Delta (LT)", output.getvalue())
+            self.assertIn("| master | 2 | 7 | +5 | 100 | 115 | +15 |", output.getvalue())
+
     def test_compare_rejects_v1_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             baseline = Path(tmp) / "b10-pre.json"
@@ -146,7 +248,14 @@ class SchemaGuardTests(unittest.TestCase):
                 encoding="utf-8",
             )
             proc = subprocess.run(
-                [sys.executable, str(SCRIPT), "compare", "--baseline", str(baseline)],
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "compare",
+                    "--baseline",
+                    str(baseline),
+                    "--allow-unauthenticated",
+                ],
                 capture_output=True,
                 text=True,
                 timeout=60,
@@ -162,7 +271,14 @@ class SchemaGuardTests(unittest.TestCase):
                 encoding="utf-8",
             )
             proc = subprocess.run(
-                [sys.executable, str(SCRIPT), "compare", "--baseline", str(baseline)],
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "compare",
+                    "--baseline",
+                    str(baseline),
+                    "--allow-unauthenticated",
+                ],
                 capture_output=True,
                 text=True,
                 timeout=60,
