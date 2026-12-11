@@ -4,6 +4,7 @@ import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
 import { useAddressBalances } from './lib/balances';
 import { BalanceChip } from './components/Balance';
 import { AiPanel } from './components/AiPanel';
+import { AiInsights } from './components/AiInsights';
 import { ArchitecturePanel } from './components/ArchitecturePanel';
 import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
@@ -122,6 +123,15 @@ function MiniApp() {
         <span className="network-badge small-badge">WORKERS AI</span>
       </div>
       <AiPanel />
+
+      <div className="section-heading section-heading-spaced">
+        <div>
+          <p className="eyebrow">AI ANALYTICS</p>
+          <h2>AI-аналитика в реальном времени</h2>
+        </div>
+        <span className="network-badge small-badge">REALTIME</span>
+      </div>
+      <AiInsights />
 
       <div className="section-heading section-heading-spaced">
         <div>

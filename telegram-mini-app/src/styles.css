@@ -293,3 +293,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .ai-send:hover:not(:disabled) { background: rgba(120, 96, 220, .38); }
 .ai-send:disabled { opacity: .45; cursor: default; }
 .ai-caption { margin: 0; color: #7e8ba6; font-size: 8px; line-height: 1.5; }
+
+/* === AI insights layer: live metrics summarised by Workers AI === */
+.ai-insights-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.live-read-dot.pulse { animation: ai-dot-pulse 1.2s ease-in-out infinite; }
+@keyframes ai-dot-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(109, 224, 181, .75); opacity: 1; }
+  50% { box-shadow: 0 0 18px rgba(109, 224, 181, 1); opacity: .55; }
+}
+.ai-insight-text { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 28, 48, .6); color: #dbe3f5; font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-insight-text.muted { color: #8290ae; font-style: italic; }

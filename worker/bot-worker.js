@@ -616,6 +616,8 @@ const AI_SYSTEM_PROMPTS = {
   ru: "Ты — AI-ассистент QUASAR, прототипа TON Jetton и DeFi в testnet. Отвечай кратко и дружелюбно на языке пользователя. Не давай инвестиционных советов. Напоминай, что mainnet не запущен и независимого аудита нет, если речь о деньгах или переводах.",
   en: "You are the QUASAR AI assistant for a TON Jetton and DeFi prototype on testnet. Be concise and friendly in the user's language. Do not give investment advice. Mention that mainnet is not launched and there has been no independent audit when discussing money or transfers.",
 };
+const AI_INSIGHTS_PROMPT =
+  "Ты — аналитический AI-слой QUASAR. Тебе передают живые метрики TON testnet: резервы CPMM-пула, LP supply, объём в фарме и балансы контрактов (только чтение). Дай краткую сводку на русском (до 5 строк): что происходит с протоколом прямо сейчас, есть ли аномалии (нулевые резервы, ошибки RPC, устаревшие данные) и что это значит. Не давай инвестиционных советов. Закончи одной фразой-напоминанием, что это testnet без аудита.";
 const CORS_HEADERS = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, x-telegram-init-data",
@@ -774,7 +776,7 @@ async function apiRoute(request, env, path) {
     jsonResponse(data, status, { ...cors, ...extra });
   if (request.method !== "POST")
     return respond({ error: "method not allowed" }, 405, { allow: "POST, OPTIONS" });
-  if (path !== "/api/ai/chat" && path !== "/api/ai/image")
+  if (path !== "/api/ai/chat" && path !== "/api/ai/image" && path !== "/api/ai/insights")
     return respond({ error: "not found" }, 404);
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > AI_MAX_BODY_BYTES) return respond({ error: "request body too large" }, 413);
@@ -806,6 +808,13 @@ async function apiRoute(request, env, path) {
         "retry-after": String(imageRetry),
       });
   }
+  if (path === "/api/ai/insights") {
+    const insightRetry = takeAiRateLimit(`api:insights:${identity.userId}`, 6);
+    if (insightRetry)
+      return respond({ error: "AI insights limit reached. Try again in a minute." }, 429, {
+        "retry-after": String(insightRetry),
+      });
+  }
   if (!env.AI?.run) return respond({ error: "Workers AI is not configured." }, 503);
 
   let body;
@@ -820,6 +829,7 @@ async function apiRoute(request, env, path) {
   }
   try {
     if (path === "/api/ai/chat") return respond(await aiChatApi(body, env));
+    if (path === "/api/ai/insights") return respond(await aiInsightsApi(body, env));
     return respond(await aiImageApi(body, env));
   } catch (error) {
     if (error?.status === 400) return respond({ error: error.message }, 400);
@@ -869,6 +879,43 @@ async function aiImageApi(body, env) {
   if (typeof result?.image !== "string" || !result.image)
     throw new Error("model returned no image");
   return { image: `data:image/jpeg;base64,${result.image}` };
+}
+
+function sanitizeMetrics(raw) {
+  if (typeof raw !== "object" || raw === null) return "";
+  const pick = (value, max = 120) =>
+    typeof value === "string" ? value.trim().slice(0, max) : "";
+  const lines = [
+    `Snapshot time: ${pick(raw.fetchedAt) || "unknown"} (UTC)`,
+    `Pool TON reserve: ${pick(raw.tonReserve) || "н/д"}`,
+    `Pool QSR reserve: ${pick(raw.qsrReserve) || "н/д"}`,
+    `LP supply: ${pick(raw.lpSupply) || "н/д"}`,
+    `Farming staked QSR: ${pick(raw.farmStaked) || "н/д"}`,
+    `Data stale: ${raw.stale === true ? "yes" : "no"}`,
+  ];
+  if (typeof raw.balances === "object" && raw.balances !== null) {
+    for (const [name, entry] of Object.entries(raw.balances).slice(0, 8)) {
+      if (typeof entry !== "object" || entry === null) continue;
+      lines.push(
+        `${name}: TON=${pick(entry.ton, 40) || "н/д"} QSR=${pick(entry.qsr, 40) || "н/д"}${
+          entry.error ? ` error=${pick(entry.error, 80)}` : ""
+        }`,
+      );
+    }
+  }
+  return lines.join("\n");
+}
+
+async function aiInsightsApi(body, env) {
+  const metrics = sanitizeMetrics(body?.metrics);
+  if (!metrics)
+    throw Object.assign(new Error("metrics payload is required"), { status: 400 });
+  const messages = [
+    { role: "system", content: AI_INSIGHTS_PROMPT },
+    { role: "user", content: metrics },
+  ];
+  const insight = await llm(env, messages);
+  return { insight, generatedAt: new Date().toISOString() };
 }
 
 async function enforceBotAiLimit(env, chatId, lang, operation, maxPerMinute) {
