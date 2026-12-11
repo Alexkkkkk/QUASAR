@@ -10,12 +10,16 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "b10_reconciliation.py"
@@ -28,6 +32,7 @@ from scripts.b10_reconciliation import (
     USER_AGENT,
     build_request,
     code_hash_from_boc64,
+    compare,
     contracts_from_env,
     load_baseline,
     parse_fingerprint,
@@ -52,15 +57,21 @@ class CodeHashTests(unittest.TestCase):
         # The endpoint response does not carry code_hash; even if some proxy
         # injected a wrong one, the fingerprint must use the decoded BOC.
         boc = b"\x01\x02\x03"
-        info = {"code": base64.b64encode(boc).decode(), "code_hash": "deadbeef", "balance": "7"}
+        info = {
+            "code": base64.b64encode(boc).decode(),
+            "code_hash": "deadbeef",
+            "balance": "7",
+            "last_transaction_lt": "42",
+        }
         fp = parse_fingerprint("kQTest", info)
         self.assertEqual(fp["code_hash"], hashlib.sha256(boc).hexdigest())
         self.assertNotEqual(fp["code_hash"], "deadbeef")
         self.assertEqual(fp["balance"], 7)
+        self.assertEqual(fp["last_transaction_lt"], "42")
         self.assertEqual(fp["state"], "active")
 
     def test_fingerprint_without_code_is_uninitialised(self) -> None:
-        fp = parse_fingerprint("kQTest", {"code": "", "balance": "0"})
+        fp = parse_fingerprint("kQTest", {"code": "", "balance": "0", "last_transaction_lt": "0"})
         self.assertEqual(fp["state"], "uninitialised")
         self.assertEqual(fp["code_hash"], "")
 
@@ -164,6 +175,7 @@ class SchemaGuardTests(unittest.TestCase):
                     "state": "active",
                     "code_hash": "a" * 64,
                     "balance": 0,
+                    "last_transaction_lt": "10",
                 }
                 for name in REQUIRED_CONTRACTS
             },
@@ -186,6 +198,42 @@ class SchemaGuardTests(unittest.TestCase):
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "code_hash"):
                 load_baseline(path)
+
+    def test_baseline_requires_last_transaction_lt(self) -> None:
+        payload = self.complete_baseline()
+        del payload["contracts"]["wallet"]["last_transaction_lt"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b10-pre.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "last_transaction_lt"):
+                load_baseline(path)
+
+    def test_compare_reports_balance_and_transaction_lt_deltas(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline_path = Path(tmp) / "b10-pre.json"
+            payload = self.complete_baseline()
+            payload["contracts"]["master"].update(
+                {"address": "kQTest", "balance": 2, "last_transaction_lt": "100"}
+            )
+            baseline_path.write_text(json.dumps(payload), encoding="utf-8")
+            after = {
+                "address": "kQTest",
+                "state": "active",
+                "code_hash": "a" * 64,
+                "balance": 7,
+                "last_transaction_lt": "115",
+            }
+            output = io.StringIO()
+            args = SimpleNamespace(baseline=str(baseline_path), allow_unauthenticated=True)
+            with (
+                patch("scripts.b10_reconciliation.resolve_api_key", return_value=""),
+                patch("scripts.b10_reconciliation.fingerprint", return_value=after),
+                redirect_stdout(output),
+            ):
+                result = compare(args)
+            self.assertEqual(result, 0)
+            self.assertIn("Last tx LT before | Last tx LT after | Delta (LT)", output.getvalue())
+            self.assertIn("| master | 2 | 7 | +5 | 100 | 115 | +15 |", output.getvalue())
 
     def test_compare_rejects_v1_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

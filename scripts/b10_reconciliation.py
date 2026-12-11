@@ -72,14 +72,19 @@ def code_hash_from_boc64(code_b64: str) -> str:
 
 def parse_fingerprint(address: str, info: dict) -> dict:
     """Build a fingerprint dict from an already-parsed toncenter response body."""
+    if not isinstance(info, dict):
+        raise ValueError("toncenter account information must be a JSON object")
     code = (info.get("code") or "").strip()
+    last_transaction_lt = str(info.get("last_transaction_lt") or "")
+    if not last_transaction_lt.isdecimal():
+        raise ValueError("last_transaction_lt must be a non-negative integer")
     return {
         "address": address,
         "state": info.get("state") or ("active" if code else "uninitialised"),
         "code_hash": code_hash_from_boc64(code),
         "code_length": len(code),
         "balance": int(info.get("balance") or 0),
-        "last_transaction_lt": str(info.get("last_transaction_lt") or ""),
+        "last_transaction_lt": last_transaction_lt,
     }
 
 
@@ -123,9 +128,17 @@ def fingerprint(address: str, api_key: str) -> dict:
                 "(toncenter v3 rejects unauthenticated requests from most networks)"
             ) from error
         raise RuntimeError(f"toncenter returned HTTP {error.code} for {address}") from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise RuntimeError(f"toncenter request failed for {address}: {error}") from error
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"toncenter returned invalid JSON for {address}: {error}") from error
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"toncenter returned a non-object response for {address}")
     if payload.get("error"):
         raise RuntimeError(f"toncenter error for {address}: {payload['error']}")
     info = payload.get("result", payload)
+    if not isinstance(info, dict):
+        raise RuntimeError(f"toncenter returned invalid account information for {address}")
     return parse_fingerprint(address, info)
 
 
@@ -178,6 +191,11 @@ def load_baseline(path: Path) -> dict:
             raise ValueError(f"baseline.contracts.{name}.address must be a non-empty string")
         if not isinstance(record.get("state"), str) or not record["state"].strip():
             raise ValueError(f"baseline.contracts.{name}.state must be a non-empty string")
+        last_transaction_lt = record.get("last_transaction_lt")
+        if not isinstance(last_transaction_lt, str) or not last_transaction_lt.isdecimal():
+            raise ValueError(
+                f"baseline.contracts.{name}.last_transaction_lt must be a non-negative integer string"
+            )
         code_hash = record.get("code_hash")
         if not isinstance(code_hash, str) or (code_hash and len(code_hash) != 64):
             raise ValueError(
@@ -231,7 +249,7 @@ def compare(args: argparse.Namespace) -> int:
         return 1
 
     failures: list[str] = []
-    rows: list[tuple[str, str, str, str]] = []
+    rows: list[tuple[str, str, str, str, str, str, str]] = []
 
     try:
         for name, before in baseline.items():
@@ -242,12 +260,17 @@ def compare(args: argparse.Namespace) -> int:
                         f"{name}.{field} changed: {before.get(field)!r} -> {after.get(field)!r}"
                     )
             balance_delta = after["balance"] - before["balance"]
+            last_lt_before = int(before["last_transaction_lt"])
+            last_lt_after = int(after["last_transaction_lt"])
             rows.append(
                 (
                     name,
                     str(before["balance"]),
                     str(after["balance"]),
                     f"{balance_delta:+d}",
+                    str(last_lt_before),
+                    str(last_lt_after),
+                    f"{last_lt_after - last_lt_before:+d}",
                 )
             )
     except (RuntimeError, ValueError) as error:
@@ -255,10 +278,14 @@ def compare(args: argparse.Namespace) -> int:
         return 1
 
     lines = [
-        "| Contract | Balance before | Balance after | Delta (nanoTON) |",
-        "| --- | --- | --- | --- |",
+        "| Contract | Balance before | Balance after | Delta (nanoTON) | Last tx LT before | Last tx LT after | Delta (LT) |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
-    lines += [f"| {name} | {before} | {after} | {delta} |" for name, before, after, delta in rows]
+    lines += [
+        f"| {name} | {balance_before} | {balance_after} | {balance_delta} | "
+        f"{lt_before} | {lt_after} | {lt_delta} |"
+        for name, balance_before, balance_after, balance_delta, lt_before, lt_after, lt_delta in rows
+    ]
     print("\n".join(lines))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
