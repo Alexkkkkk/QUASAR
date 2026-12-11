@@ -76,12 +76,15 @@ async function makeAiInitData(userId, authDate = Math.floor(Date.now() / 1000)) 
     .join("\n");
   const secret = await hmac(AI_API_ENCODER.encode("WebAppData"), "test-token");
   const hash = await hmac(secret, dataCheckString);
-  params.set("hash", [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join(""));
+  params.set(
+    "hash",
+    [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join(""),
+  );
   return params.toString();
 }
 
 async function aiPost(path, userId, payload, options = {}) {
-  const initData = options.initData ?? await makeAiInitData(userId);
+  const initData = options.initData ?? (await makeAiInitData(userId));
   return worker.fetch(
     new Request(`https://worker.test${path}`, {
       method: options.method || "POST",
@@ -323,9 +326,49 @@ test("successful Stars payment is validated and counted once per Telegram charge
     },
     environment,
   );
-  assert.equal(await environment.CACHE.get("donations:count"), "1");
-  assert.equal(await environment.CACHE.get("donations:stars"), "50");
+  const ledger = [...environment.CACHE.values.keys()].filter((key) => key.startsWith("payment:"));
+  assert.deepEqual(ledger, ["payment:charge-1"]);
+  assert.equal(await environment.CACHE.get("donations:count"), null);
+  assert.equal(await environment.CACHE.get("donations:stars"), null);
   assert.equal(calls.filter((call) => call.method === "sendMessage").length, 2);
+  await post({ message: { chat: { id: 21 }, text: "/stats" } }, environment);
+  assert.match(calls.at(-1).body.text, /Донатов Stars: <b>1<\/b> \(50 Stars\)/);
+});
+
+test("duplicate Stars deliveries stay exact even when the receipt read is stale", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  const kv = environment.CACHE;
+  const realGet = kv.get.bind(kv);
+  // Эмуляция eventual consistency: чтение квитанции всегда пустое, как на реплике,
+  // ещё не увидевшей запись. Дедупликация не должна от этого зависеть.
+  kv.get = async (key, type) => (String(key).startsWith("payment:") ? null : realGet(key, type));
+  const payment = {
+    invoice_payload: "quasar-support-v1",
+    currency: "XTR",
+    total_amount: 50,
+    telegram_payment_charge_id: "charge-stale",
+  };
+  const update = () => ({ message: { chat: { id: 22 }, successful_payment: payment } });
+  await Promise.all([
+    post(update(), environment),
+    post(update(), environment),
+    post(update(), environment),
+  ]);
+  kv.get = realGet;
+  const ledger = [...kv.values.keys()].filter((key) => key.startsWith("payment:"));
+  assert.deepEqual(ledger, ["payment:charge-stale"]);
+  await post({ message: { chat: { id: 22 }, text: "/stats" } }, environment);
+  assert.match(calls.at(-1).body.text, /Донатов Stars: <b>1<\/b> \(50 Stars\)/);
+});
+
+test("/stats falls back to legacy counters while the payment ledger is empty", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  await environment.CACHE.put("donations:count", "3");
+  await environment.CACHE.put("donations:stars", "150");
+  await post({ message: { chat: { id: 23 }, text: "/stats" } }, environment);
+  assert.match(calls.at(-1).body.text, /Донатов Stars: <b>3<\/b> \(150 Stars\)/);
 });
 
 test("KV listing helpers follow all pages", async (t) => {
@@ -336,8 +379,6 @@ test("KV listing helpers follow all pages", async (t) => {
   await post({ message: { chat: { id: 30 }, text: "/stats" } }, environment);
   assert.match(calls[0].body.text, /Активны за 24 ч: <b>6<\/b>/);
 });
-
-
 
 test("/tts uses current Aura-2 model and uploads its audio stream to Telegram", async (t) => {
   const environment = env();
@@ -363,7 +404,9 @@ test("/tts uses current Aura-2 model and uploads its audio stream to Telegram", 
     }
     return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
   };
-  t.after(() => { globalThis.fetch = originalFetch; });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   await post({ message: { chat: { id: 991008 }, text: "/tts hello from quasar" } }, environment);
   assert.equal(model, "@cf/deepgram/aura-2-en");
@@ -375,17 +418,28 @@ test("/tts uses current Aura-2 model and uploads its audio stream to Telegram", 
 test("voice messages use Whisper binary input and return the transcript", async (t) => {
   const environment = env();
   let model, input, sentText;
-  environment.AI = { run: async (modelId, request) => { model = modelId; input = request; return { text: "hello" }; } };
+  environment.AI = {
+    run: async (modelId, request) => {
+      model = modelId;
+      input = request;
+      return { text: "hello" };
+    },
+  };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith("/getFile")) {
-      return new Response(JSON.stringify({ ok: true, result: { file_path: "voice/file.ogg" } }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, result: { file_path: "voice/file.ogg" } }), {
+        status: 200,
+      });
     }
-    if (String(url).includes("/file/bot")) return new Response(new Uint8Array([7, 8, 9]), { status: 200 });
+    if (String(url).includes("/file/bot"))
+      return new Response(new Uint8Array([7, 8, 9]), { status: 200 });
     if (String(url).endsWith("/sendMessage")) sentText = JSON.parse(options.body).text;
     return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
   };
-  t.after(() => { globalThis.fetch = originalFetch; });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   await post({ message: { chat: { id: 991009 }, voice: { file_id: "voice-id" } } }, environment);
   assert.equal(model, "@cf/openai/whisper");
@@ -396,11 +450,21 @@ test("voice messages use Whisper binary input and return the transcript", async 
 test("Mini App AI API requires valid Telegram initData and returns CORS only for its production origin", async () => {
   const environment = env();
   let calls = 0;
-  environment.AI = { run: async () => { calls++; return { response: "hello" }; } };
-  const invalid = await aiPost("/api/ai/chat", 992001, { prompt: "hello" }, {
-    environment,
-    initData: "auth_date=1&user=%7B%22id%22%3A992001%7D&hash=00",
-  });
+  environment.AI = {
+    run: async () => {
+      calls++;
+      return { response: "hello" };
+    },
+  };
+  const invalid = await aiPost(
+    "/api/ai/chat",
+    992001,
+    { prompt: "hello" },
+    {
+      environment,
+      initData: "auth_date=1&user=%7B%22id%22%3A992001%7D&hash=00",
+    },
+  );
   assert.equal(invalid.status, 401);
   assert.equal(calls, 0);
 
@@ -410,10 +474,15 @@ test("Mini App AI API requires valid Telegram initData and returns CORS only for
   assert.deepEqual(await valid.json(), { reply: "hello" });
   assert.equal(calls, 1);
 
-  const foreignOrigin = await aiPost("/api/ai/chat", 992003, { prompt: "hello" }, {
-    environment,
-    origin: "https://attacker.example",
-  });
+  const foreignOrigin = await aiPost(
+    "/api/ai/chat",
+    992003,
+    { prompt: "hello" },
+    {
+      environment,
+      origin: "https://attacker.example",
+    },
+  );
   assert.equal(foreignOrigin.status, 403);
   assert.equal(calls, 1);
 });
@@ -421,8 +490,18 @@ test("Mini App AI API requires valid Telegram initData and returns CORS only for
 test("AI vision route is not publicly exposed", async () => {
   const environment = env();
   let calls = 0;
-  environment.AI = { run: async () => { calls++; return {}; } };
-  const response = await aiPost("/api/ai/vision", 992004, { image_url: "http://127.0.0.1/" }, { environment });
+  environment.AI = {
+    run: async () => {
+      calls++;
+      return {};
+    },
+  };
+  const response = await aiPost(
+    "/api/ai/vision",
+    992004,
+    { image_url: "http://127.0.0.1/" },
+    { environment },
+  );
   assert.equal(response.status, 404);
   assert.equal(calls, 0);
 });
@@ -438,24 +517,40 @@ test("Mini App AI API limits requests per Telegram user and rejects oversized bo
   const limited = await aiPost("/api/ai/chat", userId, { prompt: "hello" }, { environment });
   assert.equal(limited.status, 429);
 
-  const oversized = await aiPost("/api/ai/chat", 992006, { prompt: "x".repeat(17_000) }, { environment });
+  const oversized = await aiPost(
+    "/api/ai/chat",
+    992006,
+    { prompt: "x".repeat(17_000) },
+    { environment },
+  );
   assert.equal(oversized.status, 413);
 });
 
 test("photo messages use Qwen multimodal image_url input without fetching caller URLs", async (t) => {
   const environment = env();
   let model, input, sentText;
-  environment.AI = { run: async (modelId, request) => { model = modelId; input = request; return { response: "A test photo." }; } };
+  environment.AI = {
+    run: async (modelId, request) => {
+      model = modelId;
+      input = request;
+      return { response: "A test photo." };
+    },
+  };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith("/getFile")) {
-      return new Response(JSON.stringify({ ok: true, result: { file_path: "photos/test.jpg" } }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, result: { file_path: "photos/test.jpg" } }), {
+        status: 200,
+      });
     }
-    if (String(url).includes("/file/bot")) return new Response(new Uint8Array([255, 216, 255]), { status: 200 });
+    if (String(url).includes("/file/bot"))
+      return new Response(new Uint8Array([255, 216, 255]), { status: 200 });
     if (String(url).endsWith("/sendMessage")) sentText = JSON.parse(options.body).text;
     return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
   };
-  t.after(() => { globalThis.fetch = originalFetch; });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   await post(
     { message: { chat: { id: 991010 }, photo: [{ file_id: "small" }, { file_id: "largest" }] } },
