@@ -171,9 +171,9 @@ Dockerfile собирает verification image и выполняет deployment 
 
 ## Деплой и безопасность
 
-В TON testnet активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и проверенные транзакции опубликованы в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
+В зафиксированном testnet snapshot активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и подтверждённые транзакции (там, где они зафиксированы) приведены в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
 
-`QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` активны в testnet; их адреса и подтверждения приведены в документации rehearsal. `QuasarWallet` существовал до транзакций DeFi и Timelock от 9 декабря. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
+В snapshot от 2026-12-09 `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` отмечены активными. Пакет evidence не подтверждает историческую дату первой активности Wallet; новая Wallet-транзакция от 9 декабря не подтверждена. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
 
 Любой релиз требует отдельного review кода и ABI, rehearsal отказных и bounce-сценариев, решения по состоянию и полномочиям, а также подписанного release decision. Запускайте `npm run deployment:preflight` только как локальную проверку: он не подписывает и не отправляет транзакции. Инструкции и актуальные gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 
