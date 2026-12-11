@@ -1,0 +1,56 @@
+name: QUASAR Self-Heal
+
+# Автоматический цикл починки: при падении CI / по расписанию / вручную.
+# Фиксер не мержит в main сам — только открывает PR, который обязан пройти CI.
+
+on:
+  workflow_run:
+    workflows:
+      - "QUASAR CI"
+      - "QUASAR Tests"
+      - "QUASAR Lint"
+      - "QUASAR security depth"
+      - "dapp CI"
+    types: [completed]
+  schedule:
+    - cron: "0 */6 * * *" # каждые 6 часов — проверка и доведение до рабочего состояния
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: self-heal-${{ github.event.workflow_run.head_branch || 'scheduled' }}
+  cancel-in-progress: false
+
+jobs:
+  self-heal:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_branch != 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout failing state
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run AI self-heal fixer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+          MAX_ITERATIONS: "5"
+          MAX_OPEN_FIX_PRS: "3"
+        run: python3 .github/scripts/self_heal.py
