@@ -51,6 +51,52 @@ const post = (body, environment) =>
     environment,
   );
 
+const AI_API_ORIGIN = "https://quasar-mini-app.pages.dev";
+const AI_API_ENCODER = new TextEncoder();
+
+async function hmac(keyBytes, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return crypto.subtle.sign("HMAC", key, AI_API_ENCODER.encode(message));
+}
+
+async function makeAiInitData(userId, authDate = Math.floor(Date.now() / 1000)) {
+  const params = new URLSearchParams({
+    auth_date: String(authDate),
+    user: JSON.stringify({ id: userId, first_name: "AI test" }),
+  });
+  const dataCheckString = [...params.entries()]
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+  const secret = await hmac(AI_API_ENCODER.encode("WebAppData"), "test-token");
+  const hash = await hmac(secret, dataCheckString);
+  params.set("hash", [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join(""));
+  return params.toString();
+}
+
+async function aiPost(path, userId, payload, options = {}) {
+  const initData = options.initData ?? await makeAiInitData(userId);
+  return worker.fetch(
+    new Request(`https://worker.test${path}`, {
+      method: options.method || "POST",
+      headers: {
+        origin: options.origin || AI_API_ORIGIN,
+        "content-type": "application/json",
+        "x-telegram-init-data": initData,
+        ...(options.headers || {}),
+      },
+      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+    }),
+    options.environment || env(),
+  );
+}
+
 test("health endpoint responds without a Telegram update", async () => {
   const response = await worker.fetch(new Request("https://worker.test/"), {});
   assert.equal(response.status, 200);
@@ -289,4 +335,135 @@ test("KV listing helpers follow all pages", async (t) => {
     await environment.CACHE.put(`user:${id}`, JSON.stringify({ lastSeen: Date.now() }));
   await post({ message: { chat: { id: 30 }, text: "/stats" } }, environment);
   assert.match(calls[0].body.text, /Активны за 24 ч: <b>6<\/b>/);
+});
+
+
+
+test("/tts uses current Aura-2 model and uploads its audio stream to Telegram", async (t) => {
+  const environment = env();
+  await environment.CACHE.put("lang:991008", "en");
+  let model, input, uploadedAudio;
+  environment.AI = {
+    run: async (modelId, request) => {
+      model = modelId;
+      input = request;
+      return new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2, 3]));
+          controller.close();
+        },
+      });
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/sendAudio")) {
+      uploadedAudio = options.body.get("audio");
+      return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await post({ message: { chat: { id: 991008 }, text: "/tts hello from quasar" } }, environment);
+  assert.equal(model, "@cf/deepgram/aura-2-en");
+  assert.deepEqual(input, { text: "hello from quasar", speaker: "luna", encoding: "mp3" });
+  assert.equal(uploadedAudio.type, "audio/mpeg");
+  assert.deepEqual([...new Uint8Array(await uploadedAudio.arrayBuffer())], [1, 2, 3]);
+});
+
+test("voice messages use Whisper binary input and return the transcript", async (t) => {
+  const environment = env();
+  let model, input, sentText;
+  environment.AI = { run: async (modelId, request) => { model = modelId; input = request; return { text: "hello" }; } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/getFile")) {
+      return new Response(JSON.stringify({ ok: true, result: { file_path: "voice/file.ogg" } }), { status: 200 });
+    }
+    if (String(url).includes("/file/bot")) return new Response(new Uint8Array([7, 8, 9]), { status: 200 });
+    if (String(url).endsWith("/sendMessage")) sentText = JSON.parse(options.body).text;
+    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await post({ message: { chat: { id: 991009 }, voice: { file_id: "voice-id" } } }, environment);
+  assert.equal(model, "@cf/openai/whisper");
+  assert.deepEqual([...input.audio], [7, 8, 9]);
+  assert.equal(sentText, "🎙 hello");
+});
+
+test("Mini App AI API requires valid Telegram initData and returns CORS only for its production origin", async () => {
+  const environment = env();
+  let calls = 0;
+  environment.AI = { run: async () => { calls++; return { response: "hello" }; } };
+  const invalid = await aiPost("/api/ai/chat", 992001, { prompt: "hello" }, {
+    environment,
+    initData: "auth_date=1&user=%7B%22id%22%3A992001%7D&hash=00",
+  });
+  assert.equal(invalid.status, 401);
+  assert.equal(calls, 0);
+
+  const valid = await aiPost("/api/ai/chat", 992002, { prompt: "hello" }, { environment });
+  assert.equal(valid.status, 200);
+  assert.equal(valid.headers.get("access-control-allow-origin"), AI_API_ORIGIN);
+  assert.deepEqual(await valid.json(), { reply: "hello" });
+  assert.equal(calls, 1);
+
+  const foreignOrigin = await aiPost("/api/ai/chat", 992003, { prompt: "hello" }, {
+    environment,
+    origin: "https://attacker.example",
+  });
+  assert.equal(foreignOrigin.status, 403);
+  assert.equal(calls, 1);
+});
+
+test("AI vision route is not publicly exposed", async () => {
+  const environment = env();
+  let calls = 0;
+  environment.AI = { run: async () => { calls++; return {}; } };
+  const response = await aiPost("/api/ai/vision", 992004, { image_url: "http://127.0.0.1/" }, { environment });
+  assert.equal(response.status, 404);
+  assert.equal(calls, 0);
+});
+
+test("Mini App AI API limits requests per Telegram user and rejects oversized bodies", async () => {
+  const environment = env();
+  environment.AI = { run: async () => ({ response: "hello" }) };
+  const userId = 992005;
+  for (let index = 0; index < 10; index++) {
+    const response = await aiPost("/api/ai/chat", userId, { prompt: "hello" }, { environment });
+    assert.equal(response.status, 200);
+  }
+  const limited = await aiPost("/api/ai/chat", userId, { prompt: "hello" }, { environment });
+  assert.equal(limited.status, 429);
+
+  const oversized = await aiPost("/api/ai/chat", 992006, { prompt: "x".repeat(17_000) }, { environment });
+  assert.equal(oversized.status, 413);
+});
+
+test("photo messages use Qwen multimodal image_url input without fetching caller URLs", async (t) => {
+  const environment = env();
+  let model, input, sentText;
+  environment.AI = { run: async (modelId, request) => { model = modelId; input = request; return { response: "A test photo." }; } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/getFile")) {
+      return new Response(JSON.stringify({ ok: true, result: { file_path: "photos/test.jpg" } }), { status: 200 });
+    }
+    if (String(url).includes("/file/bot")) return new Response(new Uint8Array([255, 216, 255]), { status: 200 });
+    if (String(url).endsWith("/sendMessage")) sentText = JSON.parse(options.body).text;
+    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await post(
+    { message: { chat: { id: 991010 }, photo: [{ file_id: "small" }, { file_id: "largest" }] } },
+    environment,
+  );
+  assert.equal(model, "@cf/qwen/qwen3.8-27b");
+  assert.equal(input.messages[0].content[0].type, "text");
+  assert.equal(input.messages[0].content[1].type, "image_url");
+  assert.match(input.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
+  assert.equal(sentText, "👁 A test photo.");
 });

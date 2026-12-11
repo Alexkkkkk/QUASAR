@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
+import { AiPanel } from './components/AiPanel';
 import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
 import { hasTelegramContext, initializeTelegramWebApp } from './lib/telegram';
-import { AiPanel } from './components/AiPanel';
 
 const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin).toString();
 

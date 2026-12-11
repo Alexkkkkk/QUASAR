@@ -6,14 +6,12 @@ compatibility_date = "2026-12-01"
 binding = "CACHE"
 id = "aecc9cbc0089401b8625f58a5a2bd8ef"
 
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["0 6 * * *", "15 * * * *"]
 
 # Секреты задаются при деплое через флаги, НЕ в этом файле:
 #   wrangler deploy --var BOT_TOKEN:<токен> --var WEBHOOK_SECRET:<строка>
 # либо через `wrangler secret put BOT_TOKEN` в обычном аккаунте.
-
-# AI-слой: Workers AI binding для команды /ai и свободного чата.
-# Модель задаётся в bot-worker.js (AI_MODEL).
-[ai]
-binding = "AI"

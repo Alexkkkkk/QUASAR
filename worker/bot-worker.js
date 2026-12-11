@@ -1,15 +1,6 @@
 // Cloudflare Worker for @Quasar_2026_bot. All credentials are Worker secrets.
 const STARS_AMOUNT = 50;
 const CACHE_TTL = 60;
-const AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
-const AI_MAX_TOKENS = 768;
-const AI_MAX_QUESTION_LENGTH = 1000;
-const AI_SYSTEM_PROMPTS = {
-  ru:
-    "Ты — встроенный AI-ассистент Telegram-бота протокола QUASAR (TON Jetton и DeFi прототип, testnet). Отвечай кратко, по-русски и по существу. Не давай инвестиционных советов: QUASAR не запущен в mainnet и не проходил независимый аудит — напомни об этом, если вопрос касается денег или переводов. Если вопрос не о QUASAR, TON или криптовалютах — просто кратко ответь по существу.",
-  en:
-    "You are the built-in AI assistant of the QUASAR Telegram bot (a TON Jetton and DeFi prototype on testnet). Answer briefly and to the point. Do not give investment advice: QUASAR is not in mainnet and has not been independently audited - mention that when a question concerns money or transfers. If the question is not about QUASAR, TON or crypto, just answer briefly.",
-};
 const CONTRACTS = [
   [
     "QuasarMasterCore",
@@ -41,7 +32,7 @@ const TEXT = {
     menu: "⚡️ <b>QUASAR</b> — тестнет-бот",
     about:
       "QUASAR — предзапусковой прототип Jetton и DeFi для TON. Проект не запущен в production, актуальная версия контрактов не проходила независимый аудит. Не отправляйте реальные средства.",
-    help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /lang ru|en, /status. Данные блокчейна — только testnet.",
+    help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <вопрос>, /image <описание>, /tts <text> (English, /lang en), /lang ru|en, /status. Голосовые — распознаю, фото — опишу. Данные блокчейна — только testnet.",
     unavailable: "⚠️ Не удалось получить данные TON testnet. Попробуйте позже.",
     subscribed: "Вы подписаны на ежедневный дайджест. /subscribe ещё раз — отписаться.",
     unsubscribed: "Подписка на дайджест отключена.",
@@ -59,7 +50,7 @@ const TEXT = {
     menu: "⚡️ <b>QUASAR</b> — testnet bot",
     about:
       "QUASAR is a pre-launch TON Jetton and DeFi prototype. It is not in production and the current contracts have not received an independent audit. Do not send real funds.",
-    help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /lang ru|en, /status. Blockchain data is testnet-only.",
+    help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <question>, /image <prompt>, /tts <text> (English only), /lang ru|en, /status. Voice notes get transcribed, photos get described. Blockchain data is testnet-only.",
     unavailable: "⚠️ Could not retrieve TON testnet data. Please try again later.",
     subscribed: "Daily digest subscription enabled. Send /subscribe again to unsubscribe.",
     unsubscribed: "Daily digest subscription disabled.",
@@ -110,6 +101,8 @@ const inlineKeyboard = (lang) => ({
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return apiRoute(request, env, url.pathname);
     if (request.method === "GET") return new Response("ok");
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (
@@ -213,12 +206,11 @@ async function handleUpdate(update, env) {
   }
   if (command === "subscribe") return toggleSubscription(chatId, env);
   if (command === "support") return support(chatId, env);
-  if (command === "ai") {
-    const question = text.replace(/^\/ai(?:@\S+)?\s*/, "").trim();
-    if (!question) return send(env, chatId, t(lang, "aiUsage"));
-    const answer = await aiReply(env, question, lang);
-    return send(env, chatId, answer ?? t(lang, "aiError"));
-  }
+  if (command === "ai" || command === "ask") return aiChatCommand(env, chatId, args.join(" "), lang);
+  if (command === "image" || command === "draw") return aiImageCommand(env, chatId, args.join(" "), lang);
+  if (command === "tts" || command === "voice") return aiTtsCommand(env, chatId, args.join(" "), lang);
+  if (message.voice || message.audio) return aiTranscribe(env, message, lang);
+  if (message.photo) return aiVisionMessage(env, message, lang);
   const output = await render(
     command || (text === "/start" ? "start" : ""),
     chatId,
@@ -237,15 +229,7 @@ async function handleUpdate(update, env) {
     return broadcast(env, chatId, announcement, lang);
   }
   if (command) return send(env, chatId, t(lang, "help"));
-  const aiAnswer = await aiReply(env, text, lang);
-  if (aiAnswer) return send(env, chatId, aiAnswer);
-  await send(
-    env,
-    chatId,
-    `${lang === "en" ? "You wrote" : "Вы написали"}: ${esc(text || "(empty message)")}`,
-    undefined,
-    "HTML",
-  );
+  if (text) return aiChatCommand(env, chatId, text, lang);
 }
 
 async function render(command, chatId, lang, env) {
@@ -576,43 +560,439 @@ async function getLang(env, chatId) {
   return (await env.CACHE?.get(`lang:${chatId}`)) === "en" ? "en" : "ru";
 }
 
-// AI-слой: Workers AI binding (env.AI) с резервным REST-вызовом.
-async function aiReply(env, question, lang) {
+// ---------------------------------------------------------------------------
+// AI layers (Cloudflare Workers AI): protected Mini App API and bot features.
+// ---------------------------------------------------------------------------
+const AI_MODELS = {
+  chat: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  image: "@cf/black-forest-labs/flux-1-schnell",
+  stt: "@cf/openai/whisper",
+  tts: "@cf/deepgram/aura-2-en",
+  vision: "@cf/qwen/qwen3.8-27b",
+};
+const AI_MAX_TOKENS = 768;
+const AI_MAX_MESSAGE_LENGTH = 1000;
+const AI_MAX_BODY_BYTES = 16_000;
+const AI_RATE_WINDOW_MS = 60_000;
+const AI_RATE_WINDOWS = new Map();
+const AI_SYSTEM_PROMPTS = {
+  ru:
+    "Ты — AI-ассистент QUASAR, прототипа TON Jetton и DeFi в testnet. Отвечай кратко и дружелюбно на языке пользователя. Не давай инвестиционных советов. Напоминай, что mainnet не запущен и независимого аудита нет, если речь о деньгах или переводах.",
+  en:
+    "You are the QUASAR AI assistant for a TON Jetton and DeFi prototype on testnet. Be concise and friendly in the user's language. Do not give investment advice. Mention that mainnet is not launched and there has been no independent audit when discussing money or transfers.",
+};
+const CORS_HEADERS = {
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, x-telegram-init-data",
+  "access-control-max-age": "86400",
+};
+
+function jsonResponse(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...headers,
+    },
+  });
+}
+
+function allowedOrigins(env) {
+  const configured = String(env.ALLOWED_ORIGINS || "https://quasar-mini-app.pages.dev");
+  return new Set(configured.split(",").map((item) => item.trim()).filter(Boolean));
+}
+
+function takeAiRateLimit(key, maxRequests) {
+  const now = Date.now();
+  let window = AI_RATE_WINDOWS.get(key);
+  if (!window || now - window.startedAt >= AI_RATE_WINDOW_MS) {
+    window = { startedAt: now, count: 0 };
+  }
+  if (window.count >= maxRequests) {
+    return Math.max(1, Math.ceil((window.startedAt + AI_RATE_WINDOW_MS - now) / 1000));
+  }
+  window.count += 1;
+  AI_RATE_WINDOWS.set(key, window);
+  if (AI_RATE_WINDOWS.size > 2000) {
+    for (const [id, entry] of AI_RATE_WINDOWS) {
+      if (now - entry.startedAt >= AI_RATE_WINDOW_MS) AI_RATE_WINDOWS.delete(id);
+    }
+    while (AI_RATE_WINDOWS.size > 2000) AI_RATE_WINDOWS.delete(AI_RATE_WINDOWS.keys().next().value);
+  }
+  return 0;
+}
+
+function constantTimeEqual(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function verifyTelegramInitData(initData, botToken) {
+  if (typeof initData !== "string" || !initData || !botToken) return null;
+  const params = new URLSearchParams(initData);
+  const seen = new Set();
+  for (const [key] of params) {
+    if (seen.has(key)) return null;
+    seen.add(key);
+  }
+  const hash = params.get("hash");
+  if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) return null;
+  params.delete("hash");
+  const dataCheckString = [...params.entries()]
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
   try {
-    const reply = await runAi(env, [
-      { role: "system", content: AI_SYSTEM_PROMPTS[lang] || AI_SYSTEM_PROMPTS.ru },
-      { role: "user", content: String(question).slice(0, AI_MAX_QUESTION_LENGTH) },
-    ]);
-    if (!reply) return null;
-    return `🤖 <b>QUASAR AI</b>\n${esc(reply)}`;
-  } catch (error) {
-    console.error("ai request failed", error?.message || "");
+    const encoder = new TextEncoder();
+    const secretKey = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode("WebAppData"),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const secret = await crypto.subtle.sign("HMAC", secretKey, encoder.encode(botToken));
+    const signingKey = await crypto.subtle.importKey(
+      "raw",
+      secret,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const digest = await crypto.subtle.sign("HMAC", signingKey, encoder.encode(dataCheckString));
+    const computed = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (!constantTimeEqual(computed, hash.toLowerCase())) return null;
+    const authDate = Number(params.get("auth_date"));
+    const ageSeconds = Math.floor(Date.now() / 1000) - authDate;
+    if (!Number.isSafeInteger(authDate) || ageSeconds < -300 || ageSeconds > 86_400) return null;
+    let user;
+    try {
+      user = JSON.parse(params.get("user") || "null");
+    } catch {
+      return null;
+    }
+    if (!Number.isSafeInteger(user?.id) || user.id <= 0) return null;
+    return { userId: user.id };
+  } catch {
     return null;
   }
 }
 
-async function runAi(env, messages) {
-  if (env.AI?.run) {
-    const result = await env.AI.run(AI_MODEL, { messages, max_tokens: AI_MAX_TOKENS });
-    const text = typeof result === "string" ? result : result?.response;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+async function readBodyLimited(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > maxBytes) {
+      await reader.cancel();
+      const error = new Error("request body too large");
+      error.status = 413;
+      throw error;
+    }
+    chunks.push(value);
   }
-  if (env.CF_ACCOUNT_ID && env.CF_API_TOKEN) {
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/${AI_MODEL}`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${env.CF_API_TOKEN}`,
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
+async function apiRoute(request, env, path) {
+  const origin = request.headers.get("origin") || "";
+  const origins = allowedOrigins(env);
+  if (request.method === "GET" && path === "/api/health") {
+    const headers = origin && origins.has(origin)
+      ? { "access-control-allow-origin": origin, vary: "Origin" }
+      : {};
+    return jsonResponse({ ok: true, ai: Boolean(env.AI?.run) }, 200, headers);
+  }
+  if (!origin || !origins.has(origin)) {
+    return jsonResponse({ error: "origin not allowed" }, 403);
+  }
+  const cors = {
+    ...CORS_HEADERS,
+    "access-control-allow-origin": origin,
+    vary: "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const respond = (data, status = 200, extra = {}) => jsonResponse(data, status, { ...cors, ...extra });
+  if (request.method !== "POST") return respond({ error: "method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (path !== "/api/ai/chat" && path !== "/api/ai/image") return respond({ error: "not found" }, 404);
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > AI_MAX_BODY_BYTES) return respond({ error: "request body too large" }, 413);
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return respond({ error: "content-type must be application/json" }, 415);
+  }
+  if (!env.BOT_TOKEN) return respond({ error: "AI authentication is not configured" }, 503);
+  const identity = await verifyTelegramInitData(request.headers.get("x-telegram-init-data") || "", env.BOT_TOKEN);
+  if (!identity) return respond({ error: "Open the Mini App in Telegram to use AI." }, 401);
+
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipRetry = takeAiRateLimit(`api:ip:${ip}`, 30);
+  if (ipRetry) return respond({ error: "Too many AI requests from this network. Try again later." }, 429, { "retry-after": String(ipRetry) });
+  const userRetry = takeAiRateLimit(`api:user:${identity.userId}`, 10);
+  if (userRetry) return respond({ error: "AI request limit reached. Try again in a minute." }, 429, { "retry-after": String(userRetry) });
+  if (path === "/api/ai/image") {
+    const imageRetry = takeAiRateLimit(`api:image:${identity.userId}`, 3);
+    if (imageRetry) return respond({ error: "Image generation limit reached. Try again in a minute." }, 429, { "retry-after": String(imageRetry) });
+  }
+  if (!env.AI?.run) return respond({ error: "Workers AI is not configured." }, 503);
+
+  let body;
+  try {
+    const raw = await readBodyLimited(request, AI_MAX_BODY_BYTES);
+    body = JSON.parse(raw);
+  } catch (error) {
+    return respond({ error: error?.status === 413 ? "request body too large" : "invalid JSON body" }, error?.status || 400);
+  }
+  try {
+    if (path === "/api/ai/chat") return respond(await aiChatApi(body, env));
+    return respond(await aiImageApi(body, env));
+  } catch (error) {
+    if (error?.status === 400) return respond({ error: error.message }, 400);
+    console.error("ai api failed", error?.message || "unknown error");
+    return respond({ error: "AI service is temporarily unavailable." }, 502);
+  }
+}
+
+function sanitizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => item && (item.role === "user" || item.role === "assistant"))
+    .filter((item) => typeof item.content === "string" && item.content.trim())
+    .slice(-8)
+    .map((item) => ({ role: item.role, content: item.content.trim().slice(0, AI_MAX_MESSAGE_LENGTH) }));
+}
+
+async function llm(env, messages) {
+  const result = await env.AI.run(AI_MODELS.chat, { messages, max_tokens: AI_MAX_TOKENS });
+  const response = typeof result === "string" ? result : result?.response || result?.result?.response;
+  if (typeof response !== "string" || !response.trim()) throw new Error("empty AI response");
+  return response.trim();
+}
+
+async function aiChatApi(body, env) {
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
+  if (prompt.length > AI_MAX_MESSAGE_LENGTH) throw Object.assign(new Error("prompt too long"), { status: 400 });
+  const messages = [
+    { role: "system", content: AI_SYSTEM_PROMPTS.ru },
+    ...sanitizeHistory(body?.messages),
+    { role: "user", content: prompt },
+  ];
+  return { reply: await llm(env, messages) };
+}
+
+async function aiImageApi(body, env) {
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
+  if (prompt.length > 900) throw Object.assign(new Error("prompt too long"), { status: 400 });
+  const result = await env.AI.run(AI_MODELS.image, { prompt, steps: 4 });
+  if (typeof result?.image !== "string" || !result.image) throw new Error("model returned no image");
+  return { image: `data:image/jpeg;base64,${result.image}` };
+}
+
+async function enforceBotAiLimit(env, chatId, lang, operation, maxPerMinute) {
+  const generalRetry = takeAiRateLimit(`bot:all:${chatId}`, 12);
+  const operationRetry = takeAiRateLimit(`bot:${operation}:${chatId}`, maxPerMinute);
+  const retry = Math.max(generalRetry, operationRetry);
+  if (!retry) return true;
+  await send(
+    env,
+    chatId,
+    lang === "en" ? "AI request limit reached. Please try again in a minute." : "Слишком много запросов к AI. Попробуйте через минуту.",
+  );
+  return false;
+}
+
+async function aiChatCommand(env, chatId, prompt, lang) {
+  const value = String(prompt || "").trim().slice(0, AI_MAX_MESSAGE_LENGTH);
+  if (!value) {
+    return send(env, chatId, lang === "en" ? "Usage: <code>/ai &lt;question&gt;</code>" : "Использование: <code>/ai &lt;вопрос&gt;</code>");
+  }
+  if (!(await enforceBotAiLimit(env, chatId, lang, "chat", 10))) return;
+  const key = `aihist:${chatId}`;
+  const history = (await env.CACHE?.get(key, "json")) || [];
+  let reply;
+  try {
+    reply = await llm(env, [
+      { role: "system", content: AI_SYSTEM_PROMPTS[lang] || AI_SYSTEM_PROMPTS.ru },
+      ...sanitizeHistory(history),
+      { role: "user", content: value },
+    ]);
+  } catch (error) {
+    console.error("bot AI chat failed", error?.message || "unknown error");
+    return send(env, chatId, lang === "en" ? "🤖 AI is temporarily unavailable. Try again later." : "🤖 AI временно недоступен. Попробуйте позже.");
+  }
+  history.push({ role: "user", content: value }, { role: "assistant", content: reply });
+  await env.CACHE?.put(key, JSON.stringify(history.slice(-8)), { expirationTtl: 86400 });
+  return send(env, chatId, esc(reply));
+}
+
+async function aiImageCommand(env, chatId, prompt, lang) {
+  const value = String(prompt || "").trim();
+  if (!value) {
+    return send(env, chatId, lang === "en" ? "Usage: <code>/image &lt;prompt&gt;</code>" : "Использование: <code>/image &lt;описание&gt;</code>");
+  }
+  if (!(await enforceBotAiLimit(env, chatId, lang, "image", 3))) return;
+  const notice = await send(env, chatId, lang === "en" ? "🎨 Generating image…" : "🎨 Генерирую изображение…");
+  try {
+    const result = await env.AI.run(AI_MODELS.image, { prompt: value.slice(0, 900), steps: 4 });
+    if (typeof result?.image !== "string" || !result.image) throw new Error("model returned no image");
+    const bytes = Uint8Array.from(atob(result.image), (character) => character.charCodeAt(0));
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("caption", `🎨 ${esc(value.slice(0, 180))}`);
+    form.append("photo", new Blob([bytes], { type: "image/jpeg" }), "quasar-ai.jpg");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: form });
+    const resultBody = await response.json().catch(() => null);
+    if (!response.ok || !resultBody?.ok) throw new Error("Telegram could not send the generated image");
+  } catch (error) {
+    console.error("bot AI image failed", error?.message || "unknown error");
+    await send(env, chatId, lang === "en" ? "⚠️ Image generation is temporarily unavailable." : "⚠️ Генерация изображения временно недоступна.");
+  }
+  if (notice?.result?.message_id) {
+    await telegram(env, "deleteMessage", { chat_id: chatId, message_id: notice.result.message_id }).catch(() => {});
+  }
+}
+
+async function aiAudioBytes(result) {
+  if (typeof ReadableStream !== "undefined" && result instanceof ReadableStream) {
+    return new Uint8Array(await new Response(result).arrayBuffer());
+  }
+  if (result instanceof ArrayBuffer) return new Uint8Array(result);
+  if (ArrayBuffer.isView(result)) return new Uint8Array(result.buffer, result.byteOffset, result.byteLength);
+  if (typeof result?.audio === "string" && result.audio) {
+    return Uint8Array.from(atob(result.audio), (character) => character.charCodeAt(0));
+  }
+  throw new Error("TTS model returned no audio");
+}
+
+async function aiTtsCommand(env, chatId, text, lang) {
+  const value = String(text || "").trim();
+  if (!value) {
+    return send(env, chatId, lang === "en" ? "Usage: <code>/tts &lt;text&gt;</code> (English only)" : "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.");
+  }
+  if (lang !== "en") return send(env, chatId, "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.");
+  if (!(await enforceBotAiLimit(env, chatId, lang, "tts", 3))) return;
+  try {
+    const result = await env.AI.run(AI_MODELS.tts, { text: value.slice(0, 900), speaker: "luna", encoding: "mp3" });
+    const bytes = await aiAudioBytes(result);
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("title", "QUASAR AI · TTS");
+    form.append("audio", new Blob([bytes], { type: "audio/mpeg" }), "quasar-tts.mp3");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAudio`, { method: "POST", body: form });
+    const resultBody = await response.json().catch(() => null);
+    if (!response.ok || !resultBody?.ok) throw new Error("Telegram could not send generated audio");
+  } catch (error) {
+    console.error("bot AI TTS failed", error?.message || "unknown error");
+    await send(env, chatId, "⚠️ TTS is temporarily unavailable.");
+  }
+}
+
+async function readResponseBytes(response, maxBytes) {
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) throw new Error("file too large");
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > maxBytes) throw new Error("file too large");
+    return bytes;
+  }
+  const chunks = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > maxBytes) {
+      await reader.cancel();
+      throw new Error("file too large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function telegramFile(env, fileId, maxBytes) {
+  const info = await telegram(env, "getFile", { file_id: fileId });
+  const filePath = info.result?.file_path;
+  if (typeof filePath !== "string" || !filePath || filePath.startsWith("/") || filePath.includes("..")) {
+    throw new Error("Telegram returned an invalid file path");
+  }
+  const response = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`);
+  if (!response.ok) throw new Error("Telegram file download failed");
+  return readResponseBytes(response, maxBytes);
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function aiTranscribe(env, message, lang) {
+  const chatId = message.chat.id;
+  const file = message.voice || message.audio;
+  if (!file?.file_id) return;
+  if (!(await enforceBotAiLimit(env, chatId, lang, "stt", 5))) return;
+  try {
+    const audio = await telegramFile(env, file.file_id, 20_000_000);
+    const result = await env.AI.run(AI_MODELS.stt, { audio });
+    const transcription = String(result?.text || "").trim();
+    await send(env, chatId, transcription ? `🎙 ${esc(transcription)}` : lang === "en" ? "🤷 Could not transcribe this recording." : "🤷 Не удалось распознать речь.");
+  } catch (error) {
+    console.error("bot AI transcription failed", error?.message || "unknown error");
+    await send(env, chatId, lang === "en" ? "⚠️ Speech transcription is temporarily unavailable." : "⚠️ Распознавание речи временно недоступно.");
+  }
+}
+
+async function aiVisionMessage(env, message, lang) {
+  const chatId = message.chat.id;
+  const largest = (message.photo || []).at(-1);
+  if (!largest?.file_id) return;
+  if (!(await enforceBotAiLimit(env, chatId, lang, "vision", 5))) return;
+  try {
+    const image = await telegramFile(env, largest.file_id, 4_000_000);
+    const imageUrl = `data:image/jpeg;base64,${bytesToBase64(image)}`;
+    const result = await env.AI.run(AI_MODELS.vision, {
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: lang === "en" ? "Briefly describe this image." : "Кратко опиши, что изображено на этой картинке." },
+            { type: "image_url", image_url: { url: imageUrl } },
+          ],
         },
-        body: JSON.stringify({ messages, max_tokens: AI_MAX_TOKENS }),
-      },
-    );
-    if (!response.ok) throw new Error(`workers ai http ${response.status}`);
-    const payload = await response.json();
-    const text = payload?.result?.response;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+      ],
+      max_tokens: 512,
+      reasoning_effort: "low",
+    });
+    const reply = String(result?.response || "").trim();
+    await send(env, chatId, reply ? `👁 ${esc(reply)}` : lang === "en" ? "🤷 Could not describe this photo." : "🤷 Не удалось описать фото.");
+  } catch (error) {
+    console.error("bot AI vision failed", error?.message || "unknown error");
+    await send(env, chatId, lang === "en" ? "⚠️ Image description is temporarily unavailable." : "⚠️ Описание изображения временно недоступно.");
   }
-  throw new Error("AI binding is not configured");
 }

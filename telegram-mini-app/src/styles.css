@@ -207,23 +207,41 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .monitor-val.bad { color: var(--danger); }
 .monitor-meta { margin: 11px 1px 0; color: #8290aa; font-size: 9px; line-height: 1.45; }
 
-/* === AI-ассистент (AiPanel) === */
-.ai-panel { display: flex; flex-direction: column; gap: 10px; }
-.ai-panel-head { display: flex; justify-content: space-between; align-items: center; }
-.ai-panel-head > div { display: inline-flex; align-items: center; gap: 8px; }
-.ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 10px rgba(185, 164, 255, .7); animation: status-pulse 2.4s ease-in-out infinite; }
-.ai-messages { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding: 2px 2px 6px; scroll-behavior: smooth; }
-.ai-message { max-width: 88%; border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; }
-.ai-message p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ai-message-user { align-self: flex-end; background: rgba(58, 92, 158, .28); border-color: rgba(138, 182, 255, .28); }
-.ai-message-assistant { align-self: flex-start; background: rgba(22, 28, 48, .85); }
-.ai-role { font: 8px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #7e89a3; }
-.ai-message-user .ai-role { color: #9db7e4; }
-.ai-typing p { color: #9aa6c2; }
+/* === AI assistant and generation panel === */
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(20, 28, 47, .91), rgba(13, 19, 34, .92));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .14);
+}
+.ai-tabs { display: flex; gap: 8px; }
+.ai-tab {
+  flex: 1;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .025);
+  color: #aab5cd;
+  font-size: 10px;
+  cursor: pointer;
+}
+.ai-tab.active { border-color: rgba(185, 164, 255, .5); background: rgba(120, 96, 220, .18); color: var(--violet); }
+.ai-tab:focus-visible, .ai-send:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ai-chat-log { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding: 2px; scroll-behavior: smooth; }
+.ai-bubble { max-width: 90%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-bubble.user { align-self: flex-end; border-color: rgba(138, 182, 255, .28); background: rgba(58, 92, 158, .28); }
+.ai-bubble.assistant { align-self: flex-start; background: rgba(22, 28, 48, .85); }
+.ai-image { display: block; width: 100%; max-height: 520px; object-fit: contain; border: 1px solid var(--line); border-radius: 14px; background: rgba(7, 12, 24, .38); }
+.ai-error { margin: 0; color: var(--danger); font-size: 10px; line-height: 1.5; }
 .ai-input-row { display: flex; gap: 8px; }
-.ai-input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: rgba(7, 12, 24, .55); color: var(--text); padding: 11px 13px; font-size: 13px; }
+.ai-input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: rgba(7, 12, 24, .55); color: var(--text); padding: 11px 13px; font: inherit; font-size: 12px; }
 .ai-input::placeholder { color: #6f7a93; }
 .ai-input:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
-.ai-send { flex: none; width: 44px; border-radius: 12px; border: 1px solid rgba(185, 164, 255, .4); background: rgba(120, 96, 220, .22); color: var(--violet); font-size: 15px; cursor: pointer; transition: background .2s; }
+.ai-send { flex: none; width: 44px; border: 1px solid rgba(185, 164, 255, .4); border-radius: 12px; background: rgba(120, 96, 220, .22); color: var(--violet); font-size: 15px; cursor: pointer; transition: background .2s; }
 .ai-send:hover:not(:disabled) { background: rgba(120, 96, 220, .38); }
 .ai-send:disabled { opacity: .45; cursor: default; }
+.ai-caption { margin: 0; color: #7e8ba6; font-size: 8px; line-height: 1.5; }
