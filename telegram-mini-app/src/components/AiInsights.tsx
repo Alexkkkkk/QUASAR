@@ -36,6 +36,25 @@ function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: Balanc
   };
 }
 
+// Локальная сводка по живым метрикам: работает даже там, где LLM-слой недоступен
+// (веб-превью, лимит запросов, воркер без Workers AI) — панель не остаётся пустой.
+function buildLocalDigest(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null): string {
+  const parts: string[] = [];
+  if (snapshot) {
+    parts.push(`LP ${snapshot.lpSupply.toLocaleString('ru-RU')}`);
+    parts.push(`резерв пула ${formatCoins(snapshot.tonReserve)} TON / ${formatCoins(snapshot.qsrReserve)} QSR`);
+    parts.push(`в фарминге ${formatCoins(snapshot.farmStaked)} QSR`);
+    if (snapshot.stale) parts.push('данные из кэша');
+  }
+  if (balances) {
+    const entries = Object.values(balances.balances);
+    const read = entries.filter((entry) => entry.ton !== null).length;
+    parts.push(`балансы прочитаны у ${read} из ${entries.length} адресов`);
+    if (balances.stale) parts.push('балансы из кэша');
+  }
+  return parts.join(' · ');
+}
+
 export function AiInsights() {
   const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
   const [balances, setBalances] = useState<BalancesPayload | null>(null);
@@ -45,9 +64,18 @@ export function AiInsights() {
   const inFlight = useRef(false);
   const telegramAvailable = Boolean(getInitData());
 
+  // Свежие метрики складываем в ref, чтобы колбэк запроса не менял identity
+  // на каждом опросе и не пересоздавал интервал (иначе 60-секундный таймер
+  // сбрасывался каждые 30 секунд и AI-слой не обновлялся по расписанию).
+  const latest = useRef<{ snapshot: ProtocolSnapshot | null; balances: BalancesPayload | null }>({
+    snapshot: null,
+    balances: null,
+  });
+  latest.current = { snapshot, balances };
+
   const requestInsight = useCallback(async () => {
     if (inFlight.current || !telegramAvailable) return;
-    const metrics = buildMetricsPayload(snapshot, balances);
+    const metrics = buildMetricsPayload(latest.current.snapshot, latest.current.balances);
     if (!metrics) return;
     inFlight.current = true;
     setBusy(true);
@@ -61,7 +89,10 @@ export function AiInsights() {
         body: JSON.stringify({ metrics }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(String((data as { error?: string }).error || 'AI-слой недоступен'));
+      if (!response.ok) {
+        const detail = String((data as { error?: string }).error || 'AI-слой недоступен');
+        throw new Error(`HTTP ${response.status}: ${detail}`);
+      }
       setInsight({
         text: String((data as { insight?: string }).insight || 'AI не вернул сводку.'),
         generatedAt: typeof (data as { generatedAt?: string }).generatedAt === 'string'
@@ -75,7 +106,7 @@ export function AiInsights() {
       inFlight.current = false;
       setBusy(false);
     }
-  }, [snapshot, balances, telegramAvailable]);
+  }, [telegramAvailable]);
 
   // Live on-chain reads: protocol snapshot + contract balances, polled like the rest of the dashboard.
   useEffect(() => {
@@ -95,6 +126,7 @@ export function AiInsights() {
   }, []);
 
   // AI layer reacts to fresh data: regenerate the insight when metrics change.
+  // Колбэк стабилен, поэтому интервал живёт до размонтирования.
   useEffect(() => {
     if (!telegramAvailable) return;
     void requestInsight();
@@ -103,6 +135,9 @@ export function AiInsights() {
     }, INSIGHT_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [requestInsight, telegramAvailable]);
+
+  const digest = buildLocalDigest(snapshot, balances);
+  const liveValues = Boolean(snapshot || balances);
 
   return (
     <section className="panel ai-insights-panel" aria-label="AI-аналитика QUASAR в реальном времени">
@@ -122,17 +157,23 @@ export function AiInsights() {
         </button>
       </div>
 
-      {!telegramAvailable ? (
-        <p className="ai-insight-text muted" role="status">
-          AI-аналитика работает внутри Telegram: откройте mini-app через Telegram, чтобы AI-слой читал живые метрики testnet.
-        </p>
-      ) : insight ? (
+      {insight ? (
         <p className="ai-insight-text" role="status" aria-live="polite">
           {insight.text}
         </p>
+      ) : liveValues ? (
+        <p className={`ai-insight-text${digest ? '' : ' muted'}`} role="status" aria-live="polite">
+          {digest || 'Метрики получены, разбор формируется…'}
+        </p>
       ) : (
         <p className="ai-insight-text muted" role="status">
-          {busy || !snapshot ? 'AI-слой читает живые метрики TON testnet…' : 'Ожидание первой AI-сводки…'}
+          AI-слой читает живые метрики TON testnet…
+        </p>
+      )}
+
+      {!telegramAvailable && (
+        <p className="ai-insight-note" role="status">
+          Развёрнутый LLM-разбор доступен внутри Telegram. Выше — локальная сводка по тем же он-чейн метрикам.
         </p>
       )}
 
