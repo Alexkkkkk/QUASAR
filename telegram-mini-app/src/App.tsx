@@ -4,6 +4,7 @@ import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
 import { useAddressBalances } from './lib/balances';
 import { BalanceChip } from './components/Balance';
 import { AiPanel } from './components/AiPanel';
+import { ArchitecturePanel } from './components/ArchitecturePanel';
 import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
@@ -14,7 +15,8 @@ const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin)
 function MiniApp() {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const [telegramContext, setTelegramContext] = useState(false);
-  const balances = useAddressBalances(true);
+  const [showArchitecture, setShowArchitecture] = useState(false);
+  const balances = useAddressBalances(!showArchitecture);
 
   useEffect(() => {
     const cleanup = initializeTelegramWebApp();
@@ -52,6 +54,18 @@ function MiniApp() {
           <p className="hero-description">
             Безопасный обзор QUASAR в тестовой сети TON. Подключение кошелька — только через TON Connect.
           </p>
+          <button
+            type="button"
+            className={`arch-toggle${showArchitecture ? ' active' : ''}`}
+            onClick={() => setShowArchitecture((value) => !value)}
+            aria-expanded={showArchitecture}
+            aria-controls="architecture-view"
+          >
+            <span className="arch-toggle-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3" width="7" height="5.5" rx="1.4" stroke="currentColor" strokeWidth="1.5" /><rect x="10.5" y="11.5" width="7" height="5.5" rx="1.4" stroke="currentColor" strokeWidth="1.5" /><path d="M6 8.5v4a2 2 0 0 0 2 2h2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </span>
+            {showArchitecture ? 'Скрыть архитектуру' : 'Архитектура'}
+          </button>
         </div>
         <div className="hero-orbit" aria-hidden="true">
           <span className="orbit-ring orbit-ring-one" />
@@ -69,6 +83,19 @@ function MiniApp() {
         </div>
       </section>
 
+      {showArchitecture ? (
+        <div id="architecture-view">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">LIVE TOPOLOGY</p>
+              <h2>Архитектура</h2>
+            </div>
+            <span className="network-badge small-badge">REALTIME</span>
+          </div>
+          <ArchitecturePanel />
+        </div>
+      ) : (
+      <>
       <div className="section-heading">
         <div>
           <p className="eyebrow">ACCOUNT</p>
@@ -146,6 +173,8 @@ function MiniApp() {
           <p className="balances-status" role="status">Балансы: {balances.error} Повтор при следующем обновлении страницы.</p>
         )}
       </section>
+      </>
+      )}
 
       <aside className="safety-note">
         <span className="safety-icon" aria-hidden="true">!</span>

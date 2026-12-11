@@ -84,7 +84,12 @@ export interface AddressBalancesState {
   error: string | null;
 }
 
-export function useAddressBalances(enabled: boolean, walletAddress?: string): AddressBalancesState {
+export function useAddressBalances(
+  enabled: boolean,
+  walletAddress?: string,
+  pollIntervalMs = 0,
+  refreshKey = 0,
+): AddressBalancesState {
   const [state, setState] = useState<AddressBalancesState>({ data: null, loading: enabled, error: null });
 
   useEffect(() => {
@@ -93,24 +98,36 @@ export function useAddressBalances(enabled: boolean, walletAddress?: string): Ad
       return;
     }
     let cancelled = false;
-    setState((previous) => ({ ...previous, loading: true, error: null }));
-    fetchAddressBalances(walletAddress)
-      .then((payload) => {
-        if (!cancelled) setState({ data: payload, loading: false, error: null });
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) {
-          setState({
-            data: null,
-            loading: false,
-            error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-          });
-        }
-      });
+    const load = () => {
+      setState((previous) => ({ ...previous, loading: previous.data === null }));
+      fetchAddressBalances(walletAddress)
+        .then((payload) => {
+          if (!cancelled) setState({ data: payload, loading: false, error: null });
+        })
+        .catch((reason: unknown) => {
+          if (!cancelled) {
+            setState({
+              data: null,
+              loading: false,
+              error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
+            });
+          }
+        });
+    };
+    load();
+    if (pollIntervalMs > 0) {
+      const timer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') load();
+      }, pollIntervalMs);
+      return () => {
+        cancelled = true;
+        window.clearInterval(timer);
+      };
+    }
     return () => {
       cancelled = true;
     };
-  }, [enabled, walletAddress]);
+  }, [enabled, walletAddress, pollIntervalMs, refreshKey]);
 
   return state;
 }
