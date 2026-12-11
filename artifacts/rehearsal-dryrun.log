@@ -1,0 +1,1858 @@
+=== [rehearsal] security:check
+Tolk security invariants passed: wallet caps, ABI opcodes, rent reserves, supply cap, AMM limits, timelock validation, and dApp safety checks
+=== [rehearsal] build (Tolk sync)
++ acton --version
++ acton fmt --check
+All files are properly formatted
++ acton build
+   Compiling contracts
+   Compiling QUASAR Admin Timelock
+    Finished in 262.404177ms
+   Compiling QUASAR Jetton Wallet
+    Finished in 174.801843ms
+   Compiling QUASAR DeFi
+    Finished in 7.088912157s
+   Compiling QUASAR Jetton Master
+    Finished in 25.696430064s
+   Compiling QUASAR Jetton Master Core
+    Finished in 81.439821ms
+   Compiling QUASAR Referral Module
+    Finished in 146.997646ms
+   Compiling QUASAR Staking Module
+    Finished in 151.257703ms
+   Compiling QUASAR Vesting Module
+    Finished in 136.411489ms
+    Finished in 35.024975737s
++ acton wrapper --all --output-dir build/synchronized/wrappers
+   Generated build/synchronized/wrappers/QuasarAdminTimelock.gen.tolk
+   Generated build/synchronized/wrappers/QuasarDeFi.gen.tolk
+   Generated build/synchronized/wrappers/QuasarMaster.gen.tolk
+   Generated build/synchronized/wrappers/QuasarMasterCore.gen.tolk
+   Generated build/synchronized/wrappers/QuasarReferralModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarStakingModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarVestingModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarWallet.gen.tolk
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarWallet.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarWallet.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarWallet.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarWallet.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarMaster.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarMaster.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarMaster.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarMaster.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarMasterCore.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarMasterCore.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarMasterCore.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarMasterCore.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarDeFi.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarDeFi.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarDeFi.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarDeFi.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarAdminTimelock.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarAdminTimelock.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarAdminTimelock.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarAdminTimelock.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarStakingModule.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarStakingModule.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarStakingModule.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarStakingModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarVestingModule.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarVestingModule.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarVestingModule.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarVestingModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/abi/QuasarReferralModule.json /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/boc/QuasarReferralModule.boc /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarReferralModule.gen.ts
+written /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized/wrappers-ts/QuasarReferralModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/check_acton_wrappers.ts /tmp/quasar-tolk-mjm5gbmn/tolk/build/synchronized
+Tolk wrapper verification passed: 104 public message serializers
++ acton check
+    Checking QUASAR Admin Timelock
+    Checking QUASAR DeFi
+    Checking QUASAR Jetton Master
+    Checking QUASAR Jetton Master Core
+    Checking QUASAR Referral Module
+    Checking QUASAR Staking Module
+    Checking QUASAR Vesting Module
+    Checking QUASAR Jetton Wallet
+    Checking scripts/b1-b10-rehearsal.tolk
+    Checking scripts/b10-timelock-deploy.tolk
+    Checking scripts/b9-defi-deploy.tolk
+    Checking scripts/deploy-admin-timelock-testnet.tolk
+    Checking scripts/deploy-defi-testnet.tolk
+    Checking scripts/deploy-testnet.tolk
+    Checking scripts/deploy-wallet-testnet.tolk
+    Checking scripts/local-smoke.tolk
+    Checking scripts/mint-testnet.tolk
+    Checking scripts/storage-fee.tolk
+    Checking scripts/transfer-testnet.tolk
+    Checking tests/admin-timelock.test.tolk
+    Checking tests/common-wire.test.tolk
+    Checking tests/master-mint-bounce.test.tolk
+    Checking tests/master-records.test.tolk
+    Checking tests/quasar-defi.test.tolk
+    Checking tests/quasar-master-core.test.tolk
+    Checking tests/quasar-master.test.tolk
+    Checking tests/quasar-referral-module.test.tolk
+    Checking tests/quasar-staking-module.test.tolk
+    Checking tests/quasar-vesting-module.test.tolk
+    Checking tests/wallet-jetton.test.tolk
+    Checking tests/wallet-regression.test.tolk
++ acton test
+   Compiling contracts
+    Finished in 2.7008467s
+     Running tests
+
+ TEST  /tmp/quasar-tolk-mjm5gbmn/tolk
+
+ > tests/admin-timelock.test.tolk (13 tests)
+  ✓ admin timelock: deploy initializes the contract 76ms
+  ✓ admin timelock: empty internal message is a harmless top-up 3ms
+  ✓ admin timelock: deploy reply covers funded reserve branch 3ms
+  ✓ admin timelock: unknown message is rejected 3ms
+  ✓ admin timelock: authorized queue stores managed call 3ms
+  ✓ admin timelock: unauthorized queue cancel and propose are rejected 4ms
+  ✓ admin timelock: only master and nonzero defi are managed targets 3ms
+  ✓ admin timelock: queue ids must strictly increase 4ms
+  ✓ admin timelock: execution is delayed, permissionless, and deletes first 4ms
+  ✓ admin timelock: insufficient execution funds leave call cancellable 4ms
+  ✓ admin timelock: bounced managed call is one-shot and can be safely requeued or cancelled 5ms
+  ✓ admin timelock: admin can cancel a call and cancellation is authorized 4ms
+  ✓ admin timelock: admin transfer is cancellable and delayed 6ms
+ > tests/common-wire.test.tolk (6 tests)
+  ✓ common wire: wallet init keeps exact Tact false-owner-master prefix 1ms
+  ✓ common wire: TEP-74 nullable response destination serializes addr_none 1ms
+  ✓ common wire: TEP-74 forwardPayload preserves inline Either selector and content 1ms
+  ✓ common wire: TEP-74 forwardPayload preserves referenced Either selector 959μs
+  ✓ common wire: TEP-74 query_id preserves the maximum uint64 high-bit boundary 1ms
+  ✓ common wire: TEP-89 take wallet supports addr_none and Maybe ref 1ms
+ > tests/master-mint-bounce.test.tolk (6 tests)
+  ✓ master mint: only owner can issue and a bounced mint restores supply 20100ms
+  ✓ master bounce: unknown InternalTransfer query ID preserves supply and reserve 30ms
+  ✓ master bounce: unknown PoolPayout query ID preserves payout custody 48ms
+  ✓ master bounce: known PoolPayout restores custody deposit exactly once 55ms
+  ✓ master bounce: known reserve payout restores exactly once 68ms
+  ✓ master bounce: matching buyback bounce restores reserves once 57ms
+ > tests/master-records.test.tolk (12 tests)
+  ✓ master records: wide storage records round trip through bounded map leaves 1ms
+  ✓ master records: long action strings round trip across snake refs 2ms
+  ✓ master records: EventFeeDistributed keeps manual Tact root and tail layout 1ms
+  ✓ master records: EventFeeDistributed rejects a truncated nested ref tail 2ms
+  ✓ master records: EventFeeDistributed rejects trailing root bits 1ms
+  ✓ master records: EventFeeDistributed rejects missing root tail 876μs
+  ✓ master records: EventFeeDistributed rejects truncated fee scalar tail 1ms
+  ✓ master records: EventFeeDistributed rejects empty defi tail 963μs
+  ✓ master records: EventFeeDistributed rejects trailing fee tail bits 883μs
+  ✓ master records: EventFeeDistributed rejects trailing defi tail bits 877μs
+  ✓ master records: EventAiVeto keeps manual Tact root and tail layout 1ms
+  ✓ master records: EventAiSignedDecision keeps manual Tact root and tail layout 1ms
+ > tests/quasar-defi.test.tolk (34 tests)
+  ✓ DeFi estimateLpOut is nonnegative and symmetric before liquidity 5929ms (64 runs, seed 20261024)
+  ✓ quasar defi: empty internal message is a harmless top-up 7ms
+  ✓ quasar defi: initialization retains owner, QSR master, and pool defaults 13ms
+  ✓ quasar defi: unauthorized admin pause change is rejected 8ms
+  ✓ quasar defi: forged token notification cannot create a pending deposit 10ms
+  ✓ quasar defi: authenticated token deposit funds the first liquidity position 22ms
+  ✓ quasar defi: expired and insufficient-minimum swap requests preserve reserves 28ms
+  ✓ quasar defi: rejected removal QSR payout restores LP and farm stake 48ms
+  ✓ quasar defi: failed QSR swap is refundable without blocking new swaps 43ms
+  ✓ quasar defi: bounced PoolPayout restores swap and unlocks TON refund 35ms
+  ✓ quasar defi: buyback executes immediately while a QSR payout is pending 32ms
+  ✓ quasar defi: held buyback executes once the pool can absorb it 42ms
+  ✓ quasar defi: failed QSR payout can be retried and settles before trading resumes 37ms
+  ✓ quasar defi: bounced TON payout is claimable and retry destination is user controlled 43ms
+  ✓ quasar defi: forged TON payout bounce from an unrelated sender preserves claim and reserves 38ms
+  ✓ quasar defi: forged PoolPayout bounce from an unrelated sender preserves pending settlement 41ms
+  ✓ quasar defi: truncated TON payout bounce payloads preserve claim and reserves 52ms
+  ✓ quasar defi: normal SwapToTon consumes deposit and settles TON payout 37ms
+  ✓ quasar defi: normal SwapToQsr escrows QSR and settles without a lock 39ms
+  ✓ quasar defi: proportional liquidity add and successful remove settle both legs 51ms
+  ✓ quasar defi: add liquidity trade and slippage limits preserve state 36ms
+  ✓ quasar defi: truncated PoolPayout bounce payloads preserve pending settlement and claims 59ms
+  ✓ quasar defi: farm config accrual and payout bounce restore reward exactly once before retry 64ms
+  ✓ quasar defi: emergency farm withdrawal forfeits rewards but returns the unstaked LP 53ms
+  ✓ quasar defi: bounced pending QSR refund is restored once and retry succeeds 25ms
+  ✓ quasar defi: bounced TON refund after failed QSR swap remains claimable and retryable 44ms
+  ✓ quasar defi: successful QSR removal followed by bounced TON leg is claimable once 47ms
+  ✓ quasar defi: BuybackTon bounce restores TON reserve and fees once 48ms
+  ✓ quasar defi: two QSR payouts settle in parallel without a global lock 40ms
+  ✓ quasar defi: retried swap settles when the claim is redirected 33ms
+  ✓ quasar defi: each in-flight buyback keeps its own bounce tombstone 43ms
+  ✓ quasar defi: forged and duplicate escrow acknowledgements are inert 33ms
+  ✓ quasar defi: ResolveQsrSwap settles a stuck payout only after the timeout 30ms
+  ✓ quasar defi: legacy v1 and v2 storage normalize into the swap registry 19ms
+ > tests/quasar-master-core.test.tolk (13 tests)
+  ✓ core deployment: storage starts empty with cap, owner and embedded wallet code 36ms
+  ✓ core get_wallet_address: deterministic per owner and code 3ms
+  ✓ core mint: only the owner can issue jettons 3ms
+  ✓ core mint: owner mint increases supply and targets the derived wallet 3ms
+  ✓ core mint: rejects zero amount, zero receiver and per-tx overflow 3ms
+  ✓ core mint: supply cap is enforced across several mints 7ms
+  ✓ core mint: a mintable=false core refuses every mint 3ms
+  ✓ core burn: a burn notification from the derived wallet reduces supply 6ms
+  ✓ core burn: a forged notification from a foreign wallet is rejected 5ms
+  ✓ core TEP-89: discovery answers with the derived wallet address 3ms
+  ✓ core TEP-89: underfunded discovery is rejected 3ms
+  ✓ core bounce: a bounced mint transfer does not roll supply back 4ms
+  ✓ core-wallet integration: unsupported FeeTransfer bounces while jetton principal settles 7ms
+ > tests/quasar-master.test.tolk (15 tests)
+  ✓ quasar master: initialization retains supply, fee, pool and pause defaults 46ms
+  ✓ quasar master: empty internal message is a harmless top-up 13ms
+  ✓ quasar master: wallet getter uses compiled wallet code and exact owner master pair 19ms
+  ✓ quasar master: signed AI authority begins disabled and uninitialized 25ms
+  ✓ quasar master TEP-89: addr_none owner receives addr_none wallet response 15ms
+  ✓ quasar master: owner mint updates supply and recipient wallet, while tx cap rejects 33ms
+  ✓ quasar master: real wallet burn notification decrements supply once 35ms
+  ✓ quasar master: forged and invalid BurnNotification preserve supply 36ms
+  ✓ quasar master: mint accepts exact max supply and rejects the next unit 29ms
+  ✓ quasar master: owner transfer is delayed, cancellable and authorized 77ms
+  ✓ quasar master: ToggleMinting changes mintability without changing trading 48ms
+  ✓ quasar master: AiToggleMinting flips mintability through the signed-authority path 69ms
+  ✓ quasar master: BuybackHeld clears the pending swap without crediting the pool 33ms
+  ✓ quasar master: custody escrow acknowledgement closes the payout 24ms
+  ✓ quasar master: unsolicited BuybackTon proceeds reach the treasury 20ms
+ > tests/quasar-referral-module.test.tolk (6 tests)
+  ✓ referrals: feature remains unconfigured until explicit owner configuration 93ms
+  ✓ referrals: forged and duplicate token notifications cannot fund cap 6ms
+  ✓ referrals: trusted typed qualification rejects self, outsider, and reassignment 6ms
+  ✓ referrals: escrow acknowledgement settles exactly one funded payout 7ms
+  ✓ referrals: a bounced payout restores cap and permits a fresh retry 7ms
+  ✓ referrals: query state 1 recovers lost escrow acknowledgement and state 0 fails closed 7ms
+ > tests/quasar-staking-module.test.tolk (10 tests)
+  ✓ staking: unconfigured module rejects deposits 90ms
+  ✓ staking: owner configuration persists the selected terms 4ms
+  ✓ staking: forged TokenNotification is rejected from non-derived wallet 4ms
+  ✓ staking: verified QSR notification credits principal and keeps top-up refundable 5ms
+  ✓ staking: unallocated top-up can be returned through wallet escrow 7ms
+  ✓ staking: withdraw lock and owner authorization are enforced 4ms
+  ✓ staking: withdrawal waits for authenticated wallet escrow acknowledgement 7ms
+  ✓ staking: wallet query state 1 recovers a lost escrow acknowledgement 5ms
+  ✓ staking: bounced payout restores the original position for retry 7ms
+  ✓ staking: bounced old payout becomes refundable beside a new position 8ms
+ > tests/quasar-vesting-module.test.tolk (5 tests)
+  ✓ vesting: configuration is one-shot and forged deposit notifications are rejected 85ms
+  ✓ vesting: authenticated deposits accumulate across repeated query IDs 5ms
+  ✓ vesting: explicit schedule accrues linearly and claim awaits authenticated escrow 9ms
+  ✓ vesting: reconciliation recovers lost escrow acknowledgement without resending 7ms
+  ✓ vesting: bounced PoolPayout preserves entitlement for a fresh retry 7ms
+ > tests/wallet-jetton.test.tolk (20 tests)
+  ✓ wallet TEP-74: transfer delivers amount and charges 30bps additionally 6ms
+  ✓ wallet TEP-74: returns every TON remaining after required transfer budgets 5ms
+  ✓ wallet TEP-74: owner and excesses authorization are enforced 4ms
+  ✓ wallet TEP-74: recipient bounce restores principal without double-crediting master fee 5ms
+  ✓ wallet TEP-74: exact 70 mTON value leaves no excess dispatch 4ms
+  ✓ wallet TEP-74: 80 mTON value refunds exactly 10 mTON residual 4ms
+  ✓ wallet TEP-74: 80 mTON residual reaches the response destination 4ms
+  ✓ wallet TEP-74: 90 mTON value refunds exactly 20 mTON residual 4ms
+  ✓ wallet TEP-74: above-band value refunds the full residual 4ms
+  ✓ wallet TEP-74: transfer below the 70 mTON floor is rejected 3ms
+  ✓ wallet TEP-74: null response destination skips the excess dispatch 4ms
+  ✓ wallet TEP-74: burn sends notification and master excesses clear pending response 4ms
+  ✓ wallet policy: tx cap, holder cap and cooldown match Tact constants 6ms
+  ✓ wallet TEP-74: burn bounce restores balance and returns excesses 4ms
+  ✓ wallet pool payout: bounced claim keeps escrow and retry delivers once 10ms
+  ✓ wallet bounce: FeeTransfer bounce restores only fee and clears pending query 31ms
+  ✓ wallet T-24: accepted master fee is not credited again after recipient bounce 39ms
+  ✓ wallet T-24: recipient bounce before fee acceptance keeps principal and fee ledgers consistent 29ms
+  ✓ wallet TEP-74: forwardPayload forwards the maximum four refs unchanged 5ms
+  ✓ wallet pool payout: only the beneficiary may redirect a claim 5ms
+ > tests/wallet-regression.test.tolk (6 tests)
+  ✓ wallet: empty internal message is a harmless top-up 3ms
+  ✓ wallet TEP-74: pending transfer query cannot be replayed after cooldown 4ms
+  ✓ wallet TEP-89: deployed wallet replies only when discovery value meets minimum 3ms
+  ✓ wallet TEP-89: external and masterchain owners receive addr_none discovery responses 4ms
+  ✓ wallet pool marker cannot collide with pending high-bit TEP-74 query IDs 5ms
+  ✓ wallet pool payout: marked bounce keeps the escrow and notifies the beneficiary 5ms
+
+ ✓ 146 passed in 12 files
++ acton script scripts/local-smoke.tolk
+QUASAR local smoke passed: supply=1, recipient balance=1
++ acton script scripts/storage-fee.tolk 3600
+Wallet code storage estimate for 3600 seconds: 0.000000342 GRAM
+Size calculation gas estimate: 0.000314267 GRAM
+{
+  "acton": "1.2.1",
+  "contracts": {
+    "QuasarAdminTimelock": {
+      "getters": 8,
+      "messages": 7
+    },
+    "QuasarDeFi": {
+      "getters": 29,
+      "messages": 28
+    },
+    "QuasarMaster": {
+      "getters": 43,
+      "messages": 56
+    },
+    "QuasarMasterCore": {
+      "getters": 3,
+      "messages": 3
+    },
+    "QuasarReferralModule": {
+      "getters": 4,
+      "messages": 7
+    },
+    "QuasarStakingModule": {
+      "getters": 4,
+      "messages": 7
+    },
+    "QuasarVestingModule": {
+      "getters": 3,
+      "messages": 7
+    },
+    "QuasarWallet": {
+      "getters": 1,
+      "messages": 10
+    }
+  },
+  "status": "synchronized"
+}
+=== [rehearsal] abi:verify
+{
+  "QuasarWallet": {
+    "messages": 10,
+    "getters": 1
+  },
+  "QuasarMaster": {
+    "messages": 56,
+    "getters": 43
+  },
+  "QuasarMasterCore": {
+    "messages": 3,
+    "getters": 3
+  },
+  "QuasarDeFi": {
+    "messages": 28,
+    "getters": 29
+  },
+  "QuasarAdminTimelock": {
+    "messages": 7,
+    "getters": 8
+  },
+  "QuasarStakingModule": {
+    "messages": 7,
+    "getters": 4
+  },
+  "QuasarVestingModule": {
+    "messages": 7,
+    "getters": 3
+  },
+  "QuasarReferralModule": {
+    "messages": 7,
+    "getters": 4
+  }
+}
+=== [rehearsal] abi:dapp
+Verified website/tonconnect.js against reviewed Tolk ABI (9 opcodes + TEP-74 transfer)
+=== [rehearsal] deployment:check
+[deployment] valid testnet artifact: /home/user/quasar/website/deployment.json
+=== [rehearsal] deployment:dry-run
+[deploy] safe testnet dry-run; no wallet keys, signing, RPC submission, or broadcast.
+DRY_RUN network=testnet time=1797006768 master=kQBe_fU3oJnd65Me1C9BW3Mk3_z-wi17SJtCZQN9SbXignMR
+=== [rehearsal] migration:test
+TAP version 13
+# Subtest: release evidence reaches GO only when the full snapshot and every gate verify
+ok 1 - release evidence reaches GO only when the full snapshot and every gate verify
+  ---
+  duration_ms: 2.596499
+  type: 'test'
+  ...
+# Subtest: old and new deployment identities must be canonical and different
+ok 2 - old and new deployment identities must be canonical and different
+  ---
+  duration_ms: 1.676197
+  type: 'test'
+  ...
+# Subtest: non-zero residuals and approved-root mismatches fail closed
+ok 3 - non-zero residuals and approved-root mismatches fail closed
+  ---
+  duration_ms: 1.291856
+  type: 'test'
+  ...
+# Subtest: mutated snapshots and forged totals are rejected even when reconciliation agrees with them
+ok 4 - mutated snapshots and forged totals are rejected even when reconciliation agrees with them
+  ---
+  duration_ms: 1.126332
+  type: 'test'
+  ...
+# Subtest: every required approval key must be present and true
+ok 5 - every required approval key must be present and true
+  ---
+  duration_ms: 3.629388
+  type: 'test'
+  ...
+# Subtest: migration snapshot V3 is deterministic across object keys and record ordering
+ok 6 - migration snapshot V3 is deterministic across object keys and record ordering
+  ---
+  duration_ms: 3.982064
+  type: 'test'
+  ...
+# Subtest: master and beneficiary addresses normalize identically from raw and friendly forms
+ok 7 - master and beneficiary addresses normalize identically from raw and friendly forms
+  ---
+  duration_ms: 1.559072
+  type: 'test'
+  ...
+# Subtest: Merkle proofs are bound to the network, master, block, and timestamp
+ok 8 - Merkle proofs are bound to the network, master, block, and timestamp
+  ---
+  duration_ms: 1.619083
+  type: 'test'
+  ...
+# Subtest: canonical form uses locale-independent key ordering and rejects unsafe numbers
+ok 9 - canonical form uses locale-independent key ordering and rejects unsafe numbers
+  ---
+  duration_ms: 0.415113
+  type: 'test'
+  ...
+# Subtest: declared totals must cover each asset class and match eligible source records
+ok 10 - declared totals must cover each asset class and match eligible source records
+  ---
+  duration_ms: 0.564003
+  type: 'test'
+  ...
+# Subtest: invalid addresses, timestamps, unknown fields, duplicate IDs, and invalid exclusions fail closed
+ok 11 - invalid addresses, timestamps, unknown fields, duplicate IDs, and invalid exclusions fail closed
+  ---
+  duration_ms: 0.553463
+  type: 'test'
+  ...
+# Subtest: Merkle inclusion proofs verify every record and fail after proof mutation
+ok 12 - Merkle inclusion proofs verify every record and fail after proof mutation
+  ---
+  duration_ms: 0.489972
+  type: 'test'
+  ...
+# Subtest: snapshot verifier recomputes roots, hash, leaves, and record totals
+ok 13 - snapshot verifier recomputes roots, hash, leaves, and record totals
+  ---
+  duration_ms: 2.702482
+  type: 'test'
+  ...
+# Subtest: Merkle root duplicates an odd leaf deterministically
+ok 14 - Merkle root duplicates an odd leaf deterministically
+  ---
+  duration_ms: 0.486856
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 643.454889
+=== [rehearsal] migration:release-check — SKIP (requires release evidence pack with approvals; HUMAN gate)
+=== [rehearsal] testnet:smoke (read-only)
+{
+  "network": "testnet",
+  "master": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
+  "getters": {
+    "get_jetton_data": {
+      "totalSupply": "2000000000",
+      "mintable": true,
+      "admin": "0:3271a3aea2ec64a10822f74c64536d67cbb30974112defa0b509dc51a42b44cb"
+    },
+    "get_max_supply": "1000000000000000000",
+    "get_wallet_address": "0:ca7dc3c868ebad24c5a31432a80094c4ac89abaa4e938623c0befcd19d484278"
+  },
+  "result": "PASS"
+}
+=== [rehearsal] full local test suite
++ acton --version
++ acton fmt --check
+All files are properly formatted
++ acton build
+   Compiling contracts
+   Compiling QUASAR Admin Timelock
+    Finished in 106.904489ms
+   Compiling QUASAR Jetton Wallet
+    Finished in 183.101743ms
+   Compiling QUASAR DeFi
+    Finished in 7.344281072s
+   Compiling QUASAR Jetton Master
+    Finished in 25.499478531s
+   Compiling QUASAR Jetton Master Core
+    Finished in 87.134098ms
+   Compiling QUASAR Referral Module
+    Finished in 147.870384ms
+   Compiling QUASAR Staking Module
+    Finished in 150.644961ms
+   Compiling QUASAR Vesting Module
+    Finished in 135.782466ms
+    Finished in 34.916942696s
++ acton wrapper --all --output-dir build/synchronized/wrappers
+   Generated build/synchronized/wrappers/QuasarAdminTimelock.gen.tolk
+   Generated build/synchronized/wrappers/QuasarDeFi.gen.tolk
+   Generated build/synchronized/wrappers/QuasarMaster.gen.tolk
+   Generated build/synchronized/wrappers/QuasarMasterCore.gen.tolk
+   Generated build/synchronized/wrappers/QuasarReferralModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarStakingModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarVestingModule.gen.tolk
+   Generated build/synchronized/wrappers/QuasarWallet.gen.tolk
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarWallet.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarWallet.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarWallet.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarWallet.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarMaster.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarMaster.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarMaster.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarMaster.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarMasterCore.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarMasterCore.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarMasterCore.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarMasterCore.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarDeFi.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarDeFi.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarDeFi.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarDeFi.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarAdminTimelock.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarAdminTimelock.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarAdminTimelock.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarAdminTimelock.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarStakingModule.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarStakingModule.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarStakingModule.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarStakingModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarVestingModule.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarVestingModule.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarVestingModule.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarVestingModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/acton_typescript.mjs /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/abi/QuasarReferralModule.json /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/boc/QuasarReferralModule.boc /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarReferralModule.gen.ts
+written /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized/wrappers-ts/QuasarReferralModule.gen.ts
++ node --import tsx /home/user/quasar/scripts/check_acton_wrappers.ts /tmp/quasar-tolk-x12v7z2_/tolk/build/synchronized
+Tolk wrapper verification passed: 104 public message serializers
++ acton check
+    Checking QUASAR Admin Timelock
+    Checking QUASAR DeFi
+    Checking QUASAR Jetton Master
+    Checking QUASAR Jetton Master Core
+    Checking QUASAR Referral Module
+    Checking QUASAR Staking Module
+    Checking QUASAR Vesting Module
+    Checking QUASAR Jetton Wallet
+    Checking scripts/b1-b10-rehearsal.tolk
+    Checking scripts/b10-timelock-deploy.tolk
+    Checking scripts/b9-defi-deploy.tolk
+    Checking scripts/deploy-admin-timelock-testnet.tolk
+    Checking scripts/deploy-defi-testnet.tolk
+    Checking scripts/deploy-testnet.tolk
+    Checking scripts/deploy-wallet-testnet.tolk
+    Checking scripts/local-smoke.tolk
+    Checking scripts/mint-testnet.tolk
+    Checking scripts/storage-fee.tolk
+    Checking scripts/transfer-testnet.tolk
+    Checking tests/admin-timelock.test.tolk
+    Checking tests/common-wire.test.tolk
+    Checking tests/master-mint-bounce.test.tolk
+    Checking tests/master-records.test.tolk
+    Checking tests/quasar-defi.test.tolk
+    Checking tests/quasar-master-core.test.tolk
+    Checking tests/quasar-master.test.tolk
+    Checking tests/quasar-referral-module.test.tolk
+    Checking tests/quasar-staking-module.test.tolk
+    Checking tests/quasar-vesting-module.test.tolk
+    Checking tests/wallet-jetton.test.tolk
+    Checking tests/wallet-regression.test.tolk
++ acton test
+   Compiling contracts
+    Finished in 2.72720587s
+     Running tests
+
+ TEST  /tmp/quasar-tolk-x12v7z2_/tolk
+
+ > tests/admin-timelock.test.tolk (13 tests)
+  ✓ admin timelock: deploy initializes the contract 59ms
+  ✓ admin timelock: empty internal message is a harmless top-up 3ms
+  ✓ admin timelock: deploy reply covers funded reserve branch 3ms
+  ✓ admin timelock: unknown message is rejected 2ms
+  ✓ admin timelock: authorized queue stores managed call 3ms
+  ✓ admin timelock: unauthorized queue cancel and propose are rejected 3ms
+  ✓ admin timelock: only master and nonzero defi are managed targets 3ms
+  ✓ admin timelock: queue ids must strictly increase 4ms
+  ✓ admin timelock: execution is delayed, permissionless, and deletes first 5ms
+  ✓ admin timelock: insufficient execution funds leave call cancellable 4ms
+  ✓ admin timelock: bounced managed call is one-shot and can be safely requeued or cancelled 5ms
+  ✓ admin timelock: admin can cancel a call and cancellation is authorized 4ms
+  ✓ admin timelock: admin transfer is cancellable and delayed 6ms
+ > tests/common-wire.test.tolk (6 tests)
+  ✓ common wire: wallet init keeps exact Tact false-owner-master prefix 1ms
+  ✓ common wire: TEP-74 nullable response destination serializes addr_none 1ms
+  ✓ common wire: TEP-74 forwardPayload preserves inline Either selector and content 922μs
+  ✓ common wire: TEP-74 forwardPayload preserves referenced Either selector 900μs
+  ✓ common wire: TEP-74 query_id preserves the maximum uint64 high-bit boundary 962μs
+  ✓ common wire: TEP-89 take wallet supports addr_none and Maybe ref 1ms
+ > tests/master-mint-bounce.test.tolk (6 tests)
+  ✓ master mint: only owner can issue and a bounced mint restores supply 20451ms
+  ✓ master bounce: unknown InternalTransfer query ID preserves supply and reserve 30ms
+  ✓ master bounce: unknown PoolPayout query ID preserves payout custody 50ms
+  ✓ master bounce: known PoolPayout restores custody deposit exactly once 57ms
+  ✓ master bounce: known reserve payout restores exactly once 70ms
+  ✓ master bounce: matching buyback bounce restores reserves once 58ms
+ > tests/master-records.test.tolk (12 tests)
+  ✓ master records: wide storage records round trip through bounded map leaves 1ms
+  ✓ master records: long action strings round trip across snake refs 2ms
+  ✓ master records: EventFeeDistributed keeps manual Tact root and tail layout 1ms
+  ✓ master records: EventFeeDistributed rejects a truncated nested ref tail 1ms
+  ✓ master records: EventFeeDistributed rejects trailing root bits 971μs
+  ✓ master records: EventFeeDistributed rejects missing root tail 876μs
+  ✓ master records: EventFeeDistributed rejects truncated fee scalar tail 997μs
+  ✓ master records: EventFeeDistributed rejects empty defi tail 1ms
+  ✓ master records: EventFeeDistributed rejects trailing fee tail bits 954μs
+  ✓ master records: EventFeeDistributed rejects trailing defi tail bits 890μs
+  ✓ master records: EventAiVeto keeps manual Tact root and tail layout 1ms
+  ✓ master records: EventAiSignedDecision keeps manual Tact root and tail layout 1ms
+ > tests/quasar-defi.test.tolk (34 tests)
+  ✓ DeFi estimateLpOut is nonnegative and symmetric before liquidity 5975ms (64 runs, seed 20261024)
+  ✓ quasar defi: empty internal message is a harmless top-up 7ms
+  ✓ quasar defi: initialization retains owner, QSR master, and pool defaults 17ms
+  ✓ quasar defi: unauthorized admin pause change is rejected 11ms
+  ✓ quasar defi: forged token notification cannot create a pending deposit 11ms
+  ✓ quasar defi: authenticated token deposit funds the first liquidity position 22ms
+  ✓ quasar defi: expired and insufficient-minimum swap requests preserve reserves 28ms
+  ✓ quasar defi: rejected removal QSR payout restores LP and farm stake 49ms
+  ✓ quasar defi: failed QSR swap is refundable without blocking new swaps 44ms
+  ✓ quasar defi: bounced PoolPayout restores swap and unlocks TON refund 36ms
+  ✓ quasar defi: buyback executes immediately while a QSR payout is pending 33ms
+  ✓ quasar defi: held buyback executes once the pool can absorb it 43ms
+  ✓ quasar defi: failed QSR payout can be retried and settles before trading resumes 37ms
+  ✓ quasar defi: bounced TON payout is claimable and retry destination is user controlled 45ms
+  ✓ quasar defi: forged TON payout bounce from an unrelated sender preserves claim and reserves 38ms
+  ✓ quasar defi: forged PoolPayout bounce from an unrelated sender preserves pending settlement 42ms
+  ✓ quasar defi: truncated TON payout bounce payloads preserve claim and reserves 53ms
+  ✓ quasar defi: normal SwapToTon consumes deposit and settles TON payout 37ms
+  ✓ quasar defi: normal SwapToQsr escrows QSR and settles without a lock 40ms
+  ✓ quasar defi: proportional liquidity add and successful remove settle both legs 52ms
+  ✓ quasar defi: add liquidity trade and slippage limits preserve state 36ms
+  ✓ quasar defi: truncated PoolPayout bounce payloads preserve pending settlement and claims 59ms
+  ✓ quasar defi: farm config accrual and payout bounce restore reward exactly once before retry 64ms
+  ✓ quasar defi: emergency farm withdrawal forfeits rewards but returns the unstaked LP 53ms
+  ✓ quasar defi: bounced pending QSR refund is restored once and retry succeeds 26ms
+  ✓ quasar defi: bounced TON refund after failed QSR swap remains claimable and retryable 45ms
+  ✓ quasar defi: successful QSR removal followed by bounced TON leg is claimable once 47ms
+  ✓ quasar defi: BuybackTon bounce restores TON reserve and fees once 48ms
+  ✓ quasar defi: two QSR payouts settle in parallel without a global lock 40ms
+  ✓ quasar defi: retried swap settles when the claim is redirected 34ms
+  ✓ quasar defi: each in-flight buyback keeps its own bounce tombstone 42ms
+  ✓ quasar defi: forged and duplicate escrow acknowledgements are inert 33ms
+  ✓ quasar defi: ResolveQsrSwap settles a stuck payout only after the timeout 30ms
+  ✓ quasar defi: legacy v1 and v2 storage normalize into the swap registry 19ms
+ > tests/quasar-master-core.test.tolk (13 tests)
+  ✓ core deployment: storage starts empty with cap, owner and embedded wallet code 36ms
+  ✓ core get_wallet_address: deterministic per owner and code 3ms
+  ✓ core mint: only the owner can issue jettons 3ms
+  ✓ core mint: owner mint increases supply and targets the derived wallet 3ms
+  ✓ core mint: rejects zero amount, zero receiver and per-tx overflow 3ms
+  ✓ core mint: supply cap is enforced across several mints 7ms
+  ✓ core mint: a mintable=false core refuses every mint 3ms
+  ✓ core burn: a burn notification from the derived wallet reduces supply 6ms
+  ✓ core burn: a forged notification from a foreign wallet is rejected 5ms
+  ✓ core TEP-89: discovery answers with the derived wallet address 3ms
+  ✓ core TEP-89: underfunded discovery is rejected 2ms
+  ✓ core bounce: a bounced mint transfer does not roll supply back 4ms
+  ✓ core-wallet integration: unsupported FeeTransfer bounces while jetton principal settles 7ms
+ > tests/quasar-master.test.tolk (15 tests)
+  ✓ quasar master: initialization retains supply, fee, pool and pause defaults 45ms
+  ✓ quasar master: empty internal message is a harmless top-up 13ms
+  ✓ quasar master: wallet getter uses compiled wallet code and exact owner master pair 19ms
+  ✓ quasar master: signed AI authority begins disabled and uninitialized 25ms
+  ✓ quasar master TEP-89: addr_none owner receives addr_none wallet response 15ms
+  ✓ quasar master: owner mint updates supply and recipient wallet, while tx cap rejects 33ms
+  ✓ quasar master: real wallet burn notification decrements supply once 35ms
+  ✓ quasar master: forged and invalid BurnNotification preserve supply 35ms
+  ✓ quasar master: mint accepts exact max supply and rejects the next unit 29ms
+  ✓ quasar master: owner transfer is delayed, cancellable and authorized 78ms
+  ✓ quasar master: ToggleMinting changes mintability without changing trading 48ms
+  ✓ quasar master: AiToggleMinting flips mintability through the signed-authority path 67ms
+  ✓ quasar master: BuybackHeld clears the pending swap without crediting the pool 32ms
+  ✓ quasar master: custody escrow acknowledgement closes the payout 24ms
+  ✓ quasar master: unsolicited BuybackTon proceeds reach the treasury 20ms
+ > tests/quasar-referral-module.test.tolk (6 tests)
+  ✓ referrals: feature remains unconfigured until explicit owner configuration 92ms
+  ✓ referrals: forged and duplicate token notifications cannot fund cap 5ms
+  ✓ referrals: trusted typed qualification rejects self, outsider, and reassignment 6ms
+  ✓ referrals: escrow acknowledgement settles exactly one funded payout 7ms
+  ✓ referrals: a bounced payout restores cap and permits a fresh retry 7ms
+  ✓ referrals: query state 1 recovers lost escrow acknowledgement and state 0 fails closed 7ms
+ > tests/quasar-staking-module.test.tolk (10 tests)
+  ✓ staking: unconfigured module rejects deposits 91ms
+  ✓ staking: owner configuration persists the selected terms 4ms
+  ✓ staking: forged TokenNotification is rejected from non-derived wallet 3ms
+  ✓ staking: verified QSR notification credits principal and keeps top-up refundable 5ms
+  ✓ staking: unallocated top-up can be returned through wallet escrow 7ms
+  ✓ staking: withdraw lock and owner authorization are enforced 4ms
+  ✓ staking: withdrawal waits for authenticated wallet escrow acknowledgement 7ms
+  ✓ staking: wallet query state 1 recovers a lost escrow acknowledgement 5ms
+  ✓ staking: bounced payout restores the original position for retry 7ms
+  ✓ staking: bounced old payout becomes refundable beside a new position 8ms
+ > tests/quasar-vesting-module.test.tolk (5 tests)
+  ✓ vesting: configuration is one-shot and forged deposit notifications are rejected 85ms
+  ✓ vesting: authenticated deposits accumulate across repeated query IDs 6ms
+  ✓ vesting: explicit schedule accrues linearly and claim awaits authenticated escrow 9ms
+  ✓ vesting: reconciliation recovers lost escrow acknowledgement without resending 7ms
+  ✓ vesting: bounced PoolPayout preserves entitlement for a fresh retry 7ms
+ > tests/wallet-jetton.test.tolk (20 tests)
+  ✓ wallet TEP-74: transfer delivers amount and charges 30bps additionally 6ms
+  ✓ wallet TEP-74: returns every TON remaining after required transfer budgets 4ms
+  ✓ wallet TEP-74: owner and excesses authorization are enforced 4ms
+  ✓ wallet TEP-74: recipient bounce restores principal without double-crediting master fee 5ms
+  ✓ wallet TEP-74: exact 70 mTON value leaves no excess dispatch 4ms
+  ✓ wallet TEP-74: 80 mTON value refunds exactly 10 mTON residual 5ms
+  ✓ wallet TEP-74: 80 mTON residual reaches the response destination 4ms
+  ✓ wallet TEP-74: 90 mTON value refunds exactly 20 mTON residual 4ms
+  ✓ wallet TEP-74: above-band value refunds the full residual 4ms
+  ✓ wallet TEP-74: transfer below the 70 mTON floor is rejected 3ms
+  ✓ wallet TEP-74: null response destination skips the excess dispatch 4ms
+  ✓ wallet TEP-74: burn sends notification and master excesses clear pending response 4ms
+  ✓ wallet policy: tx cap, holder cap and cooldown match Tact constants 7ms
+  ✓ wallet TEP-74: burn bounce restores balance and returns excesses 4ms
+  ✓ wallet pool payout: bounced claim keeps escrow and retry delivers once 11ms
+  ✓ wallet bounce: FeeTransfer bounce restores only fee and clears pending query 31ms
+  ✓ wallet T-24: accepted master fee is not credited again after recipient bounce 39ms
+  ✓ wallet T-24: recipient bounce before fee acceptance keeps principal and fee ledgers consistent 30ms
+  ✓ wallet TEP-74: forwardPayload forwards the maximum four refs unchanged 5ms
+  ✓ wallet pool payout: only the beneficiary may redirect a claim 5ms
+ > tests/wallet-regression.test.tolk (6 tests)
+  ✓ wallet: empty internal message is a harmless top-up 2ms
+  ✓ wallet TEP-74: pending transfer query cannot be replayed after cooldown 4ms
+  ✓ wallet TEP-89: deployed wallet replies only when discovery value meets minimum 3ms
+  ✓ wallet TEP-89: external and masterchain owners receive addr_none discovery responses 4ms
+  ✓ wallet pool marker cannot collide with pending high-bit TEP-74 query IDs 5ms
+  ✓ wallet pool payout: marked bounce keeps the escrow and notifies the beneficiary 5ms
+
+ ✓ 146 passed in 12 files
++ acton script scripts/local-smoke.tolk
+QUASAR local smoke passed: supply=1, recipient balance=1
++ acton script scripts/storage-fee.tolk 3600
+Wallet code storage estimate for 3600 seconds: 0.000000342 GRAM
+Size calculation gas estimate: 0.000314267 GRAM
+{
+  "acton": "1.2.1",
+  "contracts": {
+    "QuasarAdminTimelock": {
+      "getters": 8,
+      "messages": 7
+    },
+    "QuasarDeFi": {
+      "getters": 29,
+      "messages": 28
+    },
+    "QuasarMaster": {
+      "getters": 43,
+      "messages": 56
+    },
+    "QuasarMasterCore": {
+      "getters": 3,
+      "messages": 3
+    },
+    "QuasarReferralModule": {
+      "getters": 4,
+      "messages": 7
+    },
+    "QuasarStakingModule": {
+      "getters": 4,
+      "messages": 7
+    },
+    "QuasarVestingModule": {
+      "getters": 3,
+      "messages": 7
+    },
+    "QuasarWallet": {
+      "getters": 1,
+      "messages": 10
+    }
+  },
+  "status": "synchronized"
+}
+Tolk security invariants passed: wallet caps, ABI opcodes, rent reserves, supply cap, AMM limits, timelock validation, and dApp safety checks
+TAP version 13
+# Subtest: custom types are detected in the legacy declarations layout
+ok 1 - custom types are detected in the legacy declarations layout
+  ---
+  duration_ms: 1.39017
+  type: 'test'
+  ...
+# Subtest: custom types are detected in the v4 types map layout
+ok 2 - custom types are detected in the v4 types map layout
+  ---
+  duration_ms: 0.154967
+  type: 'test'
+  ...
+# Subtest: an ABI without custom types yields no names and never throws
+ok 3 - an ABI without custom types yields no names and never throws
+  ---
+  duration_ms: 0.115032
+  type: 'test'
+  ...
+# Subtest: a declaration with custom_pack_unpack but no name fails closed
+ok 4 - a declaration with custom_pack_unpack but no name fails closed
+  ---
+  duration_ms: 0.539165
+  type: 'test'
+  ...
+# Subtest: the shim injects the runtime and registration API once
+ok 5 - the shim injects the runtime and registration API once
+  ---
+  duration_ms: 1.404273
+  type: 'test'
+  ...
+# Subtest: patching is idempotent
+ok 6 - patching is idempotent
+  ---
+  duration_ms: 0.202555
+  type: 'test'
+  ...
+# Subtest: wrappers without custom calls are returned untouched
+ok 7 - wrappers without custom calls are returned untouched
+  ---
+  duration_ms: 0.165176
+  type: 'test'
+  ...
+# Subtest: a wrapper needing the runtime without a declared custom type fails closed
+ok 8 - a wrapper needing the runtime without a declared custom type fails closed
+  ---
+  duration_ms: 0.122842
+  type: 'test'
+  ...
+# Subtest: a wrapper without the class anchor fails closed
+ok 9 - a wrapper without the class anchor fails closed
+  ---
+  duration_ms: 0.290418
+  type: 'test'
+  ...
+# Subtest: oracle keygen keeps private material out of stdout and writes a new mode-0600 file
+ok 10 - oracle keygen keeps private material out of stdout and writes a new mode-0600 file
+  ---
+  duration_ms: 59.587293
+  type: 'test'
+  ...
+# Subtest: oracle keygen requires an explicit private-file path
+ok 11 - oracle keygen requires an explicit private-file path
+  ---
+  duration_ms: 0.347718
+  type: 'test'
+  ...
+# Subtest: oracle resolves the xAI key from the documented environment variables
+ok 12 - oracle resolves the xAI key from the documented environment variables
+  ---
+  duration_ms: 0.736742
+  type: 'test'
+  ...
+# Subtest: oracle refuses to construct without a key and never echoes one
+ok 13 - oracle refuses to construct without a key and never echoes one
+  ---
+  duration_ms: 0.716375
+  type: 'test'
+  ...
+# Subtest: oracle builds a provider from the environment and defaults to the documented model
+ok 14 - oracle builds a provider from the environment and defaults to the documented model
+  ---
+  duration_ms: 0.186783
+  type: 'test'
+  ...
+# Subtest: oracle calls the documented xAI endpoint with Bearer auth and an OpenAI-compatible body
+ok 15 - oracle calls the documented xAI endpoint with Bearer auth and an OpenAI-compatible body
+  ---
+  duration_ms: 27.810606
+  type: 'test'
+  ...
+# Subtest: oracle omits the system message when none is supplied and accepts a custom model
+ok 16 - oracle omits the system message when none is supplied and accepts a custom model
+  ---
+  duration_ms: 0.919874
+  type: 'test'
+  ...
+# Subtest: oracle tolerates a completion without usage accounting
+ok 17 - oracle tolerates a completion without usage accounting
+  ---
+  duration_ms: 0.620361
+  type: 'test'
+  ...
+# Subtest: oracle rejects an empty prompt before spending a request
+ok 18 - oracle rejects an empty prompt before spending a request
+  ---
+  duration_ms: 0.401206
+  type: 'test'
+  ...
+# Subtest: oracle treats an auth failure as terminal and does not retry it
+ok 19 - oracle treats an auth failure as terminal and does not retry it
+  ---
+  duration_ms: 0.705175
+  type: 'test'
+  ...
+# Subtest: oracle retries a server fault and then reports it with a redacted key
+ok 20 - oracle retries a server fault and then reports it with a redacted key
+  ---
+  duration_ms: 1.572184
+  type: 'test'
+  ...
+# Subtest: oracle recovers when a throttled request succeeds on retry
+ok 21 - oracle recovers when a throttled request succeeds on retry
+  ---
+  duration_ms: 1.225227
+  type: 'test'
+  ...
+# ◇ injected env (0) from .env
+# ◇ injected env (0) from .env
+# ◇ injected env (0) from .env
+# Subtest: oracle enforces its timeout and never retries a hung request
+ok 22 - oracle enforces its timeout and never retries a hung request
+  ---
+  duration_ms: 22.121315
+  type: 'test'
+  ...
+# Subtest: oracle retries a transport fault and surfaces it without leaking the key
+ok 23 - oracle retries a transport fault and surfaces it without leaking the key
+  ---
+  duration_ms: 0.606654
+  type: 'test'
+  ...
+# Subtest: oracle rejects a body that is not JSON and a payload without a completion
+ok 24 - oracle rejects a body that is not JSON and a payload without a completion
+  ---
+  duration_ms: 1.747411
+  type: 'test'
+  ...
+# Subtest: oracle decision parser accepts a well-formed decision
+ok 25 - oracle decision parser accepts a well-formed decision
+  ---
+  duration_ms: 0.574068
+  type: 'test'
+  ...
+# Subtest: oracle decision parser unwraps a fenced code block and surrounding prose
+ok 26 - oracle decision parser unwraps a fenced code block and surrounding prose
+  ---
+  duration_ms: 0.249723
+  type: 'test'
+  ...
+# Subtest: oracle decision parser enforces every bound instead of trusting the model
+ok 27 - oracle decision parser enforces every bound instead of trusting the model
+  ---
+  duration_ms: 0.420472
+  type: 'test'
+  ...
+# Subtest: oracle pins the model to the decision schema
+ok 28 - oracle pins the model to the decision schema
+  ---
+  duration_ms: 0.263869
+  type: 'test'
+  ...
+# Subtest: oracle end-to-end returns a validated decision from a mocked provider
+ok 29 - oracle end-to-end returns a validated decision from a mocked provider
+  ---
+  duration_ms: 0.65134
+  type: 'test'
+  ...
+# Subtest: oracle end-to-end rejects an out-of-contract model reply
+ok 30 - oracle end-to-end rejects an out-of-contract model reply
+  ---
+  duration_ms: 0.45081
+  type: 'test'
+  ...
+# Subtest: oracle CLI reports a missing prompt
+ok 31 - oracle CLI reports a missing prompt
+  ---
+  duration_ms: 4.364811
+  type: 'test'
+  ...
+# Subtest: oracle CLI reports a missing key instead of inventing a result
+ok 32 - oracle CLI reports a missing key instead of inventing a result
+  ---
+  duration_ms: 0.587773
+  type: 'test'
+  ...
+# Subtest: oracle CLI prints one decision as JSON with an injected provider
+ok 33 - oracle CLI prints one decision as JSON with an injected provider
+  ---
+  duration_ms: 0.548848
+  type: 'test'
+  ...
+# ◇ injected env (0) from .env
+# ◇ injected env (0) from .env
+# Subtest: risk telemetry is included as deterministic context and cannot be understated
+ok 34 - risk telemetry is included as deterministic context and cannot be understated
+  ---
+  duration_ms: 2.13517
+  type: 'test'
+  ...
+# Subtest: high-risk telemetry returns hold without calling the model
+ok 35 - high-risk telemetry returns hold without calling the model
+  ---
+  duration_ms: 0.505721
+  type: 'test'
+  ...
+# Subtest: the CLI fails closed on stale telemetry without requiring an API key
+ok 36 - the CLI fails closed on stale telemetry without requiring an API key
+  ---
+  duration_ms: 3.87262
+  type: 'test'
+  ...
+# Subtest: the CLI loads a healthy normalized snapshot and passes it to the injected provider
+ok 37 - the CLI loads a healthy normalized snapshot and passes it to the injected provider
+  ---
+  duration_ms: 0.985227
+  type: 'test'
+  ...
+# Subtest: atomicReplaceFiles stages first and restores every original after a mid-batch rename failure
+ok 38 - atomicReplaceFiles stages first and restores every original after a mid-batch rename failure
+  ---
+  duration_ms: 18.259267
+  type: 'test'
+  ...
+# Subtest: bot-status rejects invalid Telegram initData without contacting upstreams
+ok 39 - bot-status rejects invalid Telegram initData without contacting upstreams
+  ---
+  duration_ms: 30.468315
+  type: 'test'
+  ...
+# Subtest: bot-status rate-limits invalid signatures by Cloudflare client IP
+ok 40 - bot-status rate-limits invalid signatures by Cloudflare client IP
+  ---
+  duration_ms: 6.610653
+  type: 'test'
+  ...
+# Subtest: bot-status rejects a correctly signed non-operator before upstream calls
+ok 41 - bot-status rejects a correctly signed non-operator before upstream calls
+  ---
+  duration_ms: 2.289298
+  type: 'test'
+  ...
+# Subtest: bot-status serves operators only and never returns the webhook secret path
+ok 42 - bot-status serves operators only and never returns the webhook secret path
+  ---
+  duration_ms: 6.176776
+  type: 'test'
+  ...
+# Subtest: bot-status fails closed when the operator allowlist is not configured
+ok 43 - bot-status fails closed when the operator allowlist is not configured
+  ---
+  duration_ms: 1.544673
+  type: 'test'
+  ...
+# Subtest: bot-status limits an operator to six requests per minute per isolate
+ok 44 - bot-status limits an operator to six requests per minute per isolate
+  ---
+  duration_ms: 7.643262
+  type: 'test'
+  ...
+# Subtest: bot-status rejects non-GET methods
+ok 45 - bot-status rejects non-GET methods
+  ---
+  duration_ms: 0.278028
+  type: 'test'
+  ...
+# Subtest: release manifest excludes itself and is reproducible without writing
+ok 46 - release manifest excludes itself and is reproducible without writing
+  ---
+  duration_ms: 706.268834
+  type: 'test'
+  ...
+# Subtest: module deployment defaults to testnet dry-run
+ok 47 - module deployment defaults to testnet dry-run
+  ---
+  duration_ms: 1.472804
+  type: 'test'
+  ...
+# Subtest: module deploy rejects non-testnet networks and ambiguous broadcast flags
+ok 48 - module deploy rejects non-testnet networks and ambiguous broadcast flags
+  ---
+  duration_ms: 0.489663
+  type: 'test'
+  ...
+# Subtest: wallet deployment requires a valid owner and Core master address
+ok 49 - wallet deployment requires a valid owner and Core master address
+  ---
+  duration_ms: 0.243836
+  type: 'test'
+  ...
+# Subtest: DeFi deployment pins a uint32 StateInit time with room for the farm year
+ok 50 - DeFi deployment pins a uint32 StateInit time with room for the farm year
+  ---
+  duration_ms: 0.894763
+  type: 'test'
+  ...
+# Subtest: DeFi deployment rejects the zero owner address
+ok 51 - DeFi deployment rejects the zero owner address
+  ---
+  duration_ms: 0.334831
+  type: 'test'
+  ...
+# Subtest: timelock deployment enforces a minimum 72-hour admin delay
+ok 52 - timelock deployment enforces a minimum 72-hour admin delay
+  ---
+  duration_ms: 0.483158
+  type: 'test'
+  ...
+# Subtest: broadcast requires a public deployer address and exact mode flags
+ok 53 - broadcast requires a public deployer address and exact mode flags
+  ---
+  duration_ms: 0.452586
+  type: 'test'
+  ...
+# Subtest: docker build context keeps the deployment preflight inputs
+ok 54 - docker build context keeps the deployment preflight inputs
+  ---
+  duration_ms: 1.521244
+  type: 'test'
+  ...
+# Subtest: verification image runs the full preflight at build time, not only as CMD
+ok 55 - verification image runs the full preflight at build time, not only as CMD
+  ---
+  duration_ms: 0.428406
+  type: 'test'
+  ...
+# Subtest: CI builds and explicitly runs the verification image
+ok 56 - CI builds and explicitly runs the verification image
+  ---
+  duration_ms: 0.17907
+  type: 'test'
+  ...
+# Subtest: release verifies reviewed hash/preflight parity before republishing hashes
+ok 57 - release verifies reviewed hash/preflight parity before republishing hashes
+  ---
+  duration_ms: 0.204462
+  type: 'test'
+  ...
+# Subtest: Pages deploy verifies the tracked self-hosted asset graph before upload
+ok 58 - Pages deploy verifies the tracked self-hosted asset graph before upload
+  ---
+  duration_ms: 0.225618
+  type: 'test'
+  ...
+# Subtest: deployment defaults to a no-broadcast testnet dry-run
+ok 59 - deployment defaults to a no-broadcast testnet dry-run
+  ---
+  duration_ms: 3.801186
+  type: 'test'
+  ...
+# Subtest: deployment rejects any network other than testnet
+ok 60 - deployment rejects any network other than testnet
+  ---
+  duration_ms: 0.421615
+  type: 'test'
+  ...
+# Subtest: broadcast requires two explicit, non-conflicting opt-ins
+ok 61 - broadcast requires two explicit, non-conflicting opt-ins
+  ---
+  duration_ms: 0.168489
+  type: 'test'
+  ...
+# Subtest: deployment mode flags reject ambiguous values
+ok 62 - deployment mode flags reject ambiguous values
+  ---
+  duration_ms: 0.205983
+  type: 'test'
+  ...
+# Subtest: metadata URL must be public HTTPS without embedded credentials or placeholders
+ok 63 - metadata URL must be public HTTPS without embedded credentials or placeholders
+  ---
+  duration_ms: 0.276183
+  type: 'test'
+  ...
+# Subtest: dry-run accepts a public owner address but not a seed or arbitrary secret
+ok 64 - dry-run accepts a public owner address but not a seed or arbitrary secret
+  ---
+  duration_ms: 0.461044
+  type: 'test'
+  ...
+# Subtest: StateInit time can be pinned for repeatable address calculation
+ok 65 - StateInit time can be pinned for repeatable address calculation
+  ---
+  duration_ms: 0.329764
+  type: 'test'
+  ...
+# Subtest: machine-local Acton state cannot be committed
+ok 66 - machine-local Acton state cannot be committed
+  ---
+  duration_ms: 20.021744
+  type: 'test'
+  ...
+# Subtest: Tolk sources and the workspace guide stay trackable
+ok 67 - Tolk sources and the workspace guide stay trackable
+  ---
+  duration_ms: 13.252223
+  type: 'test'
+  ...
+# Subtest: .env.example separates legacy-only deployment variables
+ok 68 - .env.example separates legacy-only deployment variables
+  ---
+  duration_ms: 0.410577
+  type: 'test'
+  ...
+# Subtest: the workspace guide gates doctor and verify
+ok 69 - the workspace guide gates doctor and verify
+  ---
+  duration_ms: 0.46325
+  type: 'test'
+  ...
+# Subtest: the onboarding docs link the workspace guide
+ok 70 - the onboarding docs link the workspace guide
+  ---
+  duration_ms: 0.31444
+  type: 'test'
+  ...
+# Subtest: every documented `npm run` command exists in package.json
+ok 71 - every documented `npm run` command exists in package.json
+  ---
+  duration_ms: 32.544089
+  type: 'test'
+  ...
+# Subtest: README distinguishes Acton stdlib initialization from the pinned CLI version
+ok 72 - README distinguishes Acton stdlib initialization from the pinned CLI version
+  ---
+  duration_ms: 0.528894
+  type: 'test'
+  ...
+# Subtest: the AI oracle exposes a key generation command
+ok 73 - the AI oracle exposes a key generation command
+  ---
+  duration_ms: 0.336878
+  type: 'test'
+  ...
+# Subtest: release evidence reaches GO only when the full snapshot and every gate verify
+ok 74 - release evidence reaches GO only when the full snapshot and every gate verify
+  ---
+  duration_ms: 2.722172
+  type: 'test'
+  ...
+# Subtest: old and new deployment identities must be canonical and different
+ok 75 - old and new deployment identities must be canonical and different
+  ---
+  duration_ms: 1.823743
+  type: 'test'
+  ...
+# Subtest: non-zero residuals and approved-root mismatches fail closed
+ok 76 - non-zero residuals and approved-root mismatches fail closed
+  ---
+  duration_ms: 1.470633
+  type: 'test'
+  ...
+# Subtest: mutated snapshots and forged totals are rejected even when reconciliation agrees with them
+ok 77 - mutated snapshots and forged totals are rejected even when reconciliation agrees with them
+  ---
+  duration_ms: 1.18489
+  type: 'test'
+  ...
+# Subtest: every required approval key must be present and true
+ok 78 - every required approval key must be present and true
+  ---
+  duration_ms: 3.812206
+  type: 'test'
+  ...
+# Subtest: migration snapshot V3 is deterministic across object keys and record ordering
+ok 79 - migration snapshot V3 is deterministic across object keys and record ordering
+  ---
+  duration_ms: 4.207218
+  type: 'test'
+  ...
+# Subtest: master and beneficiary addresses normalize identically from raw and friendly forms
+ok 80 - master and beneficiary addresses normalize identically from raw and friendly forms
+  ---
+  duration_ms: 1.708265
+  type: 'test'
+  ...
+# Subtest: Merkle proofs are bound to the network, master, block, and timestamp
+ok 81 - Merkle proofs are bound to the network, master, block, and timestamp
+  ---
+  duration_ms: 1.872594
+  type: 'test'
+  ...
+# Subtest: canonical form uses locale-independent key ordering and rejects unsafe numbers
+ok 82 - canonical form uses locale-independent key ordering and rejects unsafe numbers
+  ---
+  duration_ms: 0.503605
+  type: 'test'
+  ...
+# Subtest: declared totals must cover each asset class and match eligible source records
+ok 83 - declared totals must cover each asset class and match eligible source records
+  ---
+  duration_ms: 0.472001
+  type: 'test'
+  ...
+# Subtest: invalid addresses, timestamps, unknown fields, duplicate IDs, and invalid exclusions fail closed
+ok 84 - invalid addresses, timestamps, unknown fields, duplicate IDs, and invalid exclusions fail closed
+  ---
+  duration_ms: 0.455242
+  type: 'test'
+  ...
+# Subtest: Merkle inclusion proofs verify every record and fail after proof mutation
+ok 85 - Merkle inclusion proofs verify every record and fail after proof mutation
+  ---
+  duration_ms: 0.512703
+  type: 'test'
+  ...
+# Subtest: snapshot verifier recomputes roots, hash, leaves, and record totals
+ok 86 - snapshot verifier recomputes roots, hash, leaves, and record totals
+  ---
+  duration_ms: 3.820573
+  type: 'test'
+  ...
+# Subtest: Merkle root duplicates an odd leaf deterministically
+ok 87 - Merkle root duplicates an odd leaf deterministically
+  ---
+  duration_ms: 0.526572
+  type: 'test'
+  ...
+# Subtest: TON adapter derives wallet addresses through get_wallet_address
+ok 88 - TON adapter derives wallet addresses through get_wallet_address
+  ---
+  duration_ms: 23.02966
+  type: 'test'
+  ...
+# Subtest: TON adapter rejects a wallet that is not derived by the allowlisted master
+ok 89 - TON adapter rejects a wallet that is not derived by the allowlisted master
+  ---
+  duration_ms: 3.903396
+  type: 'test'
+  ...
+# Subtest: stable fresh telemetry produces a bounded low-risk analysis
+ok 90 - stable fresh telemetry produces a bounded low-risk analysis
+  ---
+  duration_ms: 2.073651
+  type: 'test'
+  ...
+# Subtest: a price/liquidity drawdown and large outflow close the model gate
+ok 91 - a price/liquidity drawdown and large outflow close the model gate
+  ---
+  duration_ms: 0.440638
+  type: 'test'
+  ...
+# Subtest: insufficient and stale windows never pass the model gate
+ok 92 - insufficient and stale windows never pass the model gate
+  ---
+  duration_ms: 0.222713
+  type: 'test'
+  ...
+# Subtest: invalid, unordered, and oversized observations are rejected
+ok 93 - invalid, unordered, and oversized observations are rejected
+  ---
+  duration_ms: 0.51357
+  type: 'test'
+  ...
+# Subtest: shared control messages are declared once, in QuasarCommon
+ok 94 - shared control messages are declared once, in QuasarCommon
+  ---
+  duration_ms: 3.513998
+  type: 'test'
+  ...
+# Subtest: every ABI snapshot agrees on the shared opcodes
+ok 95 - every ABI snapshot agrees on the shared opcodes
+  ---
+  duration_ms: 0.623952
+  type: 'test'
+  ...
+# Subtest: no ABI snapshot contains a duplicate opcode
+ok 96 - no ABI snapshot contains a duplicate opcode
+  ---
+  duration_ms: 3.647755
+  type: 'test'
+  ...
+# Subtest: sanitizeLlmText strips control characters and caps length
+ok 97 - sanitizeLlmText strips control characters and caps length
+  ---
+  duration_ms: 1.003819
+  type: 'test'
+  ...
+# Subtest: writeState rejects path-like or hostile filenames
+ok 98 - writeState rejects path-like or hostile filenames
+  ---
+  duration_ms: 0.954778
+  type: 'test'
+  ...
+# Subtest: writeState rejects oversized payloads
+ok 99 - writeState rejects oversized payloads
+  ---
+  duration_ms: 0.762944
+  type: 'test'
+  ...
+# Subtest: telegram API URL matcher accepts only the real host
+ok 100 - telegram API URL matcher accepts only the real host
+  ---
+  duration_ms: 0.782082
+  type: 'test'
+  ...
+# Subtest: AI bot setup stores ADMIN_ID in the Worker secret as well as the Pages admin list
+ok 101 - AI bot setup stores ADMIN_ID in the Worker secret as well as the Pages admin list
+  ---
+  duration_ms: 0.274505
+  type: 'test'
+  ...
+# Subtest: configure-telegram rejects Telegram ok:false responses without printing API bodies
+ok 102 - configure-telegram rejects Telegram ok:false responses without printing API bodies
+  ---
+  duration_ms: 64.189818
+  type: 'test'
+  ...
+# Subtest: configure-telegram rejects a webhook URL mismatch
+ok 103 - configure-telegram rejects a webhook URL mismatch
+  ---
+  duration_ms: 115.793673
+  type: 'test'
+  ...
+# Subtest: CI deploy stops when a required Worker secret cannot be written
+ok 104 - CI deploy stops when a required Worker secret cannot be written
+  ---
+  duration_ms: 37.554062
+  type: 'test'
+  ...
+# Subtest: CI deploy fails when Telegram rejects command registration
+ok 105 - CI deploy fails when Telegram rejects command registration
+  ---
+  duration_ms: 134.613978
+  type: 'test'
+  ...
+# Subtest: offline dry-run accepts a pinned testnet configuration
+ok 106 - offline dry-run accepts a pinned testnet configuration
+  ---
+  duration_ms: 1.408269
+  type: 'test'
+  ...
+# Subtest: offline dry-run supplies owner and StateInit defaults from reviewed metadata
+ok 107 - offline dry-run supplies owner and StateInit defaults from reviewed metadata
+  ---
+  duration_ms: 0.589157
+  type: 'test'
+  ...
+# Subtest: offline dry-run refuses broadcast flags, non-testnet and secrets
+ok 108 - offline dry-run refuses broadcast flags, non-testnet and secrets
+  ---
+  duration_ms: 0.506567
+  type: 'test'
+  ...
+# Subtest: offline dry-run bounds StateInit time and validates addresses
+ok 109 - offline dry-run bounds StateInit time and validates addresses
+  ---
+  duration_ms: 0.258929
+  type: 'test'
+  ...
+# Subtest: full rehearsal evidence reaches GO only with all scenarios and role checks
+ok 110 - full rehearsal evidence reaches GO only with all scenarios and role checks
+  ---
+  duration_ms: 3.077832
+  type: 'test'
+  ...
+# Subtest: pending, blocked or missing transaction evidence fails closed
+ok 111 - pending, blocked or missing transaction evidence fails closed
+  ---
+  duration_ms: 1.036984
+  type: 'test'
+  ...
+# Subtest: unknown scenario IDs are rejected instead of being ignored
+ok 112 - unknown scenario IDs are rejected instead of being ignored
+  ---
+  duration_ms: 0.355447
+  type: 'test'
+  ...
+# Subtest: observedAt must be a strict ISO-8601 timestamp
+ok 113 - observedAt must be a strict ISO-8601 timestamp
+  ---
+  duration_ms: 0.700177
+  type: 'test'
+  ...
+# Subtest: role addresses must be valid and distinct
+ok 114 - role addresses must be valid and distinct
+  ---
+  duration_ms: 0.335104
+  type: 'test'
+  ...
+# Subtest: a rehearsal evidence document cannot contain key material
+ok 115 - a rehearsal evidence document cannot contain key material
+  ---
+  duration_ms: 0.285572
+  type: 'test'
+  ...
+# Subtest: all required categories are represented
+ok 116 - all required categories are represented
+  ---
+  duration_ms: 0.20947
+  type: 'test'
+  ...
+# Subtest: timelock contract enforces the 72-hour floor
+ok 117 - timelock contract enforces the 72-hour floor
+  ---
+  duration_ms: 0.910069
+  type: 'test'
+  ...
+# Subtest: timelock deployment path rejects a sub-policy delay
+ok 118 - timelock deployment path rejects a sub-policy delay
+  ---
+  duration_ms: 0.197167
+  type: 'test'
+  ...
+# Subtest: no operator-facing document advertises a delay below the floor
+ok 119 - no operator-facing document advertises a delay below the floor
+  ---
+  duration_ms: 0.753349
+  type: 'test'
+  ...
+# Subtest: Tolk/Acton is the only active contract compiler and source tree
+ok 120 - Tolk/Acton is the only active contract compiler and source tree
+  ---
+  duration_ms: 29.832115
+  type: 'test'
+  ...
+# Subtest: policy source reader uses a regular descriptor and refuses symbolic links
+ok 121 - policy source reader uses a regular descriptor and refuses symbolic links
+  ---
+  duration_ms: 1.258295
+  type: 'test'
+  ...
+# Subtest: v3 adapter targets the documented mainnet and testnet base URLs
+ok 122 - v3 adapter targets the documented mainnet and testnet base URLs
+  ---
+  duration_ms: 1.072977
+  type: 'test'
+  ...
+# Subtest: v3 adapter sends the API key header and omits undefined parameters
+ok 123 - v3 adapter sends the API key header and omits undefined parameters
+  ---
+  duration_ms: 18.915826
+  type: 'test'
+  ...
+# Subtest: v3 adapter maps camelCase query options to the documented snake_case parameters
+ok 124 - v3 adapter maps camelCase query options to the documented snake_case parameters
+  ---
+  duration_ms: 0.983427
+  type: 'test'
+  ...
+# Subtest: v3 adapter bounds limit to the documented page size and never sends a negative offset
+ok 125 - v3 adapter bounds limit to the documented page size and never sends a negative offset
+  ---
+  duration_ms: 1.03188
+  type: 'test'
+  ...
+# Subtest: v3 adapter reads jetton wallets and returns the documented record fields
+ok 126 - v3 adapter reads jetton wallets and returns the documented record fields
+  ---
+  duration_ms: 0.833841
+  type: 'test'
+  ...
+# Subtest: v3 adapter paginates jetton transfers by offset and stops on an incomplete page
+ok 127 - v3 adapter paginates jetton transfers by offset and stops on an incomplete page
+  ---
+  duration_ms: 2.065347
+  type: 'test'
+  ...
+# Subtest: v3 adapter posts runGetMethod with the documented body and returns the stack
+ok 128 - v3 adapter posts runGetMethod with the documented body and returns the stack
+  ---
+  duration_ms: 2.936163
+  type: 'test'
+  ...
+# Subtest: v3 adapter verifies a wallet against indexed state when the indexer confirms it
+ok 129 - v3 adapter verifies a wallet against indexed state when the indexer confirms it
+  ---
+  duration_ms: 4.460212
+  type: 'test'
+  ...
+# Subtest: v3 adapter rejects a wallet the indexer does not confirm
+ok 130 - v3 adapter rejects a wallet the indexer does not confirm
+  ---
+  duration_ms: 2.545267
+  type: 'test'
+  ...
+# Subtest: v3 adapter rejects a record whose indexed owner is not the requested owner
+ok 131 - v3 adapter rejects a record whose indexed owner is not the requested owner
+  ---
+  duration_ms: 1.919731
+  type: 'test'
+  ...
+# Subtest: v3 adapter rejects a wallet that is not derived by the allowlisted master
+ok 132 - v3 adapter rejects a wallet that is not derived by the allowlisted master
+  ---
+  duration_ms: 3.301764
+  type: 'test'
+  ...
+# Subtest: v3 adapter rejects a non-integer indexed balance instead of rounding it
+ok 133 - v3 adapter rejects a non-integer indexed balance instead of rounding it
+  ---
+  duration_ms: 1.381251
+  type: 'test'
+  ...
+# Subtest: v3 adapter reads the documented account and action endpoints
+ok 134 - v3 adapter reads the documented account and action endpoints
+  ---
+  duration_ms: 1.56334
+  type: 'test'
+  ...
+# Subtest: v3 adapter surfaces an HTTP failure with the endpoint path
+ok 135 - v3 adapter surfaces an HTTP failure with the endpoint path
+  ---
+  duration_ms: 0.333944
+  type: 'test'
+  ...
+# Subtest: local BOC mode prints serialized-byte SHA-256 and root cell representation hash
+ok 136 - local BOC mode prints serialized-byte SHA-256 and root cell representation hash
+  ---
+  duration_ms: 87.381025
+  type: 'test'
+  ...
+# Subtest: Toncenter JSON mode decodes result.code and computes the same root cell hash
+ok 137 - Toncenter JSON mode decodes result.code and computes the same root cell hash
+  ---
+  duration_ms: 77.852778
+  type: 'test'
+  ...
+# Subtest: Toncenter JSON mode rejects a missing code field
+ok 138 - Toncenter JSON mode rejects a missing code field
+  ---
+  duration_ms: 75.776939
+  type: 'test'
+  ...
+# Subtest: no repository document cites a retired TON Docs path
+ok 139 - no repository document cites a retired TON Docs path
+  ---
+  duration_ms: 22.712719
+  type: 'test'
+  ...
+# Subtest: the conformance matrix cites the reachable replacement sources
+ok 140 - the conformance matrix cites the reachable replacement sources
+  ---
+  duration_ms: 0.52477
+  type: 'test'
+  ...
+# Subtest: the TON Connect review notes cite the reachable replacement page
+ok 141 - the TON Connect review notes cite the reachable replacement page
+  ---
+  duration_ms: 0.540854
+  type: 'test'
+  ...
+# Subtest: issue \#65: TON Connect distinguishes cancellation from other failures
+ok 142 - issue \#65: TON Connect distinguishes cancellation from other failures
+  ---
+  duration_ms: 0.772486
+  type: 'test'
+  ...
+# Subtest: issue \#65: swaps and liquidity actions surface min-output and deadline guardrails
+ok 143 - issue \#65: swaps and liquidity actions surface min-output and deadline guardrails
+  ---
+  duration_ms: 0.222108
+  type: 'test'
+  ...
+# Subtest: issue \#65: manifest icon and REST-vs-jsonRPC comments stay pinned
+ok 144 - issue \#65: manifest icon and REST-vs-jsonRPC comments stay pinned
+  ---
+  duration_ms: 0.107808
+  type: 'test'
+  ...
+# Subtest: self-hosted TON Connect bundle is a reproducible release asset
+ok 145 - self-hosted TON Connect bundle is a reproducible release asset
+  ---
+  duration_ms: 2100.838347
+  type: 'test'
+  ...
+# Subtest: static dApp asset graph, manifest and metadata resolve to tracked release assets
+ok 146 - static dApp asset graph, manifest and metadata resolve to tracked release assets
+  ---
+  duration_ms: 0.848747
+  type: 'test'
+  ...
+# Subtest: website amounts preserve every nanotoken and reject invalid decimal or Coins values
+ok 147 - website amounts preserve every nanotoken and reject invalid decimal or Coins values
+  ---
+  duration_ms: 3.222392
+  type: 'test'
+  ...
+# Subtest: website rejects non-testnet and stale wallet accounts before TonConnect sendTransaction
+ok 148 - website rejects non-testnet and stale wallet accounts before TonConnect sendTransaction
+  ---
+  duration_ms: 7.98183
+  type: 'test'
+  ...
+# Subtest: website accepts deployment address formats but always signs a testnet-tagged target
+ok 149 - website accepts deployment address formats but always signs a testnet-tagged target
+  ---
+  duration_ms: 3.215201
+  type: 'test'
+  ...
+# Subtest: website signature mutex disables controls and recovers after resolve and rejection
+ok 150 - website signature mutex disables controls and recovers after resolve and rejection
+  ---
+  duration_ms: 5.590849
+  type: 'test'
+  ...
+# Subtest: website deposit keeps its account snapshot and rejects an account changed during getter
+ok 151 - website deposit keeps its account snapshot and rejects an account changed during getter
+  ---
+  duration_ms: 5.493418
+  type: 'test'
+  ...
+# Subtest: pending QSR getter errors fail closed and never trigger a duplicate deposit
+ok 152 - pending QSR getter errors fail closed and never trigger a duplicate deposit
+  ---
+  duration_ms: 2.384721
+  type: 'test'
+  ...
+# Subtest: a sufficient on-chain QSR deposit passes the prerequisite without another wallet transfer
+ok 153 - a sufficient on-chain QSR deposit passes the prerequisite without another wallet transfer
+  ---
+  duration_ms: 2.181859
+  type: 'test'
+  ...
+# Subtest: late balance responses from an old wallet session cannot overwrite the current account
+ok 154 - late balance responses from an old wallet session cannot overwrite the current account
+  ---
+  duration_ms: 10.46042
+  type: 'test'
+  ...
+# Subtest: health endpoint responds without a Telegram update
+ok 155 - health endpoint responds without a Telegram update
+  ---
+  duration_ms: 20.599402
+  type: 'test'
+  ...
+# Subtest: webhook rejects missing or invalid secret
+ok 156 - webhook rejects missing or invalid secret
+  ---
+  duration_ms: 0.835999
+  type: 'test'
+  ...
+# Subtest: webhook returns a retryable error when update processing fails
+ok 157 - webhook returns a retryable error when update processing fails
+  ---
+  duration_ms: 2.699644
+  type: 'test'
+  ...
+# Subtest: /start sends HTML menu with inline keyboard and tracks user
+ok 158 - /start sends HTML menu with inline keyboard and tracks user
+  ---
+  duration_ms: 1.514747
+  type: 'test'
+  ...
+# Subtest: /contracts lists the four recorded active testnet contract addresses
+ok 159 - /contracts lists the four recorded active testnet contract addresses
+  ---
+  duration_ms: 1.414097
+  type: 'test'
+  ...
+# Subtest: /lang persists selection and localizes subsequent replies
+ok 160 - /lang persists selection and localizes subsequent replies
+  ---
+  duration_ms: 2.099688
+  type: 'test'
+  ...
+# Subtest: inline query returns matching testnet contract result
+ok 161 - inline query returns matching testnet contract result
+  ---
+  duration_ms: 1.016432
+  type: 'test'
+  ...
+# Subtest: inline query follows the user's saved English language
+ok 162 - inline query follows the user's saved English language
+  ---
+  duration_ms: 1.00399
+  type: 'test'
+  ...
+# Subtest: pre-checkout accepts only the expected Stars invoice
+ok 163 - pre-checkout accepts only the expected Stars invoice
+  ---
+  duration_ms: 2.34073
+  type: 'test'
+  ...
+# Subtest: /pool calls TON testnet getter and caches the result
+ok 164 - /pool calls TON testnet getter and caches the result
+  ---
+  duration_ms: 4.936239
+  type: 'test'
+  ...
+# Subtest: /farm renders coin amounts separately from Unix timestamps
+ok 165 - /farm renders coin amounts separately from Unix timestamps
+  ---
+  duration_ms: 1.120195
+  type: 'test'
+  ...
+# Subtest: successful Stars payment is validated and counted once per Telegram charge
+ok 166 - successful Stars payment is validated and counted once per Telegram charge
+  ---
+  duration_ms: 2.739347
+  type: 'test'
+  ...
+# Subtest: duplicate Stars deliveries stay exact even when the receipt read is stale
+ok 167 - duplicate Stars deliveries stay exact even when the receipt read is stale
+  ---
+  duration_ms: 4.032901
+  type: 'test'
+  ...
+# Subtest: /stats falls back to legacy counters while the payment ledger is empty
+ok 168 - /stats falls back to legacy counters while the payment ledger is empty
+  ---
+  duration_ms: 0.88988
+  type: 'test'
+  ...
+# Subtest: KV listing helpers follow all pages
+ok 169 - KV listing helpers follow all pages
+  ---
+  duration_ms: 0.91653
+  type: 'test'
+  ...
+# Subtest: /tts uses current Aura-2 model and uploads its audio stream to Telegram
+ok 170 - /tts uses current Aura-2 model and uploads its audio stream to Telegram
+  ---
+  duration_ms: 2.354587
+  type: 'test'
+  ...
+# Subtest: voice messages use Whisper binary input and return the transcript
+ok 171 - voice messages use Whisper binary input and return the transcript
+  ---
+  duration_ms: 1.467043
+  type: 'test'
+  ...
+# Subtest: Mini App AI API requires valid Telegram initData and returns CORS only for its production origin
+ok 172 - Mini App AI API requires valid Telegram initData and returns CORS only for its production origin
+  ---
+  duration_ms: 27.814298
+  type: 'test'
+  ...
+# Subtest: AI vision route is not publicly exposed
+ok 173 - AI vision route is not publicly exposed
+  ---
+  duration_ms: 2.394553
+  type: 'test'
+  ...
+# Subtest: Mini App AI API limits requests per Telegram user and rejects oversized bodies
+ok 174 - Mini App AI API limits requests per Telegram user and rejects oversized bodies
+  ---
+  duration_ms: 21.980741
+  type: 'test'
+  ...
+# Subtest: photo messages use Qwen multimodal image_url input without fetching caller URLs
+ok 175 - photo messages use Qwen multimodal image_url input without fetching caller URLs
+  ---
+  duration_ms: 1.274
+  type: 'test'
+  ...
+# Subtest: wrangler.toml declares the CACHE binding with a valid Cloudflare namespace id
+ok 176 - wrangler.toml declares the CACHE binding with a valid Cloudflare namespace id
+  ---
+  duration_ms: 0.880314
+  type: 'test'
+  ...
+# Subtest: wrangler.toml entry point exists and is the file under test
+ok 177 - wrangler.toml entry point exists and is the file under test
+  ---
+  duration_ms: 1.356401
+  type: 'test'
+  ...
+# Subtest: worker/README.md never duplicates a KV namespace id that could drift from wrangler.toml
+ok 178 - worker/README.md never duplicates a KV namespace id that could drift from wrangler.toml
+  ---
+  duration_ms: 0.23766
+  type: 'test'
+  ...
+# Subtest: worker routes every declared cron trigger to a handler
+ok 179 - worker routes every declared cron trigger to a handler
+  ---
+  duration_ms: 0.262773
+  type: 'test'
+  ...
+# Subtest: worker code reads the CACHE binding that wrangler.toml declares
+ok 180 - worker code reads the CACHE binding that wrangler.toml declares
+  ---
+  duration_ms: 0.215548
+  type: 'test'
+  ...
+1..180
+# tests 180
+# suites 0
+# pass 180
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10284.228476
+....................................::warning::TONCENTER_API_KEY is not set; running unauthenticated because --allow-unauthenticated was passed (toncenter may throttle this run)
+..................................................................
+----------------------------------------------------------------------
+Ran 102 tests in 1.745s
+
+OK
+
+================ REHEARSAL DRY-RUN RECORD ================
+security:check                     PASS
+build (Tolk sync)                  PASS
+abi:verify                         PASS
+abi:dapp                           PASS
+deployment:check                   PASS
+deployment:dry-run                 PASS
+migration:test                     PASS
+migration:release-check            SKIP
+testnet:smoke (read-only)          PASS
+full local test suite              PASS
+==========================================================
+Human-required on-chain steps are NOT executed here:
+  deploy broadcast, bounce messages, reject-path txs, wallet reconciliation.
+See docs/TESTNET_REHEARSAL_RUNBOOK.md section 'On-chain stage (manual)'.
+[rehearsal] RESULT: OK (all executable dry-run gates passed)
