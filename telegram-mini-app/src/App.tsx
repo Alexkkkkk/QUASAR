@@ -10,6 +10,7 @@ import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
 import { WalletCard } from './components/WalletCard';
 import { hasTelegramContext, initializeTelegramWebApp } from './lib/telegram';
+import { AiInsightLine } from './components/AiInsightLine';
 
 const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin).toString();
 
@@ -182,6 +183,21 @@ function MiniApp() {
         {balances.error && (
           <p className="balances-status" role="status">Балансы: {balances.error} Повтор при следующем обновлении страницы.</p>
         )}
+        <AiInsightLine
+          label="AI · Контракты"
+          intervalMs={120_000}
+          metrics={balances.data ? {
+            kind: 'contracts',
+            fetchedAt: new Date(balances.data.fetchedAt).toISOString(),
+            stale: balances.data.stale === true,
+            balances: Object.fromEntries(
+              CONTRACTS.map((contract) => [
+                contract.name,
+                balances.data?.balances[contract.address] ?? { ton: null, qsr: null },
+              ]),
+            ),
+          } : null}
+        />
       </section>
       </>
       )}

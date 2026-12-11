@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CONTRACTS } from '../data/contracts';
 import { fetchProtocolSnapshot, formatCoins, type ProtocolSnapshot } from '../lib/toncenter';
 import { fetchAddressBalances, type BalancesPayload } from '../lib/balances';
-import { getInitData } from '../lib/telegram';
+import { useAiInsight } from '../lib/aiInsight';
 
-const API_BASE = 'https://quasar-bot.quasar-kander.workers.dev';
 const SNAPSHOT_INTERVAL_MS = 30_000;
 const INSIGHT_INTERVAL_MS = 60_000;
 
-interface InsightState {
-  text: string;
-  generatedAt: string | null;
-}
-
-function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null) {
+export function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null) {
   if (!snapshot && !balances) return null;
   const contractBalances: Record<string, { ton: string | null; qsr: string | null; error?: string }> = {};
   for (const contract of CONTRACTS) {
@@ -26,6 +20,7 @@ function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: Balanc
   if (walletEntry) contractBalances['User wallet'] = walletEntry[1];
 
   return {
+    kind: 'protocol',
     fetchedAt: (snapshot?.fetchedAt ?? (balances ? new Date(balances.fetchedAt) : null))?.toISOString() ?? '',
     tonReserve: snapshot ? formatCoins(snapshot.tonReserve) : '',
     qsrReserve: snapshot ? formatCoins(snapshot.qsrReserve) : '',
@@ -39,43 +34,8 @@ function buildMetricsPayload(snapshot: ProtocolSnapshot | null, balances: Balanc
 export function AiInsights() {
   const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
   const [balances, setBalances] = useState<BalancesPayload | null>(null);
-  const [insight, setInsight] = useState<InsightState | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const inFlight = useRef(false);
-  const telegramAvailable = Boolean(getInitData());
-
-  const requestInsight = useCallback(async () => {
-    if (inFlight.current || !telegramAvailable) return;
-    const metrics = buildMetricsPayload(snapshot, balances);
-    if (!metrics) return;
-    inFlight.current = true;
-    setBusy(true);
-    try {
-      const response = await fetch(`${API_BASE}/api/ai/insights`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'X-Telegram-Init-Data': getInitData() ?? '',
-        },
-        body: JSON.stringify({ metrics }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(String((data as { error?: string }).error || 'AI-слой недоступен'));
-      setInsight({
-        text: String((data as { insight?: string }).insight || 'AI не вернул сводку.'),
-        generatedAt: typeof (data as { generatedAt?: string }).generatedAt === 'string'
-          ? (data as { generatedAt: string }).generatedAt
-          : new Date().toISOString(),
-      });
-      setError('');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Неизвестная ошибка AI-слоя');
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }, [snapshot, balances, telegramAvailable]);
+  const metrics = buildMetricsPayload(snapshot, balances);
+  const { insight, busy, error, refresh, telegramAvailable } = useAiInsight(metrics, INSIGHT_INTERVAL_MS);
 
   // Live on-chain reads: protocol snapshot + contract balances, polled like the rest of the dashboard.
   useEffect(() => {
@@ -94,16 +54,6 @@ export function AiInsights() {
     };
   }, []);
 
-  // AI layer reacts to fresh data: regenerate the insight when metrics change.
-  useEffect(() => {
-    if (!telegramAvailable) return;
-    void requestInsight();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void requestInsight();
-    }, INSIGHT_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [requestInsight, telegramAvailable]);
-
   return (
     <section className="panel ai-insights-panel" aria-label="AI-аналитика QUASAR в реальном времени">
       <div className="protocol-panel-head">
@@ -114,7 +64,7 @@ export function AiInsights() {
         <button
           type="button"
           className="refresh-button"
-          onClick={() => void requestInsight()}
+          onClick={() => void refresh()}
           disabled={busy || !telegramAvailable}
           aria-label="Обновить AI-сводку"
         >

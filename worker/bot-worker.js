@@ -616,8 +616,14 @@ const AI_SYSTEM_PROMPTS = {
   ru: "Ты — AI-ассистент QUASAR, прототипа TON Jetton и DeFi в testnet. Отвечай кратко и дружелюбно на языке пользователя. Не давай инвестиционных советов. Напоминай, что mainnet не запущен и независимого аудита нет, если речь о деньгах или переводах.",
   en: "You are the QUASAR AI assistant for a TON Jetton and DeFi prototype on testnet. Be concise and friendly in the user's language. Do not give investment advice. Mention that mainnet is not launched and there has been no independent audit when discussing money or transfers.",
 };
-const AI_INSIGHTS_PROMPT =
-  "Ты — аналитический AI-слой QUASAR. Тебе передают живые метрики TON testnet: резервы CPMM-пула, LP supply, объём в фарме и балансы контрактов (только чтение). Дай краткую сводку на русском (до 5 строк): что происходит с протоколом прямо сейчас, есть ли аномалии (нулевые резервы, ошибки RPC, устаревшие данные) и что это значит. Не давай инвестиционных советов. Закончи одной фразой-напоминанием, что это testnet без аудита.";
+const AI_INSIGHT_PROMPTS = {
+  protocol:
+    "Ты — аналитический AI-слой QUASAR. Тебе передают живые метрики TON testnet: резервы CPMM-пула, LP supply, объём в фарме и балансы контрактов (только чтение). Дай краткую сводку на русском (до 5 строк): что происходит с протоколом прямо сейчас, есть ли аномалии (нулевые резервы, ошибки RPC, устаревшие данные) и что это значит. Не давай инвестиционных советов. Закончи одной фразой-напоминанием, что это testnet без аудита.",
+  wallet:
+    "Ты — AI-слой QUASAR (TON testnet, режим только чтения). Пользователю показывают данные его подключённого кошелька: адрес, сеть, балансы TON и QSR, возможные ошибки получения данных. Дай краткий комментарий на русском (до 3 строк): статус кошелька, совпадает ли сеть с testnet, есть ли проблемы с чтением баланса. Не давай инвестиционных советов и не проси ничего отправлять. Напомни одной короткой фразой, что приложение только читает данные и не отправляет транзакции.",
+  contracts:
+    "Ты — AI-слой QUASAR (TON testnet, режим только чтения). Тебе передают текущие балансы подтверждённых контрактов протокола (Jetton core, Jetton wallet code, CPMM/farming, admin timelock) и пользовательского кошелька. Дай краткую сводку на русском (до 4 строк): состояние контрактов, аномалии (нулевые балансы, ошибки RPC, устаревшие данные). Не давай инвестиционных советов. Закончи одной фразой-напоминанием, что это testnet без аудита.",
+};
 const CORS_HEADERS = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, x-telegram-init-data",
@@ -895,12 +901,23 @@ function sanitizeMetrics(raw) {
   ];
   if (typeof raw.balances === "object" && raw.balances !== null) {
     for (const [name, entry] of Object.entries(raw.balances).slice(0, 8)) {
+      if (typeof entry === "string") {
+        lines.push(`${name}: ${entry.trim().slice(0, 160)}`);
+        continue;
+      }
       if (typeof entry !== "object" || entry === null) continue;
       lines.push(
         `${name}: TON=${pick(entry.ton, 40) || "н/д"} QSR=${pick(entry.qsr, 40) || "н/д"}${
           entry.error ? ` error=${pick(entry.error, 80)}` : ""
         }`,
       );
+    }
+  }
+  const covered = new Set(["fetchedAt", "tonReserve", "qsrReserve", "lpSupply", "farmStaked", "stale", "balances"]);
+  for (const [key, value] of Object.entries(raw)) {
+    if (covered.has(key)) continue;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      lines.push(`${key}: ${String(value).slice(0, 120)}`);
     }
   }
   return lines.join("\n");
@@ -910,8 +927,9 @@ async function aiInsightsApi(body, env) {
   const metrics = sanitizeMetrics(body?.metrics);
   if (!metrics)
     throw Object.assign(new Error("metrics payload is required"), { status: 400 });
+  const kind = typeof body?.metrics?.kind === "string" ? body.metrics.kind : "protocol";
   const messages = [
-    { role: "system", content: AI_INSIGHTS_PROMPT },
+    { role: "system", content: AI_INSIGHT_PROMPTS[kind] || AI_INSIGHT_PROMPTS.protocol },
     { role: "user", content: metrics },
   ];
   const insight = await llm(env, messages);

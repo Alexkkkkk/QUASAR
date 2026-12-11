@@ -303,3 +303,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 }
 .ai-insight-text { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 28, 48, .6); color: #dbe3f5; font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-insight-text.muted { color: #8290ae; font-style: italic; }
+
+/* === Inline AI layers (wallet / protocol / contracts) === */
+.ai-insight-line { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 28, 48, .55); }
+.ai-insight-line .live-read-dot { margin-top: 5px; flex-shrink: 0; }
+.ai-insight-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ai-insight-label { margin: 0; color: #8290ae; font: 8px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.ai-insight-line-text { margin: 0; color: #dbe3f5; font-size: 10.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }

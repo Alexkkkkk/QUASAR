@@ -6,6 +6,7 @@ import {
   readCachedProtocolSnapshot,
   type ProtocolSnapshot,
 } from '../lib/toncenter';
+import { AiInsightLine } from './AiInsightLine';
 
 const AUTO_REFRESH_INTERVAL_MS = 30_000;
 
@@ -114,6 +115,19 @@ export function ProtocolPanel() {
           {loading && snapshot ? ' Проверяю новые данные…' : ''}
         </p>
       )}
+      <AiInsightLine
+        label="AI · Состояние протокола"
+        metrics={snapshot ? {
+          kind: 'protocol',
+          tonReserve: formatCoins(snapshot.tonReserve),
+          qsrReserve: formatCoins(snapshot.qsrReserve),
+          lpSupply: snapshot.lpSupply.toLocaleString('ru-RU'),
+          farmStaked: formatCoins(snapshot.farmStaked),
+          stale: snapshot.stale,
+          error: error ?? '',
+        } : null}
+        intervalMs={120_000}
+      />
       <div className="read-only-footer">
         <span>poolInfo · farmInfo</span>
         <span className="read-only-lock"><span aria-hidden="true">◈</span> Только чтение</span>

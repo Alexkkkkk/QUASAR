@@ -8,6 +8,7 @@ import {
 } from '@tonconnect/ui-react';
 import { useAddressBalances } from '../lib/balances';
 import { BalanceValue } from './Balance';
+import { AiInsightLine } from './AiInsightLine';
 
 function networkLabel(chain: string | undefined): string {
   if (chain === '-3') return 'TON testnet';
@@ -29,6 +30,14 @@ export function WalletCard() {
   const isTestnet = chain === '-3';
   const balances = useAddressBalances(Boolean(address), address || undefined);
   const walletBalance = address ? balances.data?.balances[address] : undefined;
+  const walletMetrics: Record<string, unknown> | null = wallet ? {
+    kind: 'wallet',
+    network: networkLabel(chain),
+    isTestnet,
+    ton: walletBalance?.ton ?? null,
+    qsr: walletBalance?.qsr ?? null,
+    error: balances.error ?? walletBalance?.error ?? null,
+  } : null;
 
   const copyAddress = async () => {
     if (!address) return;
@@ -95,6 +104,7 @@ export function WalletCard() {
             <button type="button" className="disconnect-button" onClick={() => void disconnect()}>Отключить кошелёк</button>
             <span className="wallet-safety">Ключи остаются в вашем кошельке</span>
           </div>
+          <AiInsightLine label="AI · Ваш кошелёк" metrics={walletMetrics} intervalMs={120_000} />
           {message && <span className="inline-message" role="status">{message}</span>}
         </div>
       ) : (
