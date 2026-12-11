@@ -6,6 +6,8 @@ import {
   useTonConnectUI,
   useTonWallet,
 } from '@tonconnect/ui-react';
+import { useAddressBalances } from '../lib/balances';
+import { BalanceValue } from './Balance';
 
 function networkLabel(chain: string | undefined): string {
   if (chain === '-3') return 'TON testnet';
@@ -25,6 +27,8 @@ export function WalletCard() {
   const [message, setMessage] = useState('');
   const chain = wallet?.account.chain;
   const isTestnet = chain === '-3';
+  const balances = useAddressBalances(Boolean(address), address || undefined);
+  const walletBalance = address ? balances.data?.balances[address] : undefined;
 
   const copyAddress = async () => {
     if (!address) return;
@@ -73,6 +77,16 @@ export function WalletCard() {
             </div>
           </div>
           <div className="wallet-detail">
+            <span>Баланс</span>
+            <BalanceValue
+              ton={walletBalance?.ton ?? null}
+              qsr={walletBalance?.qsr ?? null}
+              showQsr
+              loading={balances.loading}
+              error={balances.error ?? walletBalance?.error ?? null}
+            />
+          </div>
+          <div className="wallet-detail">
             <span>Сеть кошелька</span>
             <strong className={isTestnet ? 'network-match' : 'network-mismatch'}>{networkLabel(chain)}</strong>
           </div>
@@ -85,7 +99,7 @@ export function WalletCard() {
         </div>
       ) : (
         <div className="wallet-connect-area">
-          <p>Подключите кошелёк, чтобы увидеть его адрес и сеть. Подписание и отправка транзакций здесь не выполняются.</p>
+          <p>Подключите кошелёк, чтобы увидеть его адрес, баланс и сеть. Подписание и отправка транзакций здесь не выполняются.</p>
           <div className="ton-connect-root"><TonConnectButton className="ton-connect-button" /></div>
         </div>
       )}
