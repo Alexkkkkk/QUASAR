@@ -29,18 +29,48 @@ OUT = ROOT / "docs" / "GATE6_ROLE_MATRIX.md"
 
 # Ожидаемые возможности: (роль, контракт, regex слота, regex операции, описание)
 EXPECTED: tuple[tuple[str, str, str, str, str], ...] = (
-    ("owner/admin", "QuasarMaster.tolk", r"\bowner\b", r"\b(ProposeOwner|AcceptOwner)\b",
-     "смена владельца идёт через двухшаговую передачу ProposeOwner -> AcceptOwner"),
-    ("owner/admin", "QuasarAdminTimelock.tolk", r"\badmin\b", r"\bQueueAdminCall\b",
-     "привилегированный вызов ставится в очередь timelock"),
-    ("emergency guardian", "QuasarMaster.tolk", r"\bguardian\b", r"\bGuardianPause\b",
-     "guardian может ставить паузу отдельной операцией"),
-    ("treasury", "QuasarMaster.tolk", r"\btreasury\b", r"\btreasuryPayout",
-     "казна получает выплаты, админ-вызовов не подписывает"),
-    ("AI oracle", "QuasarMaster.tolk", r"\boracleAddress\b", r"\bAi\w+",
-     "оракул подаёт сигналы, админ-прав нет"),
-    ("AI oracle (отзыв)", "QuasarMaster.tolk", r"\bOwnerOverride\b", r"\bOwnerOverride\b",
-     "подписанные действия оракула обратимы владельцем"),
+    (
+        "owner/admin",
+        "QuasarMaster.tolk",
+        r"\bowner\b",
+        r"\b(ProposeOwner|AcceptOwner)\b",
+        "смена владельца идёт через двухшаговую передачу ProposeOwner -> AcceptOwner",
+    ),
+    (
+        "owner/admin",
+        "QuasarAdminTimelock.tolk",
+        r"\badmin\b",
+        r"\bQueueAdminCall\b",
+        "привилегированный вызов ставится в очередь timelock",
+    ),
+    (
+        "emergency guardian",
+        "QuasarMaster.tolk",
+        r"\bguardian\b",
+        r"\bGuardianPause\b",
+        "guardian может ставить паузу отдельной операцией",
+    ),
+    (
+        "treasury",
+        "QuasarMaster.tolk",
+        r"\btreasury\b",
+        r"\btreasuryPayout",
+        "казна получает выплаты, админ-вызовов не подписывает",
+    ),
+    (
+        "AI oracle",
+        "QuasarMaster.tolk",
+        r"\boracleAddress\b",
+        r"\bAi\w+",
+        "оракул подаёт сигналы, админ-прав нет",
+    ),
+    (
+        "AI oracle (отзыв)",
+        "QuasarMaster.tolk",
+        r"\bOwnerOverride\b",
+        r"\bOwnerOverride\b",
+        "подписанные действия оракула обратимы владельцем",
+    ),
 )
 
 # Пороги из политики (docs/SIGNER_MULTISIG_POLICY.md §1).
@@ -171,8 +201,11 @@ def render(hits: list[Hit], errors: list[str], enforcement: tuple[bool, str]) ->
         "",
         "## 4. Результат машинной проверки",
         "",
-        ("- PASS: все ожидаемые слоты и операции присутствуют." if not errors
-         else "- FAIL:\n" + "\n".join(f"  - {err}" for err in errors)),
+        (
+            "- PASS: все ожидаемые слоты и операции присутствуют."
+            if not errors
+            else "- FAIL:\n" + "\n".join(f"  - {err}" for err in errors)
+        ),
         "",
         "## 5. Что остаётся человеку (Gate 6)",
         "",

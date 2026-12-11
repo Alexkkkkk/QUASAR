@@ -57,7 +57,9 @@
     "tonconnect:smoke": "tsx scripts/check_tonconnect.ts",
     "typecheck": "tsc --noEmit",
     "website": "npx serve website",
-    "wrappers:ts": "npm run build"
+    "wrappers:ts": "npm run build",
+    "gates:check": "python3 scripts/check_signer_policy_roles.py && python3 scripts/monitoring_drill_readiness.py && python3 scripts/check_gate8_crosswalk.py && python3 scripts/build_audit_pack.py",
+    "gates:refresh": "python3 scripts/check_signer_policy_roles.py --write && python3 scripts/build_audit_pack.py --write"
   },
   "keywords": [
     "ton",

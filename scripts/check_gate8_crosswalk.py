@@ -29,7 +29,9 @@ CROSSWALK = ROOT / "docs" / "gate8" / "scenario-crosswalk.json"
 
 REQUIRED_GROUPS = ("B5", "B6", "B7", "B8", "B9", "B10")
 HEADER_GROUPS = ("B1", "B2", "B3", "B4")
-SCENARIO_RE = re.compile(r'\[\s*"([a-z0-9-]+)"\s*,\s*"([A-Za-z]+)"\s*,\s*"(happy|failure|bounce)"\s*\]')
+SCENARIO_RE = re.compile(
+    r'\[\s*"([a-z0-9-]+)"\s*,\s*"([A-Za-z]+)"\s*,\s*"(happy|failure|bounce)"\s*\]'
+)
 
 
 def validator_scenarios() -> dict[str, tuple[str, str]]:
@@ -96,7 +98,9 @@ def main() -> int:
             print(f"[gate8-crosswalk] FAIL: {err}", file=sys.stderr)
         return 1
     expected = validator_scenarios()
-    print(f"[gate8-crosswalk] PASS: {len(expected)} scenario id, группы B5-B10 покрыты, PASS-записей нет")
+    print(
+        f"[gate8-crosswalk] PASS: {len(expected)} scenario id, группы B5-B10 покрыты, PASS-записей нет"
+    )
     return 0
 
 

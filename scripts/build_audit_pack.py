@@ -214,9 +214,11 @@ def main() -> int:
         print(f"[gate16] пакет записан: {OUT.relative_to(ROOT)}")
 
     total, opened = open_gates()
-    print(f"[gate16] коммит {head()[:12]}, Acton {acton_pin()}, "
-          f"артефактов {len(build_hashes())}, ABI {len(abi_snapshots())}, "
-          f"гейтов открыто {opened}/{total}")
+    print(
+        f"[gate16] коммит {head()[:12]}, Acton {acton_pin()}, "
+        f"артефактов {len(build_hashes())}, ABI {len(abi_snapshots())}, "
+        f"гейтов открыто {opened}/{total}"
+    )
     print("[gate16] индекс собран; аудит и подпись остаются внешними")
     return 0
 
