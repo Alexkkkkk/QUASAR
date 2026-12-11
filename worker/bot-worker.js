@@ -87,9 +87,7 @@ const inlineKeyboard = (lang) => ({
       { text: lang === "en" ? "📢 Digest" : "📢 Дайджест", callback_data: "subscribe" },
       { text: lang === "en" ? "⭐️ Support" : "⭐️ Поддержать", callback_data: "support" },
     ],
-    [
-      { text: lang === "en" ? "🤖 Ask AI" : "🤖 Спросить AI", callback_data: "ai-hint" },
-    ],
+    [{ text: lang === "en" ? "🤖 Ask AI" : "🤖 Спросить AI", callback_data: "ai-hint" }],
     [
       {
         text: lang === "en" ? "🇷🇺 Русский" : "🇬🇧 English",
@@ -176,16 +174,7 @@ async function handleUpdate(update, env) {
       console.error("invalid successful Stars payment ignored");
       return;
     }
-    const receiptKey = `payment:${payment.telegram_payment_charge_id}`;
-    const alreadyProcessed = await env.CACHE?.get(receiptKey);
-    if (!alreadyProcessed) {
-      await env.CACHE?.put(
-        receiptKey,
-        JSON.stringify({ amount: payment.total_amount, processedAt: Date.now() }),
-      );
-      await increment(env, "donations:count");
-      await increment(env, "donations:stars", payment.total_amount);
-    }
+    await recordPayment(env, payment, chatId);
     await telegram(env, "sendMessage", {
       chat_id: chatId,
       text: t(lang, "paid"),
@@ -206,9 +195,12 @@ async function handleUpdate(update, env) {
   }
   if (command === "subscribe") return toggleSubscription(chatId, env);
   if (command === "support") return support(chatId, env);
-  if (command === "ai" || command === "ask") return aiChatCommand(env, chatId, args.join(" "), lang);
-  if (command === "image" || command === "draw") return aiImageCommand(env, chatId, args.join(" "), lang);
-  if (command === "tts" || command === "voice") return aiTtsCommand(env, chatId, args.join(" "), lang);
+  if (command === "ai" || command === "ask")
+    return aiChatCommand(env, chatId, args.join(" "), lang);
+  if (command === "image" || command === "draw")
+    return aiImageCommand(env, chatId, args.join(" "), lang);
+  if (command === "tts" || command === "voice")
+    return aiTtsCommand(env, chatId, args.join(" "), lang);
   if (message.voice || message.audio) return aiTranscribe(env, message, lang);
   if (message.photo) return aiVisionMessage(env, message, lang);
   const output = await render(
@@ -251,10 +243,10 @@ async function render(command, chatId, lang, env) {
     const active = await activeUsers24h(env);
     const total = (await env.CACHE?.get("messages:total")) || "0";
     const users = (await env.CACHE?.get("users:total")) || "0";
-    const donations = (await env.CACHE?.get("donations:count")) || "0";
+    const donations = await donationTotals(env);
     return lang === "en"
-      ? `${t(lang, "stats")}\nActive users (24h): <b>${active}</b>\nUsers tracked: <b>${users}</b>\nMessages processed: <b>${total}</b>\nStars donations: <b>${donations}</b>`
-      : `${t(lang, "stats")}\nАктивны за 24 ч: <b>${active}</b>\nВсего пользователей: <b>${users}</b>\nОбработано сообщений: <b>${total}</b>\nДонатов Stars: <b>${donations}</b>`;
+      ? `${t(lang, "stats")}\nActive users (24h): <b>${active}</b>\nUsers tracked: <b>${users}</b>\nMessages processed: <b>${total}</b>\nStars donations: <b>${donations.count}</b> (${donations.stars} Stars)`
+      : `${t(lang, "stats")}\nАктивны за 24 ч: <b>${active}</b>\nВсего пользователей: <b>${users}</b>\nОбработано сообщений: <b>${total}</b>\nДонатов Stars: <b>${donations.count}</b> (${donations.stars} Stars)`;
   }
   if (command === "ai-hint") return t(lang, "aiUsage");
   return null;
@@ -462,6 +454,51 @@ async function listAllKeys(env, prefix) {
   } while (cursor);
   return keys;
 }
+const PAYMENT_PREFIX = "payment:";
+const LEGACY_DONATIONS_COUNT = "donations:count";
+const LEGACY_DONATIONS_STARS = "donations:stars";
+
+// Один платёж Telegram Stars = один ключ `payment:<charge_id>`. Повторная доставка
+// того же update пишет тот же ключ, поэтому дубликат физически не может создать
+// вторую запись: дедупликация держится на адресации ключа, а не на чтении перед
+// записью, которое на KV неатомарно. Счётчики донатов больше не ведутся
+// read-modify-write парой, а выводятся из этих записей.
+async function recordPayment(env, payment, chatId) {
+  if (!env.CACHE) return { duplicate: false, recorded: false };
+  const chargeId = String(payment.telegram_payment_charge_id);
+  const receiptKey = `${PAYMENT_PREFIX}${chargeId}`;
+  if (await env.CACHE.get(receiptKey)) return { duplicate: true, recorded: false };
+  await env.CACHE.put(
+    receiptKey,
+    JSON.stringify({
+      chargeId,
+      amount: Number(payment.total_amount) || 0,
+      currency: payment.currency || "",
+      chatId,
+      processedAt: Date.now(),
+    }),
+  );
+  return { duplicate: false, recorded: true };
+}
+
+async function donationTotals(env) {
+  if (!env.CACHE) return { count: 0, stars: 0, source: "none" };
+  const records = await listAllKeys(env, PAYMENT_PREFIX);
+  if (records.length) {
+    let stars = 0;
+    for (const key of records) {
+      const record = await env.CACHE.get(key.name, "json");
+      stars += Number(record?.amount) || 0;
+    }
+    return { count: records.length, stars, source: "ledger" };
+  }
+  const legacy = {
+    count: Number((await env.CACHE.get(LEGACY_DONATIONS_COUNT)) || 0),
+    stars: Number((await env.CACHE.get(LEGACY_DONATIONS_STARS)) || 0),
+  };
+  return { ...legacy, source: legacy.count ? "legacy" : "empty" };
+}
+
 async function increment(env, key, by = 1) {
   if (!env.CACHE) return;
   const n = Number((await env.CACHE.get(key)) || 0) + by;
@@ -576,10 +613,8 @@ const AI_MAX_BODY_BYTES = 16_000;
 const AI_RATE_WINDOW_MS = 60_000;
 const AI_RATE_WINDOWS = new Map();
 const AI_SYSTEM_PROMPTS = {
-  ru:
-    "Ты — AI-ассистент QUASAR, прототипа TON Jetton и DeFi в testnet. Отвечай кратко и дружелюбно на языке пользователя. Не давай инвестиционных советов. Напоминай, что mainnet не запущен и независимого аудита нет, если речь о деньгах или переводах.",
-  en:
-    "You are the QUASAR AI assistant for a TON Jetton and DeFi prototype on testnet. Be concise and friendly in the user's language. Do not give investment advice. Mention that mainnet is not launched and there has been no independent audit when discussing money or transfers.",
+  ru: "Ты — AI-ассистент QUASAR, прототипа TON Jetton и DeFi в testnet. Отвечай кратко и дружелюбно на языке пользователя. Не давай инвестиционных советов. Напоминай, что mainnet не запущен и независимого аудита нет, если речь о деньгах или переводах.",
+  en: "You are the QUASAR AI assistant for a TON Jetton and DeFi prototype on testnet. Be concise and friendly in the user's language. Do not give investment advice. Mention that mainnet is not launched and there has been no independent audit when discussing money or transfers.",
 };
 const CORS_HEADERS = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -600,7 +635,12 @@ function jsonResponse(data, status = 200, headers = {}) {
 
 function allowedOrigins(env) {
   const configured = String(env.ALLOWED_ORIGINS || "https://quasar-mini-app.pages.dev");
-  return new Set(configured.split(",").map((item) => item.trim()).filter(Boolean));
+  return new Set(
+    configured
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
 }
 
 function takeAiRateLimit(key, maxRequests) {
@@ -665,7 +705,9 @@ async function verifyTelegramInitData(initData, botToken) {
       ["sign"],
     );
     const digest = await crypto.subtle.sign("HMAC", signingKey, encoder.encode(dataCheckString));
-    const computed = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const computed = [...new Uint8Array(digest)]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
     if (!constantTimeEqual(computed, hash.toLowerCase())) return null;
     const authDate = Number(params.get("auth_date"));
     const ageSeconds = Math.floor(Date.now() / 1000) - authDate;
@@ -713,9 +755,10 @@ async function apiRoute(request, env, path) {
   const origin = request.headers.get("origin") || "";
   const origins = allowedOrigins(env);
   if (request.method === "GET" && path === "/api/health") {
-    const headers = origin && origins.has(origin)
-      ? { "access-control-allow-origin": origin, vary: "Origin" }
-      : {};
+    const headers =
+      origin && origins.has(origin)
+        ? { "access-control-allow-origin": origin, vary: "Origin" }
+        : {};
     return jsonResponse({ ok: true, ai: Boolean(env.AI?.run) }, 200, headers);
   }
   if (!origin || !origins.has(origin)) {
@@ -727,26 +770,41 @@ async function apiRoute(request, env, path) {
     vary: "Origin",
   };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  const respond = (data, status = 200, extra = {}) => jsonResponse(data, status, { ...cors, ...extra });
-  if (request.method !== "POST") return respond({ error: "method not allowed" }, 405, { allow: "POST, OPTIONS" });
-  if (path !== "/api/ai/chat" && path !== "/api/ai/image") return respond({ error: "not found" }, 404);
+  const respond = (data, status = 200, extra = {}) =>
+    jsonResponse(data, status, { ...cors, ...extra });
+  if (request.method !== "POST")
+    return respond({ error: "method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (path !== "/api/ai/chat" && path !== "/api/ai/image")
+    return respond({ error: "not found" }, 404);
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > AI_MAX_BODY_BYTES) return respond({ error: "request body too large" }, 413);
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return respond({ error: "content-type must be application/json" }, 415);
   }
   if (!env.BOT_TOKEN) return respond({ error: "AI authentication is not configured" }, 503);
-  const identity = await verifyTelegramInitData(request.headers.get("x-telegram-init-data") || "", env.BOT_TOKEN);
+  const identity = await verifyTelegramInitData(
+    request.headers.get("x-telegram-init-data") || "",
+    env.BOT_TOKEN,
+  );
   if (!identity) return respond({ error: "Open the Mini App in Telegram to use AI." }, 401);
 
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const ipRetry = takeAiRateLimit(`api:ip:${ip}`, 30);
-  if (ipRetry) return respond({ error: "Too many AI requests from this network. Try again later." }, 429, { "retry-after": String(ipRetry) });
+  if (ipRetry)
+    return respond({ error: "Too many AI requests from this network. Try again later." }, 429, {
+      "retry-after": String(ipRetry),
+    });
   const userRetry = takeAiRateLimit(`api:user:${identity.userId}`, 10);
-  if (userRetry) return respond({ error: "AI request limit reached. Try again in a minute." }, 429, { "retry-after": String(userRetry) });
+  if (userRetry)
+    return respond({ error: "AI request limit reached. Try again in a minute." }, 429, {
+      "retry-after": String(userRetry),
+    });
   if (path === "/api/ai/image") {
     const imageRetry = takeAiRateLimit(`api:image:${identity.userId}`, 3);
-    if (imageRetry) return respond({ error: "Image generation limit reached. Try again in a minute." }, 429, { "retry-after": String(imageRetry) });
+    if (imageRetry)
+      return respond({ error: "Image generation limit reached. Try again in a minute." }, 429, {
+        "retry-after": String(imageRetry),
+      });
   }
   if (!env.AI?.run) return respond({ error: "Workers AI is not configured." }, 503);
 
@@ -755,7 +813,10 @@ async function apiRoute(request, env, path) {
     const raw = await readBodyLimited(request, AI_MAX_BODY_BYTES);
     body = JSON.parse(raw);
   } catch (error) {
-    return respond({ error: error?.status === 413 ? "request body too large" : "invalid JSON body" }, error?.status || 400);
+    return respond(
+      { error: error?.status === 413 ? "request body too large" : "invalid JSON body" },
+      error?.status || 400,
+    );
   }
   try {
     if (path === "/api/ai/chat") return respond(await aiChatApi(body, env));
@@ -773,12 +834,16 @@ function sanitizeHistory(raw) {
     .filter((item) => item && (item.role === "user" || item.role === "assistant"))
     .filter((item) => typeof item.content === "string" && item.content.trim())
     .slice(-8)
-    .map((item) => ({ role: item.role, content: item.content.trim().slice(0, AI_MAX_MESSAGE_LENGTH) }));
+    .map((item) => ({
+      role: item.role,
+      content: item.content.trim().slice(0, AI_MAX_MESSAGE_LENGTH),
+    }));
 }
 
 async function llm(env, messages) {
   const result = await env.AI.run(AI_MODELS.chat, { messages, max_tokens: AI_MAX_TOKENS });
-  const response = typeof result === "string" ? result : result?.response || result?.result?.response;
+  const response =
+    typeof result === "string" ? result : result?.response || result?.result?.response;
   if (typeof response !== "string" || !response.trim()) throw new Error("empty AI response");
   return response.trim();
 }
@@ -786,7 +851,8 @@ async function llm(env, messages) {
 async function aiChatApi(body, env) {
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
-  if (prompt.length > AI_MAX_MESSAGE_LENGTH) throw Object.assign(new Error("prompt too long"), { status: 400 });
+  if (prompt.length > AI_MAX_MESSAGE_LENGTH)
+    throw Object.assign(new Error("prompt too long"), { status: 400 });
   const messages = [
     { role: "system", content: AI_SYSTEM_PROMPTS.ru },
     ...sanitizeHistory(body?.messages),
@@ -800,7 +866,8 @@ async function aiImageApi(body, env) {
   if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
   if (prompt.length > 900) throw Object.assign(new Error("prompt too long"), { status: 400 });
   const result = await env.AI.run(AI_MODELS.image, { prompt, steps: 4 });
-  if (typeof result?.image !== "string" || !result.image) throw new Error("model returned no image");
+  if (typeof result?.image !== "string" || !result.image)
+    throw new Error("model returned no image");
   return { image: `data:image/jpeg;base64,${result.image}` };
 }
 
@@ -812,15 +879,25 @@ async function enforceBotAiLimit(env, chatId, lang, operation, maxPerMinute) {
   await send(
     env,
     chatId,
-    lang === "en" ? "AI request limit reached. Please try again in a minute." : "Слишком много запросов к AI. Попробуйте через минуту.",
+    lang === "en"
+      ? "AI request limit reached. Please try again in a minute."
+      : "Слишком много запросов к AI. Попробуйте через минуту.",
   );
   return false;
 }
 
 async function aiChatCommand(env, chatId, prompt, lang) {
-  const value = String(prompt || "").trim().slice(0, AI_MAX_MESSAGE_LENGTH);
+  const value = String(prompt || "")
+    .trim()
+    .slice(0, AI_MAX_MESSAGE_LENGTH);
   if (!value) {
-    return send(env, chatId, lang === "en" ? "Usage: <code>/ai &lt;question&gt;</code>" : "Использование: <code>/ai &lt;вопрос&gt;</code>");
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "Usage: <code>/ai &lt;question&gt;</code>"
+        : "Использование: <code>/ai &lt;вопрос&gt;</code>",
+    );
   }
   if (!(await enforceBotAiLimit(env, chatId, lang, "chat", 10))) return;
   const key = `aihist:${chatId}`;
@@ -834,7 +911,13 @@ async function aiChatCommand(env, chatId, prompt, lang) {
     ]);
   } catch (error) {
     console.error("bot AI chat failed", error?.message || "unknown error");
-    return send(env, chatId, lang === "en" ? "🤖 AI is temporarily unavailable. Try again later." : "🤖 AI временно недоступен. Попробуйте позже.");
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "🤖 AI is temporarily unavailable. Try again later."
+        : "🤖 AI временно недоступен. Попробуйте позже.",
+    );
   }
   history.push({ role: "user", content: value }, { role: "assistant", content: reply });
   await env.CACHE?.put(key, JSON.stringify(history.slice(-8)), { expirationTtl: 86400 });
@@ -844,27 +927,51 @@ async function aiChatCommand(env, chatId, prompt, lang) {
 async function aiImageCommand(env, chatId, prompt, lang) {
   const value = String(prompt || "").trim();
   if (!value) {
-    return send(env, chatId, lang === "en" ? "Usage: <code>/image &lt;prompt&gt;</code>" : "Использование: <code>/image &lt;описание&gt;</code>");
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "Usage: <code>/image &lt;prompt&gt;</code>"
+        : "Использование: <code>/image &lt;описание&gt;</code>",
+    );
   }
   if (!(await enforceBotAiLimit(env, chatId, lang, "image", 3))) return;
-  const notice = await send(env, chatId, lang === "en" ? "🎨 Generating image…" : "🎨 Генерирую изображение…");
+  const notice = await send(
+    env,
+    chatId,
+    lang === "en" ? "🎨 Generating image…" : "🎨 Генерирую изображение…",
+  );
   try {
     const result = await env.AI.run(AI_MODELS.image, { prompt: value.slice(0, 900), steps: 4 });
-    if (typeof result?.image !== "string" || !result.image) throw new Error("model returned no image");
+    if (typeof result?.image !== "string" || !result.image)
+      throw new Error("model returned no image");
     const bytes = Uint8Array.from(atob(result.image), (character) => character.charCodeAt(0));
     const form = new FormData();
     form.append("chat_id", String(chatId));
     form.append("caption", `🎨 ${esc(value.slice(0, 180))}`);
     form.append("photo", new Blob([bytes], { type: "image/jpeg" }), "quasar-ai.jpg");
-    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: form });
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, {
+      method: "POST",
+      body: form,
+    });
     const resultBody = await response.json().catch(() => null);
-    if (!response.ok || !resultBody?.ok) throw new Error("Telegram could not send the generated image");
+    if (!response.ok || !resultBody?.ok)
+      throw new Error("Telegram could not send the generated image");
   } catch (error) {
     console.error("bot AI image failed", error?.message || "unknown error");
-    await send(env, chatId, lang === "en" ? "⚠️ Image generation is temporarily unavailable." : "⚠️ Генерация изображения временно недоступна.");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Image generation is temporarily unavailable."
+        : "⚠️ Генерация изображения временно недоступна.",
+    );
   }
   if (notice?.result?.message_id) {
-    await telegram(env, "deleteMessage", { chat_id: chatId, message_id: notice.result.message_id }).catch(() => {});
+    await telegram(env, "deleteMessage", {
+      chat_id: chatId,
+      message_id: notice.result.message_id,
+    }).catch(() => {});
   }
 }
 
@@ -873,7 +980,8 @@ async function aiAudioBytes(result) {
     return new Uint8Array(await new Response(result).arrayBuffer());
   }
   if (result instanceof ArrayBuffer) return new Uint8Array(result);
-  if (ArrayBuffer.isView(result)) return new Uint8Array(result.buffer, result.byteOffset, result.byteLength);
+  if (ArrayBuffer.isView(result))
+    return new Uint8Array(result.buffer, result.byteOffset, result.byteLength);
   if (typeof result?.audio === "string" && result.audio) {
     return Uint8Array.from(atob(result.audio), (character) => character.charCodeAt(0));
   }
@@ -883,18 +991,36 @@ async function aiAudioBytes(result) {
 async function aiTtsCommand(env, chatId, text, lang) {
   const value = String(text || "").trim();
   if (!value) {
-    return send(env, chatId, lang === "en" ? "Usage: <code>/tts &lt;text&gt;</code> (English only)" : "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.");
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "Usage: <code>/tts &lt;text&gt;</code> (English only)"
+        : "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.",
+    );
   }
-  if (lang !== "en") return send(env, chatId, "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.");
+  if (lang !== "en")
+    return send(
+      env,
+      chatId,
+      "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.",
+    );
   if (!(await enforceBotAiLimit(env, chatId, lang, "tts", 3))) return;
   try {
-    const result = await env.AI.run(AI_MODELS.tts, { text: value.slice(0, 900), speaker: "luna", encoding: "mp3" });
+    const result = await env.AI.run(AI_MODELS.tts, {
+      text: value.slice(0, 900),
+      speaker: "luna",
+      encoding: "mp3",
+    });
     const bytes = await aiAudioBytes(result);
     const form = new FormData();
     form.append("chat_id", String(chatId));
     form.append("title", "QUASAR AI · TTS");
     form.append("audio", new Blob([bytes], { type: "audio/mpeg" }), "quasar-tts.mp3");
-    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAudio`, { method: "POST", body: form });
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAudio`, {
+      method: "POST",
+      body: form,
+    });
     const resultBody = await response.json().catch(() => null);
     if (!response.ok || !resultBody?.ok) throw new Error("Telegram could not send generated audio");
   } catch (error) {
@@ -936,7 +1062,12 @@ async function readResponseBytes(response, maxBytes) {
 async function telegramFile(env, fileId, maxBytes) {
   const info = await telegram(env, "getFile", { file_id: fileId });
   const filePath = info.result?.file_path;
-  if (typeof filePath !== "string" || !filePath || filePath.startsWith("/") || filePath.includes("..")) {
+  if (
+    typeof filePath !== "string" ||
+    !filePath ||
+    filePath.startsWith("/") ||
+    filePath.includes("..")
+  ) {
     throw new Error("Telegram returned an invalid file path");
   }
   const response = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`);
@@ -961,10 +1092,24 @@ async function aiTranscribe(env, message, lang) {
     const audio = await telegramFile(env, file.file_id, 20_000_000);
     const result = await env.AI.run(AI_MODELS.stt, { audio });
     const transcription = String(result?.text || "").trim();
-    await send(env, chatId, transcription ? `🎙 ${esc(transcription)}` : lang === "en" ? "🤷 Could not transcribe this recording." : "🤷 Не удалось распознать речь.");
+    await send(
+      env,
+      chatId,
+      transcription
+        ? `🎙 ${esc(transcription)}`
+        : lang === "en"
+          ? "🤷 Could not transcribe this recording."
+          : "🤷 Не удалось распознать речь.",
+    );
   } catch (error) {
     console.error("bot AI transcription failed", error?.message || "unknown error");
-    await send(env, chatId, lang === "en" ? "⚠️ Speech transcription is temporarily unavailable." : "⚠️ Распознавание речи временно недоступно.");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Speech transcription is temporarily unavailable."
+        : "⚠️ Распознавание речи временно недоступно.",
+    );
   }
 }
 
@@ -981,7 +1126,13 @@ async function aiVisionMessage(env, message, lang) {
         {
           role: "user",
           content: [
-            { type: "text", text: lang === "en" ? "Briefly describe this image." : "Кратко опиши, что изображено на этой картинке." },
+            {
+              type: "text",
+              text:
+                lang === "en"
+                  ? "Briefly describe this image."
+                  : "Кратко опиши, что изображено на этой картинке.",
+            },
             { type: "image_url", image_url: { url: imageUrl } },
           ],
         },
@@ -990,9 +1141,23 @@ async function aiVisionMessage(env, message, lang) {
       reasoning_effort: "low",
     });
     const reply = String(result?.response || "").trim();
-    await send(env, chatId, reply ? `👁 ${esc(reply)}` : lang === "en" ? "🤷 Could not describe this photo." : "🤷 Не удалось описать фото.");
+    await send(
+      env,
+      chatId,
+      reply
+        ? `👁 ${esc(reply)}`
+        : lang === "en"
+          ? "🤷 Could not describe this photo."
+          : "🤷 Не удалось описать фото.",
+    );
   } catch (error) {
     console.error("bot AI vision failed", error?.message || "unknown error");
-    await send(env, chatId, lang === "en" ? "⚠️ Image description is temporarily unavailable." : "⚠️ Описание изображения временно недоступно.");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Image description is temporarily unavailable."
+        : "⚠️ Описание изображения временно недоступно.",
+    );
   }
 }
