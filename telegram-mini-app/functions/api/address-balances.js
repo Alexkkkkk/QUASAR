@@ -64,7 +64,13 @@ function hashKeyPart(value) {
   return Math.abs(hash).toString(36);
 }
 
-async function rpcCall(method, params, apiKey) {
+const RATE_LIMIT_RETRY_MS = 3_000;
+
+// Возвращает сырой result из v2 jsonRPC. Важно: `getAddressBalance` отвечает
+// простой десятичной строкой, а не getter-стеком, поэтому проверять
+// Array.isArray(result.stack) здесь нельзя — иначе любой успешный ответ
+// падал с «Toncenter HTTP 200» и в UI печаталось «н/д».
+async function rpcCall(method, params, apiKey, attempt = 0) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -98,14 +104,20 @@ async function rpcCall(method, params, apiKey) {
     if (throttled) {
       const retryHeader = Number(response.headers.get('Retry-After'));
       const retryAfter = Number.isFinite(retryHeader) && retryHeader > 0 ? Math.ceil(retryHeader) : 10;
+      // Без TONCENTER_API_KEY публичный лимит Toncenter частый: одна повторная
+      // попытка после короткой паузы спасает часть адресов от «н/д».
+      if (attempt === 0) {
+        await delay(RATE_LIMIT_RETRY_MS);
+        return rpcCall(method, params, apiKey, attempt + 1);
+      }
       throw new RpcError('Toncenter временно ограничил частоту запросов (HTTP 429)', 429, retryAfter);
     }
 
     const result = payload?.result;
-    if (!response.ok || !Array.isArray(result?.stack) || result.exit_code !== 0) {
-      throw new RpcError(payload?.error?.message ?? result?.description ?? `Toncenter HTTP ${response.status}`);
+    if (!response.ok || result === undefined || result === null) {
+      throw new RpcError(payload?.error?.message ?? `Toncenter HTTP ${response.status}`);
     }
-    return result.stack;
+    return result;
   } catch (error) {
     if (error instanceof RpcError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') {
@@ -117,9 +129,20 @@ async function rpcCall(method, params, apiKey) {
   }
 }
 
-function extractNumber(stack, method) {
-  const item = stack?.[0];
-  const value = Array.isArray(item) ? item[1] : item?.value;
+// Поддерживаем оба формата ответа Toncenter:
+//  • getAddressBalance  → "1394067367" (строка)
+//  • getAddressInformation → { balance: "1394067367", state, code, ... }
+//  • runGetMethod-стек → [{ type: 'num', value: '...' }]
+function extractNumber(result, method) {
+  let value;
+  if (typeof result === 'string' || typeof result === 'number' || typeof result === 'bigint') {
+    value = result;
+  } else if (Array.isArray(result)) {
+    const item = result[0];
+    value = Array.isArray(item) ? item[1] : item?.value;
+  } else if (result && typeof result === 'object') {
+    value = result.balance ?? result.value;
+  }
   if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'bigint') {
     throw new RpcError(`${method}: некорректный числовой ответ`);
   }
@@ -127,8 +150,15 @@ function extractNumber(stack, method) {
 }
 
 async function getTonBalance(address, apiKey) {
-  const stack = await rpcCall('getAddressBalance', { address }, apiKey);
-  return extractNumber(stack, 'getAddressBalance');
+  try {
+    const result = await rpcCall('getAddressBalance', { address }, apiKey);
+    return extractNumber(result, 'getAddressBalance');
+  } catch (error) {
+    // Фолбэк: некоторые зеркала v2 поддерживают только getAddressInformation.
+    if (!(error instanceof RpcError) || error.status === 429) throw error;
+    const result = await rpcCall('getAddressInformation', { address }, apiKey);
+    return extractNumber(result, 'getAddressInformation');
+  }
 }
 
 async function getQsrBalance(ownerAddress, apiKey) {
