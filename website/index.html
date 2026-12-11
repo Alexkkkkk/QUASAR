@@ -63,7 +63,29 @@
                 <div class="stat-label">Yield is not guaranteed</div>
             </div>
         </section>
-        
+
+        <!-- Local AI Layer (no keys, no LLM tokens) -->
+        <section class="ai-section" id="ai-layer">
+            <div class="ai-head">
+                <h2>Local AI Layer</h2>
+                <span class="ai-badge">NO API KEYS · NO LLM TOKENS · LIVE</span>
+            </div>
+            <p class="ai-subtitle">
+                In-browser analytics over live TON testnet metrics: trends, z-score anomaly detection and
+                linear-regression forecasts are computed locally. Read-only public Toncenter queries — no keys,
+                no backend, no wallet access.
+            </p>
+            <div class="ai-summary" id="ai-summary" role="status" aria-live="polite">
+                Local AI layer is reading live TON testnet metrics…
+            </div>
+            <div class="ai-metric-grid" id="ai-metric-grid"></div>
+            <div class="ai-health-row">
+                <span id="ai-health"></span>
+                <span id="ai-updated"></span>
+            </div>
+            <p class="ai-footnote">read-only · z-score anomalies · linear-regression forecast · 60 s polling · history stays in your browser</p>
+        </section>
+
         <!-- Features -->
         <section class="features" id="features">
             <h2>Cosmic Features</h2>
@@ -211,6 +233,7 @@
     <script src="./vendor/tonconnect-ui-3.0.2.min.js"></script>
     <script src="config.js"></script>
     <script src="amounts.js"></script>
+    <script src="ai-layer.js"></script>
     <script type="module" src="./vendor/tonconnect.bundle.js"></script>
     <script>
         // Generate starfield
