@@ -52,3 +52,22 @@ reviewer только читает, проверяет и подписывает
 - Наличие зелёного CI не является подписью и не закрывает строки.
 - Этот пакет не меняет `docs/RELEASE_GATES_STATUS.md`; статус Gate 4 остаётся
   `OPEN — HUMAN` до подписанного экземпляра.
+
+## 6. Что branch protection реально требует (проверено через API)
+
+Снято с ruleset `QUASAR main protection` (target `branch`, enforcement `active`):
+
+| Параметр | Значение | Следствие |
+|---|---|---|
+| `required_approving_review_count` | `0` | merge PR #470 технически не требует approve — `mergeable_state` станет `clean` после зелёных checks |
+| `required_status_checks` | 6 контекстов, `strict_required_status_checks_policy=true` | `blocked` снимется зелёными checks, а не «сам по себе» |
+| `required_review_thread_resolution` | `false` | открытый комментарий ревью не блокирует merge |
+| `non_fast_forward`, `deletion`, `creation` | запрещены | прямой push в `main` и force-push невозможны |
+
+Фактический вывод: **заявление «blocked снимется само, когда дождутся checks» верно
+только в части checks** — approve не требуется вообще, поэтому второй человек
+для merge не нужен. Это следует читать как разрыв: Gate 4 требует независимого
+reviewer'а, а технически merge проходит без ревью. Техническая защита здесь —
+только зелёные checks и `enforce_admins`, поэтому Gate 4 остаётся человеческим
+обязательством, а не техническим ограничением; при желании закрыть разрыв нужно
+поднять `required_approving_review_count` до 1 отдельным изменением настроек.

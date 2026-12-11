@@ -1,0 +1,37 @@
+{
+  "schema": "quasar.gate6.signer-enforcement/v1",
+  "decision": "PENDING",
+  "decided_by": null,
+  "decided_at": null,
+  "rationale": "F-6.1: в Tolk-контрактах нет порогов мультисига — роль это один адрес. Политика 3-of-5 / 2-of-3 / 1+ротация исполняется только если в слоте роли стоит внешний multisig-кошелёк. Выбор между (a) внешний multisig-кошелёк и (b) политика не enforced не принят; Gate 6 остаётся OPEN — HUMAN при любом из двух путей, пока путь не выбран, а пороги не прочитаны из сети.",
+  "paths": {
+    "a": "EXTERNAL_MULTISIG — адрес роли принадлежит мультисиг-кошельку с объявленными порогами; проверка check_signer_policy_roles.py требует address, kind != eoa, code_hash и уникальность адресов",
+    "b": "NOT_ENFORCED — SIGNER_MULTISIG_POLICY.md помечается как не исполняемая контрактами; требует решения governance и правки политики"
+  },
+  "roles": {
+    "owner/admin": {
+      "address": null,
+      "kind": null,
+      "code_hash": null,
+      "threshold": "3-of-5"
+    },
+    "emergency guardian": {
+      "address": null,
+      "kind": null,
+      "code_hash": null,
+      "threshold": "2-of-3"
+    },
+    "treasury": {
+      "address": null,
+      "kind": null,
+      "code_hash": null,
+      "threshold": "2-of-3"
+    },
+    "AI oracle": {
+      "address": null,
+      "kind": null,
+      "code_hash": null,
+      "threshold": "1 signer + rotation <= 90d"
+    }
+  }
+}
