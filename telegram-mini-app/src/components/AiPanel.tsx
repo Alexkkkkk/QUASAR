@@ -1,42 +1,68 @@
-import { useRef, useState } from 'react';
-import { getInitData } from '../lib/telegram';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getInitData, hasTelegramContext } from '../lib/telegram';
+import { createRemoteProvider, generateArt, generateAuto, SUGGESTIONS } from '../lib/ai';
+import type { ChatTurn } from '../lib/ai/types';
+import { fetchAddressBalances, type BalancesPayload } from '../lib/balances';
+import { fetchProtocolSnapshot, type ProtocolSnapshot } from '../lib/toncenter';
 
-const API_BASE = 'https://quasar-bot.quasar-kander.workers.dev';
 const GREETING =
-  'Привет! Я AI-ассистент QUASAR. Спросите о протоколе, контрактах, пуле или TON — отвечу кратко. ⚠️ Проект в testnet и не проходил аудит.';
+  'Привет! Я локальный AI-слой QUASAR: отвечаю по фактам репозитория без внешних моделей и ключей. Спросите про пул, контракты, фарминг, риски или про сам этот слой. ⚠️ Проект в testnet и не проходил аудит.';
 
 type Mode = 'chat' | 'image';
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
+
+interface ChatMessage extends ChatTurn {
+  provider?: string;
 }
 
-async function callAi<T>(path: string, payload: Record<string, unknown>): Promise<T> {
-  const initData = getInitData();
-  if (!initData) throw new Error('Откройте приложение через Telegram, чтобы пользоваться AI.');
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'X-Telegram-Init-Data': initData,
-    },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json().catch(() => ({ error: 'AI-сервис недоступен' }));
-  if (!response.ok) {
-    throw new Error(String((data as { error?: string }).error || 'AI-сервис недоступен'));
+function buildMetrics(snapshot: ProtocolSnapshot | null, balances: BalancesPayload | null) {
+  if (!snapshot && !balances) return null;
+  const contractBalances: Record<string, { ton: string | null; qsr: string | null; error?: string }> = {};
+  for (const [address, entry] of Object.entries(balances?.balances ?? {})) {
+    contractBalances[`${address.slice(0, 8)}…`] = { ton: entry.ton, qsr: entry.qsr, error: entry.error };
   }
-  return data as T;
+  return {
+    fetchedAt: (snapshot?.fetchedAt ?? (balances ? new Date(balances.fetchedAt) : null))?.toISOString() ?? '',
+    tonReserve: snapshot ? snapshot.tonReserve.toString() : '',
+    qsrReserve: snapshot ? snapshot.qsrReserve.toString() : '',
+    lpSupply: snapshot ? snapshot.lpSupply.toString() : '',
+    farmStaked: snapshot ? snapshot.farmStaked.toString() : '',
+    stale: snapshot?.stale === true || balances?.stale === true,
+    balances: contractBalances,
+  };
 }
+
+const INITIAL: ChatMessage[] = [{ role: 'assistant', content: GREETING, provider: 'local-rules' }];
 
 export function AiPanel() {
   const [mode, setMode] = useState<Mode>('chat');
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [chat, setChat] = useState<ChatMessage[]>([{ role: 'assistant', content: GREETING }]);
+  const [chat, setChat] = useState<ChatMessage[]>(INITIAL);
   const [image, setImage] = useState('');
-  const historyRef = useRef<ChatMessage[]>([{ role: 'assistant', content: GREETING }]);
+  const [artSeed, setArtSeed] = useState<number | null>(null);
+  const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
+  const [balances, setBalances] = useState<BalancesPayload | null>(null);
+  const historyRef = useRef<ChatMessage[]>(INITIAL);
+  const telegram = typeof window !== 'undefined' && hasTelegramContext();
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      fetchProtocolSnapshot().then((value) => { if (!cancelled) setSnapshot(value); }).catch(() => {});
+      fetchAddressBalances().then((value) => { if (!cancelled) setBalances(value); }).catch(() => {});
+    };
+    load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const metrics = useMemo(() => buildMetrics(snapshot, balances), [snapshot, balances]);
 
   const submit = async () => {
     const value = prompt.trim();
@@ -47,21 +73,23 @@ export function AiPanel() {
       if (mode === 'chat') {
         setChat((previous) => [...previous, { role: 'user', content: value }]);
         setPrompt('');
-        const data = await callAi<{ reply: string }>('/api/ai/chat', {
-          prompt: value,
-          messages: historyRef.current.slice(-8),
-        });
-        const reply = String(data.reply || 'Не удалось получить ответ.');
-        const turn: ChatMessage[] = [
+        const remote = telegram ? createRemoteProvider({ initData: getInitData(), metrics }) : null;
+        const history: ChatTurn[] = historyRef.current.slice(-8).map(({ role, content }) => ({ role, content }));
+        const { result, remoteError, usedRemote } = await generateAuto({ prompt: value, history, metrics, remote });
+        const reply = result.reply;
+        const next: ChatMessage[] = [
           ...historyRef.current,
           { role: 'user', content: value },
-          { role: 'assistant', content: reply },
+          { role: 'assistant', content: reply, provider: result.provider },
         ];
-        historyRef.current = turn.slice(-8);
-        setChat((previous) => [...previous, { role: 'assistant', content: reply }]);
+        historyRef.current = next.slice(-8);
+        setChat((previous) => [...previous, { role: 'assistant', content: reply, provider: result.provider }]);
+        if (remoteError) setError(`Внешняя модель недоступна (${remoteError}) — ответ собран локально.`);
+        else if (!usedRemote) setError('');
       } else {
-        const data = await callAi<{ image: string }>('/api/ai/image', { prompt: value });
-        setImage(String(data.image || ''));
+        const art = generateArt(value);
+        setImage(art.image);
+        setArtSeed(art.seed);
         setPrompt('');
       }
     } catch (reason) {
@@ -99,17 +127,40 @@ export function AiPanel() {
           {chat.map((message, index) => (
             <div key={index} className={`ai-bubble ${message.role}`}>
               {message.content}
+              {message.role === 'assistant' && message.provider && (
+                <span className="ai-provider-tag">{message.provider === 'workers-ai' ? 'workers ai' : 'локально'}</span>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      {mode === 'image' && image && <img className="ai-image" src={image} alt="AI-генерация по запросу" />}
+      {mode === 'image' && image && (
+        <figure className="ai-art">
+          <img className="ai-image" src={image} alt="Процедурная генерация по запросу" />
+          {artSeed !== null && <figcaption className="ai-caption">процедурный генератор · seed {artSeed}</figcaption>}
+        </figure>
+      )}
+
       {error && (
         <p className="ai-error" role="status">
           ⚠️ {error}
         </p>
       )}
+
+      <div className="ai-suggestions">
+        {SUGGESTIONS.slice(0, 4).map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            className="ai-suggestion"
+            disabled={busy}
+            onClick={() => setPrompt(suggestion)}
+          >
+            {suggestion}
+          </button>
+        ))}
+      </div>
 
       <form
         className="ai-input-row"
@@ -132,7 +183,7 @@ export function AiPanel() {
         </button>
       </form>
       <p className="ai-caption">
-        Workers AI · Telegram initData verification · без доступа к кошельку · только testnet
+        Локальный движок: retrieval + правила, без ключей и без сети · Workers AI подключается сам, только если доступен · только testnet
       </p>
     </section>
   );
