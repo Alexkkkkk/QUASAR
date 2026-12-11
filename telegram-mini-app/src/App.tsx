@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
+import { useAddressBalances } from './lib/balances';
+import { BalanceChip } from './components/Balance';
 import { AiPanel } from './components/AiPanel';
 import { MonitoringPanel } from './components/MonitoringPanel';
 import { ProtocolPanel } from './components/ProtocolPanel';
@@ -12,6 +14,7 @@ const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin)
 function MiniApp() {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const [telegramContext, setTelegramContext] = useState(false);
+  const balances = useAddressBalances(true);
 
   useEffect(() => {
     const cleanup = initializeTelegramWebApp();
@@ -114,23 +117,34 @@ function MiniApp() {
         </div>
         <p className="section-caption">Адреса подтверждены в testnet evidence репозитория; проверяйте текущий статус по ссылкам TonScan.</p>
         <div className="contract-list">
-          {CONTRACTS.map((contract) => (
-            <article className="contract-row" key={contract.name}>
-              <div className="contract-symbol" aria-hidden="true">Q</div>
-              <div className="contract-copy">
-                <div className="contract-title-line">
-                  <strong>{contract.name}</strong>
-                  <span className="contract-network">TESTNET</span>
+          {CONTRACTS.map((contract) => {
+            const balance = balances.data?.balances[contract.address];
+            return (
+              <article className="contract-row" key={contract.name}>
+                <div className="contract-symbol" aria-hidden="true">Q</div>
+                <div className="contract-copy">
+                  <div className="contract-title-line">
+                    <strong>{contract.name}</strong>
+                    <span className="contract-network">TESTNET</span>
+                  </div>
+                  <span className="contract-role">{contract.role}</span>
+                  <code>{contract.address.slice(0, 9)}…{contract.address.slice(-7)}</code>
+                  <BalanceChip
+                    ton={balance?.ton ?? null}
+                    loading={balances.loading}
+                    error={balances.error ?? balance?.error ?? null}
+                  />
                 </div>
-                <span className="contract-role">{contract.role}</span>
-                <code>{contract.address.slice(0, 9)}…{contract.address.slice(-7)}</code>
-              </div>
-              <a className="explorer-link" href={getExplorerUrl(contract.address)} target="_blank" rel="noreferrer" aria-label={`Открыть ${contract.name} в TonScan`}>
-                ↗
-              </a>
-            </article>
-          ))}
+                <a className="explorer-link" href={getExplorerUrl(contract.address)} target="_blank" rel="noreferrer" aria-label={`Открыть ${contract.name} в TonScan`}>
+                  ↗
+                </a>
+              </article>
+            );
+          })}
         </div>
+        {balances.error && (
+          <p className="balances-status" role="status">Балансы: {balances.error} Повтор при следующем обновлении страницы.</p>
+        )}
       </section>
 
       <aside className="safety-note">
