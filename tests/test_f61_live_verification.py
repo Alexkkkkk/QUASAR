@@ -134,7 +134,9 @@ class LiveBypassTest(unittest.TestCase):
 
     def test_usdt_master_is_not_a_multisig_wallet(self) -> None:
         _, errors = live.verify(single_address_matrix(USDT_MASTER))
-        self.assertTrue(any("not a multisig" in error or "balance" in error for error in errors), errors)
+        self.assertTrue(
+            any("not a multisig" in error or "balance" in error for error in errors), errors
+        )
 
     def test_v4_wallet_is_rejected(self) -> None:
         _, errors = live.verify(single_address_matrix(V4_WALLET))

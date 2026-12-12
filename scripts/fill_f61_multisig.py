@@ -56,7 +56,9 @@ def probe(live, role: str, address: str) -> dict:
     info = live.account(address)
     status = str(info.get("status") or "").lower()
     if status != "active":
-        raise live.CheckFailed(f"{role}: {address} имеет статус {status or 'unknown'}, нужен active")
+        raise live.CheckFailed(
+            f"{role}: {address} имеет статус {status or 'unknown'}, нужен active"
+        )
     try:
         balance = int(info.get("balance") or 0)
     except (TypeError, ValueError) as exc:
@@ -98,10 +100,14 @@ def main() -> int:
     parser.add_argument("--guardian", required=True, help="адрес мультисига guardian (2-of-3)")
     parser.add_argument("--treasury", required=True, help="адрес мультисига treasury (2-of-3)")
     parser.add_argument("--oracle", required=True, help="адрес кошелька AI oracle (1 подписант)")
-    parser.add_argument("--kind", default="multisig", help="значение kind для записи (по умолчанию multisig)")
+    parser.add_argument(
+        "--kind", default="multisig", help="значение kind для записи (по умолчанию multisig)"
+    )
     parser.add_argument("--decided-by", default="Alexkkkkk", help="кто фиксирует решение")
     parser.add_argument("--file", type=Path, default=DECISION_FILE)
-    parser.add_argument("--dry-run", action="store_true", help="показать результат, не записывая файл")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="показать результат, не записывая файл"
+    )
     args = parser.parse_args()
 
     supplied = {
@@ -150,7 +156,7 @@ def main() -> int:
 
     data = json.loads(args.file.read_text(encoding="utf-8"))
     roles = data.get("roles") if isinstance(data.get("roles"), dict) else {}
-    now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    now = datetime.datetime.now(datetime.UTC).replace(microsecond=0)
     data["decision"] = "EXTERNAL_MULTISIG"
     data["decided_by"] = args.decided_by
     data["decided_at"] = now.isoformat().replace("+00:00", "Z")
