@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-09. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
+Date: 2026-12-12. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -30,6 +30,45 @@ it never substitutes a human signature or an on-chain fact.
 | 16 | Independent security audit of Tolk/Acton 3.0.0 | **OPEN — HUMAN** | External/qualified internal audit per `MAINNET_READINESS_CHECKLIST.md` §3; remediation loop with the same reproducibility gates | governance |
 | 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
+
+## CI merge enforcement (ruleset `QUASAR main protection`, id 24596486)
+
+Read from the GitHub API on 2026-12-12 (`updated_at` `2026-12-12T10:27:11Z`).
+This section exists because a gate that is only described in prose is not a
+gate: every value below was re-read from the API rather than asserted.
+
+| Rule | Actual value | Consequence |
+|---|---|---|
+| `required_status_checks` | **7 contexts**: `validate / verify`, `CodeQL`, `Tests (contracts)`, `Tests (dapp)`, `Tests (python)`, `review`, `f61-decision` | any required check that is not green blocks merge (while the F-6.1 decision was undecided the `f61-decision` check failed closed); earlier revisions of this document described six contexts, before `f61-decision` was added |
+| `strict_required_status_checks_policy` | `true` | the head branch must be up to date with `main`, so a green run on a stale branch does not count |
+| `pull_request` rule | `required_approving_review_count: 0` | **Gate 4 is not technically enforced.** Merge requires a PR and green checks, but no human approval |
+| `non_fast_forward`, `deletion`, `creation`, `required_linear_history` | enforced | force-push, branch deletion and direct commits to `main` are blocked |
+
+Gate 4 therefore stays **OPEN** in the precise sense that the review is required
+by policy and by `docs/INTERNAL_REVIEW_CHECKLIST.md`, but **not** by the
+ruleset: an approval is documentation, not a merge precondition. Raising
+`required_approving_review_count` to `1` would close the technical half, and it
+is deliberately **not** applied here: on a single-maintainer repository it also
+blocks every merge the maintainer performs until a second GitHub identity with
+write access approves, so raising it is an owner decision about workflow, not a
+repository fix.
+
+`f61-decision` runs `.github/workflows/gate-enforcement.yml`, which executes
+`scripts/check_f61_decided.py` and exits non-zero while
+`docs/gate6/signer-enforcement.json` records `decision: PENDING`. The decision is
+now recorded as path (b) `NOT_ENFORCED` (2026-12-12): no threshold logic over a
+signer set exists in `tolk/contracts/`, so the policy in
+[`SIGNER_MULTISIG_POLICY.md`](SIGNER_MULTISIG_POLICY.md) is **not enforced by the
+contracts** and the §1 thresholds are a requirement on the *type* of the address
+placed in a role slot. Gate 6 therefore stays **OPEN — HUMAN**; only the
+fail-closed decision check is satisfied, and nothing here asserts a deployed
+multisig or key custody. Path (a) `EXTERNAL_MULTISIG` remains the target and is a
+one-file change once four real N-of-M wallets exist: fill `address`, `kind` and
+the on-chain `code_hash` per role, then flip `decision`. While the decision was
+`PENDING` every PR - including a one-line typo fix - was blocked; that was the
+intended fail-closed state, not a defect. The F-6.1 unit tests run before the
+decision step so that a failing decision check still leaves real test evidence in
+CI instead of a `skipped` test step.
 
 ## Technical remediation ledger
 

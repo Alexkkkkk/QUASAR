@@ -6,8 +6,11 @@ Date: 2026-12-08. Scope: Tolk generation (Acton 1.2.1) contracts and release too
 > **Enforcement status: NOT ENFORCED IN CONTRACTS (F-6.1).** No threshold logic
 > (`multisig` / `threshold` / `signature` over a signer set) exists in
 > `tolk/contracts/`. Each role slot holds **one address**. The thresholds in §1
-> therefore bind only if that address is an external multisig wallet — an
-> architecture decision that is **PENDING**, tracked in
+> therefore bind only if that address is an external multisig wallet. The
+> architecture decision is **recorded as (b) `NOT_ENFORCED`** (2026-12-12) —
+> the policy is **not executed by the contracts**, exactly as this paragraph
+> states; path (a) remains the owner's target and requires real N-of-M wallets.
+> Tracked in
 > [`gate6/signer-enforcement.json`](gate6/signer-enforcement.json) and
 > [`GATE6_ROLE_MATRIX.md`](GATE6_ROLE_MATRIX.md) §2.1. Until that decision is
 > recorded, this document must be read as a **requirement on the type of the
@@ -68,11 +71,17 @@ is the containment window; guardian cancel is the kill switch.
 
 ## 5. Verification checklist before launch (human)
 
-- [ ] F-6.1 decision recorded: (a) external multisig wallet for role slots, or
-  (b) policy marked not-enforced — `docs/gate6/signer-enforcement.json`.
-- [ ] Owner/admin multisig deployed on-chain, threshold matches this policy.
-- [ ] Guardian multisig deployed, distinct custody, pause drill executed on testnet.
-- [ ] Treasury multisig deployed, receives-only behavior verified.
+- [x] F-6.1 decision recorded: **(b) policy marked not-enforced** — the policy is
+  **not enforced by the deployed contracts**; no threshold logic exists in
+  `tolk/contracts/`, so §1 thresholds are a requirement on the *type* of the
+  address in the slot. See `docs/gate6/signer-enforcement.json` (decision
+  `NOT_ENFORCED`, 2026-12-12).
+- [ ] **[only under path (a)]** Owner/admin multisig deployed on-chain, threshold
+  matches this policy. Not executed today — no multisig wallet exists.
+- [ ] **[only under path (a)]** Guardian multisig deployed, distinct custody, pause
+  drill executed on testnet. Not executed today — no multisig wallet exists.
+- [ ] **[only under path (a)]** Treasury multisig deployed, receives-only behavior
+  verified. Not executed today — no multisig wallet exists.
 - [ ] Oracle key caps verified in source; rotation date recorded.
 - [ ] `get_min_delay()` ≥ 259200 s on the deployed master.
 - [ ] All of the above recorded in the release evidence pack.
