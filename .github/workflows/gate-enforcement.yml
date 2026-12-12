@@ -1,0 +1,27 @@
+name: QUASAR gate enforcement
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-enforcement-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  f61-decision:
+    name: f61-decision
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate F-6.1 decision
+        run: python3 scripts/check_f61_decided.py
+      - name: Run F-6.1 unit tests
+        run: python3 -m unittest tests/test_f61_decision_gate.py -v
