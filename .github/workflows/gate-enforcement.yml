@@ -29,3 +29,10 @@ jobs:
         run: python3 -m unittest tests/test_f61_decision_gate.py -v
       - name: Validate F-6.1 decision
         run: python3 scripts/check_f61_decided.py
+      - name: Live verification of path (a) signer wallets
+        # Offline decision check accepts any well-formed address; this step
+        # re-derives the facts from the chain. It is a no-op while the decision
+        # is NOT_ENFORCED and fails closed once EXTERNAL_MULTISIG is claimed.
+        run: python3 scripts/verify_f61_live.py
+      - name: Unit tests for live verification
+        run: python3 -m unittest tests/test_f61_live_verification.py -v
