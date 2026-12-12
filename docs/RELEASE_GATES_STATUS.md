@@ -39,7 +39,7 @@ gate: every value below was re-read from the API rather than asserted.
 
 | Rule | Actual value | Consequence |
 |---|---|---|
-| `required_status_checks` | **7 contexts**: `validate / verify`, `CodeQL`, `Tests (contracts)`, `Tests (dapp)`, `Tests (python)`, `review`, `f61-decision` | a PENDING or failing check blocks merge; earlier revisions of this document described six contexts, before `f61-decision` was added |
+| `required_status_checks` | **7 contexts**: `validate / verify`, `CodeQL`, `Tests (contracts)`, `Tests (dapp)`, `Tests (python)`, `review`, `f61-decision` | any required check that is not green blocks merge (while the F-6.1 decision was undecided the `f61-decision` check failed closed); earlier revisions of this document described six contexts, before `f61-decision` was added |
 | `strict_required_status_checks_policy` | `true` | the head branch must be up to date with `main`, so a green run on a stale branch does not count |
 | `pull_request` rule | `required_approving_review_count: 0` | **Gate 4 is not technically enforced.** Merge requires a PR and green checks, but no human approval |
 | `non_fast_forward`, `deletion`, `creation`, `required_linear_history` | enforced | force-push, branch deletion and direct commits to `main` are blocked |
@@ -55,12 +55,20 @@ repository fix.
 
 `f61-decision` runs `.github/workflows/gate-enforcement.yml`, which executes
 `scripts/check_f61_decided.py` and exits non-zero while
-`docs/gate6/signer-enforcement.json` records `decision: PENDING`. Until the owner
-records path (a) `EXTERNAL_MULTISIG` or path (b) `NOT_ENFORCED`, every PR -
-including a one-line typo fix - is blocked. That is the intended fail-closed
-state, not a defect. The F-6.1 unit tests run before the decision step so that a
-failing decision check still leaves real test evidence in CI instead of a
-`skipped` test step.
+`docs/gate6/signer-enforcement.json` records `decision: PENDING`. The decision is
+now recorded as path (b) `NOT_ENFORCED` (2026-12-12): no threshold logic over a
+signer set exists in `tolk/contracts/`, so the policy in
+[`SIGNER_MULTISIG_POLICY.md`](SIGNER_MULTISIG_POLICY.md) is **not enforced by the
+contracts** and the §1 thresholds are a requirement on the *type* of the address
+placed in a role slot. Gate 6 therefore stays **OPEN — HUMAN**; only the
+fail-closed decision check is satisfied, and nothing here asserts a deployed
+multisig or key custody. Path (a) `EXTERNAL_MULTISIG` remains the target and is a
+one-file change once four real N-of-M wallets exist: fill `address`, `kind` and
+the on-chain `code_hash` per role, then flip `decision`. While the decision was
+`PENDING` every PR - including a one-line typo fix - was blocked; that was the
+intended fail-closed state, not a defect. The F-6.1 unit tests run before the
+decision step so that a failing decision check still leaves real test evidence in
+CI instead of a `skipped` test step.
 
 ## Technical remediation ledger
 
