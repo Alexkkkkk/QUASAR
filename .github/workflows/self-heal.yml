@@ -1,16 +1,17 @@
 name: QUASAR Self-Heal
 
-# Автоматический цикл починки: при падении CI / по расписанию / вручную.
+# Автоматический цикл починки: при падении CI / по расписанию / вручную / по /fix.
 # Фиксер не мержит в main сам — только открывает PR, который обязан пройти CI.
 
 on:
   workflow_run:
+    # Имена должны совпадать с `name:` целевых workflow, иначе триггер не сработает.
     workflows:
       - "QUASAR CI"
       - "QUASAR Tests"
       - "QUASAR Lint"
       - "QUASAR security depth"
-      - "dapp CI"
+      - "QUASAR dApp CI"
     types: [completed]
   issue_comment:
     types: [created] # команда /fix в issue или PR
@@ -21,10 +22,11 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
   actions: read
 
 concurrency:
-  group: self-heal-${{ github.event.workflow_run.head_branch || 'scheduled' }}
+  group: self-heal-${{ github.event.workflow_run.head_branch || github.event.issue.number || 'scheduled' }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +34,9 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'schedule' ||
-      (github.event.workflow_run.conclusion == 'failure' &&
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '/fix')) ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'failure' &&
        github.event.workflow_run.head_branch != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -40,13 +44,19 @@ jobs:
       - name: Checkout failing state
         uses: actions/checkout@v4
         with:
+          # Для workflow_run берём ветку, на которой упал CI, иначе — default branch.
+          ref: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.sha || github.event.repository.default_branch }}
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Resolve mode
         if: github.event_name == 'issue_comment'
+        env:
+          # Тело комментария передаём через env: подстановка ${{ }} в inline-shell
+          # позволяет инъекцию команд (actionlint/CodeQL считают это ошибкой).
+          COMMENT_BODY: ${{ github.event.comment.body }}
         run: |
-          if [[ "${{ github.event.comment.body }}" == *"/fix"* ]]; then
+          if [[ "$COMMENT_BODY" == *"/fix"* ]]; then
             echo "MODE=comment" >> "$GITHUB_ENV"
           else
             echo "MODE=skip" >> "$GITHUB_ENV"
@@ -68,6 +78,7 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMENT_ISSUE: ${{ github.event.issue.number }}
           REPO: ${{ github.repository }}
           MAX_ITERATIONS: "5"
           MAX_OPEN_FIX_PRS: "3"

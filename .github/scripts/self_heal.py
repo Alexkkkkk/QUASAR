@@ -67,9 +67,18 @@ def sh(cmd, cwd=None):
 
 
 def iteration_of(branch):
-    """Счётчик итераций self-heal из footer последнего коммита ветки."""
-    out = sh(f"git log -1 --format=%s origin/{branch}").stdout
-    for tok in out.split():
+    """Счётчик итераций self-heal из footer последнего коммита ветки.
+
+    Читаем через API: в workflow_run/schedule чекаутится не та ветка, на
+    которой упал CI, поэтому локального `origin/<branch>` может не быть.
+    """
+    if not branch:
+        return 0
+    commits = api("GET", f"/commits/{branch}?per_page=1")
+    if not isinstance(commits, list) or not commits:
+        return 0
+    message = commits[0].get("commit", {}).get("message", "")
+    for tok in message.split():
         if tok.startswith("[self-heal/"):
             try:
                 return int(tok.replace("[self-heal/", "").rstrip("]"))
@@ -256,12 +265,15 @@ def open_or_update_pr(fix_branch, iteration, analysis):
 def mark_exhausted(branch):
     """Защита от бесконечного цикла: после исчерпания лимита агент
     открывает issue, чтобы позвать человека, и больше не трогает ветку."""
-    api("POST", "/issues", {
+    payload = {
         "title": f"[ai-fixer] лимит {MAX_ITERATIONS} итераций исчерпан для {branch}",
         "body": f"Автоматические попытки починить ветку `{branch}` исчерпаны. "
                 f"Требуется ручной разбор. После фикса закройте issue — счётчик сбросится с новым прогоном.",
-        "labels": [LABEL_EXHAUSTED],
-    })
+    }
+    api("POST", "/labels", {"name": LABEL_EXHAUSTED, "color": "d93f0b",
+                            "description": "Авто-починка исчерпала лимит итераций"})
+    if not api("POST", "/issues", {**payload, "labels": [LABEL_EXHAUSTED]}):
+        api("POST", "/issues", payload)  # issue всё равно нужно открыть
     print(f"::error::Лимит {MAX_ITERATIONS} итераций для {branch} исчерпан — нужно вмешательство человека.")
 
 
@@ -310,30 +322,37 @@ def main():
         dry_run()
         return
 
-    event = os.environ.get("EVENT_NAME", "workflow_dispatch")
     mode = os.environ.get("MODE", "ci")  # ci | comment
+    branch, run_id = "", os.environ.get("RUN_ID", "")
 
     if mode == "comment":  # /fix в issue или PR
-        payload = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+        payload_path = os.environ.get("GITHUB_EVENT_PATH", "")
+        payload = json.load(open(payload_path)) if payload_path else {}
         if "/fix" not in payload.get("comment", {}).get("body", ""):
             return
-        if payload["issue"].get("pull_request"):
-            pr = api("GET", f"/pulls/{payload['issue']['number']}")
+        issue = payload.get("issue", {})
+        if issue.get("pull_request"):
+            pr = api("GET", f"/pulls/{issue['number']}")
             branch = pr.get("head", {}).get("ref", "")
         else:
-            failing = find_failing_runs()
-            if not failing:
-                print("Нет упавших прогонов — чинить нечего.")
-                return
-            branch = failing[0]["head_branch"]
-        if not branch:
-            print("Не удалось определить ветку для /fix — пропуск.")
-            return
-    else:  # упавший CI или расписание/ручной запуск
-        branch = os.environ.get("HEAD_BRANCH", "")
-        if not branch or branch == PR_BASE:
-            print("Ветка пустая или main — пропуск.")
-            return
+            target = pick_failing_run()
+            if target:
+                branch, run_id = target
+    elif branch_from_run := os.environ.get("HEAD_BRANCH", ""):
+        # Событие workflow_run: чиним именно ту ветку, на которой упал CI.
+        branch = branch_from_run
+    else:
+        # schedule / workflow_dispatch: ищем первый упавший прогон сами.
+        target = pick_failing_run()
+        if target:
+            branch, run_id = target
+
+    if not branch:
+        print("Нет ветки с упавшим CI — чинить нечего.")
+        return
+    if branch == PR_BASE or branch.startswith(FIX_PREFIX):
+        print(f"Ветка {branch} — базовая или уже фикс-ветка, пропуск.")
+        return
 
     fix_branch = f"{FIX_PREFIX}{branch}"
     if iteration_of(branch) >= MAX_ITERATIONS:
@@ -345,9 +364,11 @@ def main():
         print(f"Открыто {len(open_fix)} fix-PR (лимит {MAX_OPEN_FIX_PRS}) — стоп.")
         return
 
-    run_id = os.environ.get("RUN_ID", "")
     logs = failing_jobs_logs(run_id) if run_id else "(логи недоступны — /fix без прогона)"
     files = branch_context_files(branch)
+    if not logs.strip():
+        print("Логи упавших джоб пусты — вероятно флейк инфраструктуры, пропуск.")
+        return
     print(f"AI-fixer: ветка {branch}, итерация {iteration_of(branch) + 1}, файлов в контексте: {len(files)}")
 
     diff = parse_diff(llm_call(build_prompt(logs, files)))
@@ -375,11 +396,21 @@ def main():
     sh("git config user.name 'quasar-ai-fixer[bot]' && git config user.email 'ai-fixer@users.noreply.github.com'")
     sh("git add -A")
     it = iteration_of(fix_branch) + 1
-    sh(f'git commit -m "ai-fixer: автоматическое исправление [self-heal/{it}]"')
+    sh(f'git commit -m "ai-fixer: автоматическое исправление [self-heal/{it}]"')  # noqa: E501
     if sh(f"git push origin {fix_branch}").returncode != 0:
         print("::error::push не удался")
         return
     print(f"✅ Fix-PR: {open_or_update_pr(fix_branch, it, 'исправление по логам CI')}")
+
+
+def pick_failing_run():
+    """Первая ветка с упавшим прогоном -> (branch, run_id) либо None."""
+    failing = find_failing_runs()
+    if not failing:
+        print("Нет упавших прогонов — чинить нечего.")
+        return None
+    run = failing[0]
+    return run.get("head_branch", ""), str(run.get("id", ""))
 
 
 def find_failing_runs():
