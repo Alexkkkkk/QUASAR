@@ -1,44 +1,50 @@
 {
   "schemaVersion": 1,
   "purpose": "Crosswalk между высокоуровневыми группами B1-B10 (docs/REHEARSAL_SCENARIO_MATRIX.md) и 16 granular ID, которые требует scripts/testnet_rehearsal_check.ts.",
-  "note": "Маппинг не является evidence. Статус всех сценариев PENDING: on-chain прогон не выполнялся. B1-B4 уже RECORDED как deployment/state и не переигрываются.",
+  "note": "Маппинг не является evidence. Статус всех сценариев PENDING: on-chain прогон не выполнялся. B1-B4 уже RECORDED как deployment/state и не переигрываются. targetContract не считается утверждённым, пока governance не выберет QuasarMasterCore или QuasarMaster для master-пути.",
+  "targetContractDecision": {
+    "status": "PENDING_GOVERNANCE",
+    "allowed": ["QuasarMasterCore", "QuasarMaster"],
+    "rule": "До выбора governance master-* scenarios нельзя переводить из PENDING в RECORDED; переименование контракта не является решением.",
+    "evidenceField": "targetContract"
+  },
   "validator": "scripts/testnet_rehearsal_check.ts",
   "groups": [
-    { "id": "B1", "name": "Deploy QuasarMasterCore", "status": "RECORDED", "scenarios": [] },
-    { "id": "B2", "name": "Record QuasarWallet account state", "status": "RECORDED", "scenarios": [] },
-    { "id": "B3", "name": "Deploy QuasarDeFi", "status": "RECORDED", "scenarios": [] },
-    { "id": "B4", "name": "Deploy QuasarAdminTimelock", "status": "RECORDED", "scenarios": [] },
-    { "id": "B5", "name": "Happy path: mint, transfer, burn", "status": "PENDING", "scenarios": ["master-mint", "master-transfer", "master-burn", "wallet-transfer"] },
-    { "id": "B6", "name": "DeFi: liquidity, swap, farming", "status": "PENDING", "scenarios": ["defi-liquidity", "defi-swap", "defi-farming"] },
-    { "id": "B7", "name": "Timelock queue then execute after delay", "status": "PENDING", "scenarios": ["timelock-execute-after-delay", "timelock-execute-too-early"] },
-    { "id": "B8", "name": "Reject unauthorized / bad params / insufficient balance", "status": "PENDING", "scenarios": ["master-unauthorized-admin", "wallet-insufficient-balance", "timelock-invalid-target", "all-invalid-message"] },
-    { "id": "B9", "name": "Bounce handling", "status": "PENDING", "scenarios": ["wallet-bounce-accounting", "defi-bounce", "all-underfunded-bounce"] },
-    { "id": "B10", "name": "Reconciliation against pre-run snapshot", "status": "PENDING", "scenarios": [] }
+    { "id": "B1", "name": "Deploy QuasarMasterCore", "status": "RECORDED", "targetContract": "QuasarMasterCore", "scenarios": [] },
+    { "id": "B2", "name": "Record QuasarWallet account state", "status": "RECORDED", "targetContract": "QuasarWallet", "scenarios": [] },
+    { "id": "B3", "name": "Deploy QuasarDeFi", "status": "RECORDED", "targetContract": "QuasarDeFi", "scenarios": [] },
+    { "id": "B4", "name": "Deploy QuasarAdminTimelock", "status": "RECORDED", "targetContract": "QuasarAdminTimelock", "scenarios": [] },
+    { "id": "B5", "name": "Happy path: mint, transfer, burn", "status": "PENDING", "targetContract": "PENDING_GOVERNANCE: QuasarMasterCore or QuasarMaster for master-*; QuasarWallet for wallet-transfer", "scenarios": ["master-mint", "master-transfer", "master-burn", "wallet-transfer"] },
+    { "id": "B6", "name": "DeFi: liquidity, swap, farming", "status": "PENDING", "targetContract": "QuasarDeFi", "scenarios": ["defi-liquidity", "defi-swap", "defi-farming"] },
+    { "id": "B7", "name": "Timelock queue then execute after delay", "status": "PENDING", "targetContract": "QuasarAdminTimelock", "scenarios": ["timelock-execute-after-delay", "timelock-execute-too-early"] },
+    { "id": "B8", "name": "Reject unauthorized / bad params / insufficient balance", "status": "PENDING", "targetContract": "PENDING_GOVERNANCE for master-unauthorized-admin; QuasarWallet/QuasarAdminTimelock for the remaining paths", "scenarios": ["master-unauthorized-admin", "wallet-insufficient-balance", "timelock-invalid-target", "all-invalid-message"] },
+    { "id": "B9", "name": "Bounce handling", "status": "PENDING", "targetContract": "QuasarWallet, QuasarDeFi and the selected master target", "scenarios": ["wallet-bounce-accounting", "defi-bounce", "all-underfunded-bounce"] },
+    { "id": "B10", "name": "Reconciliation against pre-run snapshot", "status": "PENDING", "targetContract": "All four published testnet contracts; exact scope requires the pre-run snapshot", "scenarios": [] }
   ],
   "scenarios": [
-    { "id": "master-mint", "bGroup": "B5", "category": "happy", "rationale": "эмиссия QSR на master" },
-    { "id": "master-transfer", "bGroup": "B5", "category": "happy", "rationale": "перевод jetton через master-путь" },
-    { "id": "master-burn", "bGroup": "B5", "category": "happy", "rationale": "сжигание и уменьшение supply" },
-    { "id": "wallet-transfer", "bGroup": "B5", "category": "happy", "rationale": "перевод со стороны кошелька" },
-    { "id": "master-unauthorized-admin", "bGroup": "B8", "category": "failure", "rationale": "админ-op от чужого адреса должен абортить" },
-    { "id": "wallet-insufficient-balance", "bGroup": "B8", "category": "failure", "rationale": "перевод больше баланса — ожидаемый abort" },
-    { "id": "wallet-bounce-accounting", "bGroup": "B9", "category": "bounce", "rationale": "bounce не меняет бухгалтерию кошелька" },
-    { "id": "defi-liquidity", "bGroup": "B6", "category": "happy", "rationale": "добавление и вывод ликвидности" },
-    { "id": "defi-swap", "bGroup": "B6", "category": "happy", "rationale": "swap с проверкой инварианта" },
-    { "id": "defi-farming", "bGroup": "B6", "category": "happy", "rationale": "reward-state фарминга" },
-    { "id": "defi-bounce", "bGroup": "B9", "category": "bounce", "rationale": "bounce на DeFi-пути не теряет средства" },
-    { "id": "timelock-execute-after-delay", "bGroup": "B7", "category": "happy", "rationale": "queue -> ожидание >= 259200 c -> execute" },
-    { "id": "timelock-execute-too-early", "bGroup": "B7", "category": "failure", "rationale": "нарушение delay-инварианта отклоняется; положительный путь в B7" },
-    { "id": "timelock-invalid-target", "bGroup": "B8", "category": "failure", "rationale": "некорректная цель вызова отклоняется" },
-    { "id": "all-invalid-message", "bGroup": "B8", "category": "failure", "rationale": "неизвестный opcode отклоняется на всех контрактах" },
-    { "id": "all-underfunded-bounce", "bGroup": "B9", "category": "bounce", "rationale": "недостаточно газа/стоимости -> bounce" }
+    { "id": "master-mint", "bGroup": "B5", "category": "happy", "targetContract": "PENDING_GOVERNANCE", "rationale": "эмиссия QSR на выбранном master-контракте" },
+    { "id": "master-transfer", "bGroup": "B5", "category": "happy", "targetContract": "PENDING_GOVERNANCE", "rationale": "перевод jetton через выбранный master-путь" },
+    { "id": "master-burn", "bGroup": "B5", "category": "happy", "targetContract": "PENDING_GOVERNANCE", "rationale": "сжигание и уменьшение supply на выбранном master-контракте" },
+    { "id": "wallet-transfer", "bGroup": "B5", "category": "happy", "targetContract": "QuasarWallet", "rationale": "перевод со стороны кошелька" },
+    { "id": "master-unauthorized-admin", "bGroup": "B8", "category": "failure", "targetContract": "PENDING_GOVERNANCE", "rationale": "админ-op от чужого адреса должен абортить на выбранном master-контракте" },
+    { "id": "wallet-insufficient-balance", "bGroup": "B8", "category": "failure", "targetContract": "QuasarWallet", "rationale": "перевод больше баланса — ожидаемый abort" },
+    { "id": "wallet-bounce-accounting", "bGroup": "B9", "category": "bounce", "targetContract": "QuasarWallet", "rationale": "bounce не меняет бухгалтерию кошелька" },
+    { "id": "defi-liquidity", "bGroup": "B6", "category": "happy", "targetContract": "QuasarDeFi", "rationale": "добавление и вывод ликвидности" },
+    { "id": "defi-swap", "bGroup": "B6", "category": "happy", "targetContract": "QuasarDeFi", "rationale": "swap с проверкой инварианта" },
+    { "id": "defi-farming", "bGroup": "B6", "category": "happy", "targetContract": "QuasarDeFi", "rationale": "reward-state фарминга" },
+    { "id": "defi-bounce", "bGroup": "B9", "category": "bounce", "targetContract": "QuasarDeFi", "rationale": "bounce на DeFi-пути не теряет средства" },
+    { "id": "timelock-execute-after-delay", "bGroup": "B7", "category": "happy", "targetContract": "QuasarAdminTimelock", "rationale": "queue -> ожидание >= 259200 c -> execute" },
+    { "id": "timelock-execute-too-early", "bGroup": "B7", "category": "failure", "targetContract": "QuasarAdminTimelock", "rationale": "нарушение delay-инварианта отклоняется; положительный путь в B7" },
+    { "id": "timelock-invalid-target", "bGroup": "B8", "category": "failure", "targetContract": "QuasarAdminTimelock", "rationale": "некорректная цель вызова отклоняется" },
+    { "id": "all-invalid-message", "bGroup": "B8", "category": "failure", "targetContract": "All four published contracts", "rationale": "неизвестный opcode отклоняется на всех контрактах" },
+    { "id": "all-underfunded-bounce", "bGroup": "B9", "category": "bounce", "targetContract": "All four published contracts", "rationale": "недостаточно газа/стоимости -> bounce" }
   ],
   "crossCutting": [
     {
       "bGroup": "B10",
       "tool": "python3 scripts/b10_reconciliation.py",
       "evidenceRequired": "diff report с нулевой необъяснённой дельтой",
-      "note": "B10 не имеет scenario ID в валидаторе; проверяется отдельным инструментом до и после прогона."
+      "note": "B10 не имеет scenario ID в валидаторе; проверяется отдельным инструментом до и после прогона. Полный pre-run snapshot обязателен до функциональных транзакций."
     }
   ]
 }
