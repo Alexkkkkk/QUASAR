@@ -1,8 +1,8 @@
 {
   "schema": "quasar.gate6.signer-enforcement/v1",
   "decision": "NOT_ENFORCED",
-  "decided_by": "Alexkkkkk (test run 2026-12-12; superseded by EXTERNAL_MULTISIG once real N-of-M wallets exist)",
-  "decided_at": "2026-12-12T00:00:00Z",
+  "decided_by": "Alexkkkkk (repository decision recorded in PR #482; exact governance decision time not recorded)",
+  "decided_at": null,
   "rationale": "F-6.1: в Tolk-контрактах нет порогов мультисига — роль это один адрес (подтверждено scripts/check_signer_policy_roles.py, класс «порог подписантов» = 0). Целевая архитектура владельца — путь (a) EXTERNAL_MULTISIG, но на 2026-12-12 в репозитории и в сети нет реальных N-of-M адресов ролей (.env.example: TIMELOCK_ADMIN/AI_ORACLE_ADDRESS пусты, дефолт = кошелёк деплоера/EOA), поэтому путь (a) не может быть записан без выдуманных данных. Зафиксировано (b): политика из SIGNER_MULTISIG_POLICY.md не исполняется контрактами; пороги остаются требованием к типу адреса в слоте. Gate 6 остаётся OPEN — HUMAN. Переключение на (a): вписать 4 реальных адреса + фактический code_hash из сети и сменить decision.",
   "paths": {
     "a": "EXTERNAL_MULTISIG — адрес роли принадлежит мультисиг-кошельку с объявленными порогами; проверка check_signer_policy_roles.py требует address, kind != eoa, code_hash и уникальность адресов",

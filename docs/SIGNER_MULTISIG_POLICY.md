@@ -12,10 +12,10 @@ Date: 2026-12-08. Scope: Tolk generation (Acton 1.2.1) contracts and release too
 > states; path (a) remains the owner's target and requires real N-of-M wallets.
 > Tracked in
 > [`gate6/signer-enforcement.json`](gate6/signer-enforcement.json) and
-> [`GATE6_ROLE_MATRIX.md`](GATE6_ROLE_MATRIX.md) §2.1. Until that decision is
-> recorded, this document must be read as a **requirement on the type of the
+> [`GATE6_ROLE_MATRIX.md`](GATE6_ROLE_MATRIX.md) §2.1. The decision is recorded,
+> but this document must still be read as a **requirement on the type of the
 > address in the slot**, not as a property of the deployed code. Gate 6 is not
-> closed by any deployment alone.
+> closed by the decision or by any deployment alone.
 
 This document fixes the *rules* for key custody and signing authority. It does not
 create keys, does not name custodians, and does not confirm any on-chain multisig.
