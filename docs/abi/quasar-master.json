@@ -1760,7 +1760,7 @@
       "opcode": "0xd2715d2c"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "types": {
     "AiActionLog": {
       "custom_pack_unpack": {

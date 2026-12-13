@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, realpathSync, existsSync } from "node:fs";
 import { dirname, join, delimiter } from "node:path";
 import { createRequire } from "node:module";
+import { customSerializedTypeNames, patchCustomSerializers } from "./acton_custom_packunpack.mjs";
 
 const [abiPath, bocPath, outputPath] = process.argv.slice(2);
 if (!abiPath || !bocPath || !outputPath || process.argv.length !== 5) {
@@ -24,5 +25,9 @@ const { runCli } = require(realpathSync(executable));
 const abi = JSON.parse(readFileSync(abiPath, "utf8"));
 abi.code_boc64 = readFileSync(bocPath).toString("base64");
 runCli([JSON.stringify(abi), "--out", outputPath]);
-const output = readFileSync(outputPath, "utf8");
-if (!output.endsWith("\n")) writeFileSync(outputPath, output + "\n");
+
+// Keep the wrapper compilable: see scripts/acton_custom_packunpack.mjs for the
+// detection rules (declarations array or types map) and the fail-closed contract.
+const generated = readFileSync(outputPath, "utf8");
+const patched = patchCustomSerializers(generated, customSerializedTypeNames(abi));
+writeFileSync(outputPath, patched.endsWith("\n") ? patched : patched + "\n");
