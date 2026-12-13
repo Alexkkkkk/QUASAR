@@ -27,12 +27,19 @@
 - [ ] Зафиксировать проверенную crosswalk от B1–B10 к 16 granular IDs до Stage B; machine-readable evidence должен содержать IDs валидатора.
 - [ ] Сверить детализацию матрицы с валидатором: happy path включает отдельные `master-mint`, `master-transfer` и `master-burn`; планировать отдельные транзакции и evidence для каждого ID.
 
-3. Блокер №2: master-* сценарии против неразвёрнутого контракта
+3. Решение target для master-* сценариев
 
-Валидатор требует contract: "QuasarMaster" для master-mint/master-transfer/master-burn, а docs/TESTNET_DEPLOY_CHECKLIST.md прямо говорит: «The separate QuasarMaster, staking, vesting and referral targets are not confirmed on testnet». При этом contracts.master в evidence-документе указывает на адрес QuasarMasterCore (kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei), у которого в ABI всего 3 сообщения (docs/abi/quasar-master-core.json, 3 msgs) против 56 у QuasarMaster.
+Решение для текущего testnet release зафиксировано: master-* сценарии используют
+`QuasarMasterCore` по адресу `kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei`.
+Это соответствует `website/deployment.json`, опубликованному ABI и документу
+`docs/CORE_VS_LEGACY_MIGRATION.md`. `QuasarMaster` остаётся отдельным legacy
+source target с более широким API и не является on-chain evidence этого release.
 
-- [ ] Решение governance: master- сценарии выполняются на QuasarMasterCore (тогда зафиксировать это в evidence полем targetContract и признать, что полный QuasarMaster гейтом 8 не покрыт) *либо** сначала деплоится QuasarMaster, что расширяет scope гейта 8 и требует отдельного deploy-решения.
-- [ ] Записать выбранный вариант в evidence — иначе валидатор примет пак, а содержательно гейт останется недоказанным.
+- [x] Canonical target: `QuasarMasterCore`.
+- [ ] В evidence указать `contracts.master.name = "QuasarMasterCore"`; валидатор
+  отклоняет `QuasarMaster` fail-closed.
+- [ ] Отдельно перечислить, что полный legacy `QuasarMaster` (governance, staking,
+  vesting, referrals, buyback и AI hooks) этим Gate 8 release не покрывается.
 
 4. Блокер №3: 72-часовое окно и зависимость адресов от STATEINIT_TIME
 
@@ -132,14 +139,14 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
   "releaseCommit": "",
   "stateInitTime": 1796515200,
   "contracts": {
-    "master":   { "address": "...", "codeHash": "", "stateInitHash": "" },
+    "master":   { "name": "QuasarMasterCore", "address": "...", "codeHash": "", "stateInitHash": "" },
     "wallet":   { "address": "...", "codeHash": "", "stateInitHash": "" },
     "defi":     { "address": "...", "codeHash": "", "stateInitHash": "" },
     "timelock": { "address": "...", "codeHash": "", "stateInitHash": "" }
   },
   "roles": { "owner": "...", "admin": "...", "guardian": "...", "treasury": "...", "oracle": "..." },
   "scenarios": [
-    { "id": "master-mint", "contract": "QuasarMaster", "category": "happy",
+    { "id": "master-mint", "contract": "QuasarMasterCore", "category": "happy",
       "status": "PASS", "txHash": "", "evidence": "tonscan+getter", "observedAt": "2026-12-13T10:00:00Z" }
   ],
   "approvals": { "securityReview": true, "keysVerified": true, "independentRehearsal": true }

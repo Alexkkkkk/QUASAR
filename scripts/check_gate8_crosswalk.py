@@ -30,14 +30,18 @@ CROSSWALK = ROOT / "docs" / "gate8" / "scenario-crosswalk.json"
 REQUIRED_GROUPS = ("B5", "B6", "B7", "B8", "B9", "B10")
 HEADER_GROUPS = ("B1", "B2", "B3", "B4")
 SCENARIO_RE = re.compile(
-    r'\[\s*"([a-z0-9-]+)"\s*,\s*"([A-Za-z]+)"\s*,\s*"(happy|failure|bounce)"\s*\]'
+    r'\[\s*"([a-z0-9-]+)"\s*,\s*(?:"([A-Za-z]+)"|(CANONICAL_MASTER_TARGET))\s*,\s*"(happy|failure|bounce)"\s*\]'
 )
 
 
 def validator_scenarios() -> dict[str, tuple[str, str]]:
     text = VALIDATOR.read_text(encoding="utf-8")
     body = text.split("REQUIRED_SCENARIOS", 1)[1].split("] as const", 1)[0]
-    return {sid: (contract, category) for sid, contract, category in SCENARIO_RE.findall(body)}
+    scenarios: dict[str, tuple[str, str]] = {}
+    for sid, literal_contract, canonical_contract, category in SCENARIO_RE.findall(body):
+        contract = literal_contract or ("QuasarMasterCore" if canonical_contract else "")
+        scenarios[sid] = (contract, category)
+    return scenarios
 
 
 def load_crosswalk() -> dict:
@@ -68,9 +72,12 @@ def check() -> list[str]:
         sid = item.get("id")
         if sid not in expected:
             continue
-        _, category = expected[sid]
+        contract, category = expected[sid]
         if item.get("category") != category:
             errors.append(f"{sid}: категория {item.get('category')} != {category}")
+        target = item.get("targetContract")
+        if contract != "all" and target != contract:
+            errors.append(f"{sid}: targetContract {target} != {contract}")
         if not item.get("rationale"):
             errors.append(f"{sid}: нет обоснования маппинга")
         if str(item.get("status", "PENDING")).upper() == "PASS":

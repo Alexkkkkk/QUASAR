@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { Address } from "@ton/core";
 
 type Category = "happy" | "failure" | "bounce";
-type Contract = "QuasarMaster" | "QuasarWallet" | "QuasarDeFi" | "QuasarAdminTimelock";
+export const CANONICAL_MASTER_TARGET = "QuasarMasterCore" as const;
+type Contract =
+  typeof CANONICAL_MASTER_TARGET | "QuasarWallet" | "QuasarDeFi" | "QuasarAdminTimelock";
 
 type Scenario = {
   id?: string;
@@ -18,17 +20,20 @@ type Evidence = {
   schemaVersion?: number;
   network?: string;
   releaseCommit?: string;
-  contracts?: Record<string, { address?: string; codeHash?: string; stateInitHash?: string }>;
+  contracts?: Record<
+    string,
+    { name?: string; address?: string; codeHash?: string; stateInitHash?: string }
+  >;
   roles?: Record<string, string>;
   scenarios?: Scenario[];
   approvals?: Record<string, boolean>;
 };
 
 export const REQUIRED_SCENARIOS = [
-  ["master-mint", "QuasarMaster", "happy"],
-  ["master-transfer", "QuasarMaster", "happy"],
-  ["master-burn", "QuasarMaster", "happy"],
-  ["master-unauthorized-admin", "QuasarMaster", "failure"],
+  ["master-mint", CANONICAL_MASTER_TARGET, "happy"],
+  ["master-transfer", CANONICAL_MASTER_TARGET, "happy"],
+  ["master-burn", CANONICAL_MASTER_TARGET, "happy"],
+  ["master-unauthorized-admin", CANONICAL_MASTER_TARGET, "failure"],
   ["wallet-transfer", "QuasarWallet", "happy"],
   ["wallet-insufficient-balance", "QuasarWallet", "failure"],
   ["wallet-bounce-accounting", "QuasarWallet", "bounce"],
@@ -128,6 +133,9 @@ export function validate(input: Evidence): { status: "GO"; scenarios: number; ro
     address(record.address, `contracts.${name}.address`);
     hash(record.codeHash, `contracts.${name}.codeHash`);
     hash(record.stateInitHash, `contracts.${name}.stateInitHash`);
+  }
+  if (contracts.master.name !== CANONICAL_MASTER_TARGET) {
+    fail(`contracts.master.name must be exactly ${CANONICAL_MASTER_TARGET}`);
   }
 
   const roles = input.roles;
