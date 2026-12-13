@@ -54,9 +54,8 @@ write access approves, so raising it is an owner decision about workflow, not a
 repository fix.
 
 `f61-decision` runs `.github/workflows/gate-enforcement.yml`, which executes
-`scripts/check_f61_decided.py` and exits non-zero while
-`docs/gate6/signer-enforcement.json` records `decision: PENDING`. The decision is
-now recorded as path (b) `NOT_ENFORCED` (2026-12-12): no threshold logic over a
+`scripts/check_f61_decided.py`. The decision is now recorded as path (b)
+`NOT_ENFORCED` (2026-12-12): no threshold logic over a
 signer set exists in `tolk/contracts/`, so the policy in
 [`SIGNER_MULTISIG_POLICY.md`](SIGNER_MULTISIG_POLICY.md) is **not enforced by the
 contracts** and the §1 thresholds are a requirement on the *type* of the address
@@ -64,11 +63,18 @@ placed in a role slot. Gate 6 therefore stays **OPEN — HUMAN**; only the
 fail-closed decision check is satisfied, and nothing here asserts a deployed
 multisig or key custody. Path (a) `EXTERNAL_MULTISIG` remains the target and is a
 one-file change once four real N-of-M wallets exist: fill `address`, `kind` and
-the on-chain `code_hash` per role, then flip `decision`. While the decision was
-`PENDING` every PR - including a one-line typo fix - was blocked; that was the
-intended fail-closed state, not a defect. The F-6.1 unit tests run before the
-decision step so that a failing decision check still leaves real test evidence in
-CI instead of a `skipped` test step.
+the on-chain `code_hash` per role, then flip `decision`. With `NOT_ENFORCED`,
+`f61-decision` is intentionally green and no longer freezes unrelated PRs; it
+only verifies that the recorded decision is one of the accepted terminal
+choices. Gate 6 remains open until governance supplies the required evidence.
+The F-6.1 unit tests run before the decision step so that a failing decision
+check still leaves real test evidence in CI instead of a `skipped` test step.
+
+The live path-(a) verifier (`scripts/verify_f61_live.py`) is intentionally
+dormant while the decision is `NOT_ENFORCED`: it exits successfully without
+network calls and becomes fail-closed only after `EXTERNAL_MULTISIG` is claimed.
+Its network-dependent regression cases are skipped when the public TON endpoint
+is unavailable; skipped cases are not evidence of verified multisig custody.
 
 ## Technical remediation ledger
 
