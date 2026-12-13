@@ -1,58 +1,56 @@
-# Запуск @Quasar_2026_bot на Cloudflare Workers (план Б)
+# QUASAR Telegram bot — Cloudflare Worker
 
-Бесплатно, 24/7, без своего сервера. Токен бота нигде не коммитится.
+Worker для `@Quasar_2026_bot`. Исходники не содержат bot/API keys; они задаются только через Cloudflare Worker Secrets и GitHub Actions Secrets.
 
-## Шаги (10 минут)
+## Что поддерживается
 
-1. Зарегистрируйтесь на https://workers.cloudflare.com (бесплатный план).
-2. В дашборде: **Workers & Pages → Create → Create Worker** → имя `quasar-bot` → Deploy.
-3. Нажмите **Edit code**, вставьте содержимое `bot-worker.js` из этой папки, **Deploy**.
-4. Добавьте секреты: **Settings → Variables and Secrets → Add**:
-   - `BOT_TOKEN` — HTTP API-токен бота из BotFather (значение не показываю — вставьте своё);
-   - `WEBHOOK_SECRET` — любая придуманная строка, например из команды
-     `openssl rand -hex 24` (она же понадобится на шаге 6).
-5. Скопируйте адрес воркера — он вида `https://quasar-bot.<ваш-субдомен>.workers.dev`.
-6. Поставьте вебхук одной командой (выполнить локально в терминале):
+- `/start` с inline-меню; кнопки вызывают callback queries.
+- `/about`, `/help`, `/status` (и `/id`), `/contracts`, `/pool`, `/farm`, `/stats`, `/broadcast`, `/subscribe`, `/support`, `/lang ru|en`.
+- `/pool` и `/farm` вызывают `poolInfo` и `farmInfo` контракта QUASAR DeFi в TON testnet через документированный `POST /api/v2/runGetMethod`; результаты кэшируются в KV на 60 секунд. Порядок полей следует ABI: `poolInfo` = LP supply, TON reserve, QSR reserve; `farmInfo` = stake, reward rate, timestamps, accumulated reward per LP. `/contracts` выводит четыре адреса из констант `CONTRACTS` в `bot-worker.js` и ссылки TonScan; бот не читает `website/deployment.json`.
+- KV-реестр пользователей, подсчёт сообщений/донатов, подписки на дайджесты и ограниченная по `ADMIN_ID` рассылка.
+- Ежедневный дайджест в 06:00 UTC и почасовая проверка getter-ов (Cloudflare Cron Triggers).
+- Донаты Telegram Stars через invoice на 50 Stars с проверкой payload/currency/amount и дедупликацией charge ID; BotFather inline mode для поиска адресов контрактов; RU/EN, включая подсказки команд и inline-ответы.
+- При временной ошибке обработки webhook возвращается HTTP 500, чтобы Telegram повторил доставку обновления; успешная обработка отвечает HTTP 200.
 
-   ```bash
-   curl "https://api.telegram.org/bot<ТОКЕН_БОТА>/setWebhook" \
-     -d "url=https://quasar-bot.<ваш-субдомен>.workers.dev" \
-     -d "secret_token=<WEBHOOK_SECRET>"
-   ```
+QUASAR — предзапусковой прототип. Актуальные контракты не прошли независимый аудит, официальных mainnet deployment addresses нет. Worker использует только testnet адреса и не совершает транзакции.
 
-   Ответ должен быть `{"ok":true,...}`.
+## Локальная проверка
 
-7. Откройте [@Quasar_2026_bot](https://t.me/Quasar_2026_bot) и отправьте `/start`.
-
-## Настройка вебхука скриптом (вместо ручного curl)
+Node.js 22+:
 
 ```bash
-cd worker
-export BOT_TOKEN='токен из BotFather'
-export WEBHOOK_URL='https://quasar-bot.<ваш-субдомен>.workers.dev'
-export WEBHOOK_SECRET="$(openssl rand -hex 24)"
-./configure-telegram.sh
+node --check bot-worker.js
+cd ..
+node --test tests/worker-bot.test.mjs
 ```
 
-Скрипт вызывает `setWebhook` с `url`, `secret_token` и
-`drop_pending_updates=true` (очистка зависших апдейтов), затем `setMyCommands`
-(`/start`, `/about`, `/help`, `/status`) и показывает `getWebhookInfo`.
-Тот же `WEBHOOK_SECRET` положите в секрет воркера (шаг 4), иначе бот отвечает
-`403 forbidden` на каждый апдейт.
+Тесты подменяют Telegram API и KV; они не требуют секретов и не отправляют запросы в TON или Telegram.
 
-## Проверка вебхука
+## Настройка Cloudflare
 
-```bash
-curl "https://api.telegram.org/bot<ТОКЕН_БОТА>/getWebhookInfo"
-```
+В `wrangler.toml` указаны KV binding `CACHE` и расписания Cron. Единственный источник истины для namespace ID — поле `id` у `[[kv_namespaces]]` в `worker/wrangler.toml`; в этом README ID намеренно не дублируется, чтобы копия не расходилась с конфигом (соответствие проверяет `tests/worker_kv_binding.test.mjs`). Убедитесь, что namespace существует в нужном Cloudflare account. При переносе в другой аккаунт замените `id` в `wrangler.toml` на namespace ID этого аккаунта.
 
-В ответе `url` должен указывать на воркер, `last_error_message` — отсутствовать.
+Необходимые секреты Worker/GitHub:
 
-## Безопасность
+- `CLOUDFLARE_API_TOKEN` — разрешение на deploy Workers и управление secrets;
+- `BOT_TOKEN` — HTTP API token Telegram-бота;
+- `WEBHOOK_SECRET` — случайное значение, согласованное с Telegram webhook;
+- `ADMIN_ID` — Telegram chat ID администратора; без него `/broadcast` и admin alerts отключены;
+- `TONCENTER_API_KEY` — рекомендуется для более высокой квоты; без ключа публичный API ограничен 1 запросом/с.
+- `CLOUDFLARE_ACCOUNT_ID` — опционально для workflow, если аккаунт не определяется автоматически.
 
-- `BOT_TOKEN` и `WEBHOOK_SECRET` — только в секретах Worker'а (и позже в GitHub Secrets).
-- Токен, опубликованный в чате, скомпрометирован: после настройки
-  выполните `/revoke` в @BotFather и обновите `BOT_TOKEN` в секретах.
-- Когда появится Telegram Serverless (BotFather → бот → Serverless → CLI Access),
-  переезд занимает один шаг: `npx tgcloud push` из папки `bot/` (код уже в PR #447),
-  после чего вебхук на Cloudflare можно удалить: `setWebhook` с пустым `url`.
+`setup-ai-bot.sh` записывает `ADMIN_ID` в секреты Worker для `/broadcast` и admin alerts, а `BOT_STATUS_ADMIN_IDS` — в секреты Pages для раздела мониторинга.
+
+Не вставляйте значения секретов в git, issue или логи. Если token ранее публиковался, отзовите его в BotFather и выпустите новый до подключения к production bot.
+
+## Deploy
+
+CI workflow `.github/workflows/worker-deploy.yml` развёртывает Worker при изменениях в `worker/**` на `main` или при ручном запуске workflow. Настройка Telegram webhook и команд выполняется скриптом `ci-deploy.sh`. Автоматический webhook включает `message`, `callback_query`, `inline_query` и `pre_checkout_query`.
+
+Для ручного локального деплоя используется Wrangler, но перед этим проверьте account, KV binding и необходимые secrets. Не запускайте deployment до проверки владельцем. См. `ci-deploy.sh` и `configure-telegram.sh`.
+
+Для inline-режима один раз настройте в `@BotFather`: `/setinline` → выбрать бота → указать placeholder, например `поиск контракта`.
+
+## Ограничения данных
+
+Cloudflare KV обеспечивает eventual consistency, поэтому агрегированные счётчики сообщений/пользователей являются best-effort при конкурентных обновлениях. Листинги KV обрабатываются постранично. Команда `/stats` считает активных пользователей по `lastSeen` за скользящие 24 часа. Донаты Stars не используют пару read-modify-write: каждый платёж пишется отдельным ключом `payment:<telegram_payment_charge_id>`, поэтому повторная доставка того же update не может увеличить итог, а `/stats` выводит число донатов и сумму Stars из этих записей (при пустом реестре — из старых счётчиков `donations:count` / `donations:stars`). Worker хранит chat ID, язык и агрегированные счётчики для работы функций бота; содержимое сообщений не сохраняется. Telegram Stars amount задан константой `STARS_AMOUNT` в worker-коде. Getter-значения показываются как тестнет-данные и не являются обещанием доходности.

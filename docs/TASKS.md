@@ -811,3 +811,52 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 Реализован отдельный pipeline `python3 scripts/sync_acton.py`: фиксированная версия Acton, сборка Tolk-проекта во временном каталоге, сравнение message/getter ABI с архивным baseline и wire-сериализации, генерация Tolk/TypeScript wrappers, Acton-тесты и локальные `main()`-сценарии. Полное поколение артефактов публикуется атомарно; offline `--check` обнаруживает изменения исходников и артефактов по SHA-256. Документация TON/Acton синхронизируется отдельно с manifest, блокировкой, retry и rollback. Избыточное расширение file permissions из CodeQL устранено.
 
 Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; внутренний security review и deployment gates остаются отдельными.
+
+---
+
+## Self-heal слой без ключей — `scripts/selfheal/`
+
+Реализовано: локальный самовосстанавливающийся слой, который прогоняет проверки
+репозитория, ловит реальные падения, правит код и перепроверяет до зелёного
+состояния. Документация — [`docs/SELFHEAL.md`](SELFHEAL.md).
+
+- [x] **SH-01 Цикл «наблюдение → ремонт → верификация → откат».**
+  - Файлы: `scripts/selfheal/loop.py`, `scripts/selfheal/gates.py`.
+  - Ремонт двухуровневый: детерминированные фиксеры, затем локальная модель.
+    Правка принимается, только если число красных гейтов уменьшилось; иначе дерево
+    откатывается к снапшоту `.selfheal/backup/`. Есть лимит раундов и сторож
+    `watch` по времени.
+  - Проверка: `tests.test_selfheal` (полный цикл «красное → зелёное» и
+    «без прогресса → откат»), `python3 -m scripts.selfheal.cli gates`.
+
+- [x] **SH-02 Работа без API-ключей.**
+  - Файлы: `scripts/selfheal/llm.py`, `scripts/selfheal/setup.sh`.
+  - Бэкенды: Ollama (`127.0.0.1:11434`), llama.cpp (`127.0.0.1:8080/v1`), любой
+    CLI-бинарь через stdin, `none` (только детерминированные фиксеры). Ни одного
+    заголовка `Authorization`, ни одного чтения `*_API_KEY`. Не-loopback endpoint
+    отклоняется с кодом 2 — уход в облако невозможен даже при ошибке конфигурации.
+
+- [x] **SH-03 Политика защищённых путей при автоправке.**
+  - Файл: `scripts/selfheal/fixers.py:is_protected` + `scripts/selfheal/patcher.py`.
+  - Повторяет `AGENTS.md` §3: `tolk/contracts/**`, `.github/**`, корневые
+    `package.json` / `package-lock.json`, `scripts/deploy*`,
+    `scripts/security_check.ts`, `docs/ai/**`, любые `.env*`, `*.lock.json`,
+    абсолютные пути и `..`-выходы отклоняются **до** записи на диск. Ответ модели
+    применяется только в формате `<<<FILE path>>>…<<<END>>>`; свободный текст не
+    исполняется.
+
+- [ ] **SH-04 Публикация результата (открыто).**
+  - Слой правит только локальное рабочее дерево. Ветку `selfheal/<тема>` и draft PR
+    создаёт человек или существующая автоматизация по `AGENTS.md` §1. Deploy,
+    on-chain действия, merge и работу с секретами слой не выполняет.
+  - Приёмка: решение о том, подключать ли `selfheal` в `QUASAR autofix` вместо
+    `scripts/autofix/classify_failure.py`, остаётся за владельцем репозитория;
+    текущий workflow не изменён.
+
+- [ ] **SH-05 Расширение профиля `full` до полного CI (открыто).**
+  - Профиль `full` сейчас покрывает `tsc --noEmit`, ts-тесты и
+    `security_check.ts` и включается только при наличии `node_modules`.
+    `acton build` / `acton test` для Tolk-контрактов в гейты не входят, так как
+    требуют скачанного toolchain.
+  - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
+    на pinned Acton 1.2.1.

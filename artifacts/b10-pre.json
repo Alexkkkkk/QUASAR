@@ -1,0 +1,37 @@
+{
+  "contracts": {
+    "defi": {
+      "address": "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY",
+      "balance": 49995358,
+      "code_hash": "ff3a99569ee1999dc052cd7815f4daed59d61291952fd3ac40b5b94b9efcd134",
+      "code_length": 51472,
+      "last_transaction_lt": "115036807000003",
+      "state": "active"
+    },
+    "master": {
+      "address": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
+      "balance": 1394067367,
+      "code_hash": "091a84ea4641209979cb622054bf0c777b4e2647a825dcd711256a2c7d032069",
+      "code_length": 980,
+      "last_transaction_lt": "114420482000007",
+      "state": "active"
+    },
+    "timelock": {
+      "address": "kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae",
+      "balance": 49999665,
+      "code_hash": "26e134cc8a2298cf6006a7b5479ff2dbc486961e298ce05277a3078ec83caf1d",
+      "code_length": 1908,
+      "last_transaction_lt": "115037040000003",
+      "state": "active"
+    },
+    "wallet": {
+      "address": "kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe",
+      "balance": 0,
+      "code_hash": "6fd44e71957521476a70b2fd0f23b92d93d14d7110ad0457d45247585d2320ff",
+      "code_length": 3744,
+      "last_transaction_lt": "114420482000005",
+      "state": "active"
+    }
+  },
+  "schema": "quasar-b10-reconciliation-v2"
+}

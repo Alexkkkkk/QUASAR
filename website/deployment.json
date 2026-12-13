@@ -9,7 +9,24 @@
       "address": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
       "name": "QuasarMasterCore",
       "ownerAddress": "kQAycaOuouxkoQgi90xkU21ny7MJdBEt76C1CdxRpCtEy8sS"
+    },
+    "defi": {
+      "address": "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY",
+      "name": "QuasarDeFi",
+      "txHash": "3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e",
+      "confirmedAt": "2026-12-09T04:07:59Z"
+    },
+    "timelock": {
+      "address": "kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae",
+      "name": "QuasarAdminTimelock",
+      "txHash": "6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f",
+      "confirmedAt": "2026-12-09T04:08:31Z",
+      "minDelaySeconds": 259200
     }
   },
-  "deployedAt": "2026-12-06T09:15:24Z"
+  "deployedAt": "2026-12-06T09:15:24Z",
+  "notes": [
+    "QuasarWallet (kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) is active on testnet but no activation transaction is recorded, so it is intentionally not published here.",
+    "Addresses and transaction hashes were re-read from TON testnet on 2026-12-11; see docs/TESTNET_REHEARSAL_EVIDENCE.md."
+  ]
 }

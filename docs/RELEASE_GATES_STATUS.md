@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-09. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
+Date: 2026-12-12. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -31,6 +31,51 @@ it never substitutes a human signature or an on-chain fact.
 | 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 
+## CI merge enforcement (ruleset `QUASAR main protection`, id 24596486)
+
+Read from the GitHub API on 2026-12-12 (`updated_at` `2026-12-12T10:27:11Z`).
+This section exists because a gate that is only described in prose is not a
+gate: every value below was re-read from the API rather than asserted.
+
+| Rule | Actual value | Consequence |
+|---|---|---|
+| `required_status_checks` | **7 contexts**: `validate / verify`, `CodeQL`, `Tests (contracts)`, `Tests (dapp)`, `Tests (python)`, `review`, `f61-decision` | any required check that is not green blocks merge (while the F-6.1 decision was undecided the `f61-decision` check failed closed); earlier revisions of this document described six contexts, before `f61-decision` was added |
+| `strict_required_status_checks_policy` | `true` | the head branch must be up to date with `main`, so a green run on a stale branch does not count |
+| `pull_request` rule | `required_approving_review_count: 0` | **Gate 4 is not technically enforced.** Merge requires a PR and green checks, but no human approval |
+| `non_fast_forward`, `deletion`, `creation`, `required_linear_history` | enforced | force-push, branch deletion and direct commits to `main` are blocked |
+
+Gate 4 therefore stays **OPEN** in the precise sense that the review is required
+by policy and by `docs/INTERNAL_REVIEW_CHECKLIST.md`, but **not** by the
+ruleset: an approval is documentation, not a merge precondition. Raising
+`required_approving_review_count` to `1` would close the technical half, and it
+is deliberately **not** applied here: on a single-maintainer repository it also
+blocks every merge the maintainer performs until a second GitHub identity with
+write access approves, so raising it is an owner decision about workflow, not a
+repository fix.
+
+`f61-decision` runs `.github/workflows/gate-enforcement.yml`, which executes
+`scripts/check_f61_decided.py`. The decision is now recorded as path (b)
+`NOT_ENFORCED` (2026-12-12): no threshold logic over a
+signer set exists in `tolk/contracts/`, so the policy in
+[`SIGNER_MULTISIG_POLICY.md`](SIGNER_MULTISIG_POLICY.md) is **not enforced by the
+contracts** and the §1 thresholds are a requirement on the *type* of the address
+placed in a role slot. Gate 6 therefore stays **OPEN — HUMAN**; only the
+fail-closed decision check is satisfied, and nothing here asserts a deployed
+multisig or key custody. Path (a) `EXTERNAL_MULTISIG` remains the target and is a
+one-file change once four real N-of-M wallets exist: fill `address`, `kind` and
+the on-chain `code_hash` per role, then flip `decision`. With `NOT_ENFORCED`,
+`f61-decision` is intentionally green and no longer freezes unrelated PRs; it
+only verifies that the recorded decision is one of the accepted terminal
+choices. Gate 6 remains open until governance supplies the required evidence.
+The F-6.1 unit tests run before the decision step so that a failing decision
+check still leaves real test evidence in CI instead of a `skipped` test step.
+
+The live path-(a) verifier (`scripts/verify_f61_live.py`) is intentionally
+dormant while the decision is `NOT_ENFORCED`: it exits successfully without
+network calls and becomes fail-closed only after `EXTERNAL_MULTISIG` is claimed.
+Its network-dependent regression cases are skipped when the public TON endpoint
+is unavailable; skipped cases are not evidence of verified multisig custody.
+
 ## Technical remediation ledger
 
 The two technical defects previously discussed in release-readiness notes are
@@ -60,7 +105,7 @@ gates listed above.
 
 | Contract | Address | Observation |
 |---|---|---|
-| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active; the account predates the December 9 module transactions. A new Wallet transaction on that date is not confirmed. |
+| `QuasarWallet` | [`kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe`](https://testnet.tonscan.org/address/kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe) | Active in the 2026-12-09 snapshot; this evidence pack does not include a historical record proving when the account first became active. A new Wallet transaction on that date is not confirmed. |
 | `QuasarDeFi` | [`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`](https://testnet.tonscan.org/address/kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY) | Active; transaction `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`, confirmed at 2026-12-09 04:07:59 UTC. |
 | `QuasarAdminTimelock` | [`kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae`](https://testnet.tonscan.org/address/kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae) | Active; transaction `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`, confirmed at 2026-12-09 04:08:31 UTC; `get_min_delay() = 259200` seconds. |
 
@@ -68,7 +113,7 @@ The on-chain code hashes for Wallet, DeFi and Timelock match the locally pinned 
 
 Consequences, stated factually:
 
-- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on testnet; the DeFi and Timelock transactions are recorded above, while Wallet's account predates those transactions. Gate 8 (on-chain rehearsal) remains **OPEN** because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate.
+- `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active in the documented testnet snapshot; the DeFi and Timelock transactions are recorded above. This package does not independently establish Wallet's first-active date, and a Wallet transaction on 2026-12-09 is not confirmed. Gate 8 (on-chain rehearsal) remains **OPEN** because B5–B10 are incomplete; gate 9 remains closed for repository code and does not close the rehearsal gate.
 - The core deployment path remains deliberately **not idempotent**. A repeated core `broadcast=true` stops at the existing-account guard. The separate modules-only workflow avoids that path and does not relax the core guard.
 - On-chain state re-read after the 2026-12-08 attempt: master `state=active`, balance `1.394 TON`; the recorded read was specific to that historical attempt.
 
