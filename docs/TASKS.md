@@ -218,6 +218,56 @@
     [TON cells](https://docs.ton.org/foundations/serialization/cells),
     [Tolk serialization](https://docs.ton.org/tolk/types/overall-serialization).
 
+- [~] **T-41 Core-backed Wallet `FeeTransfer` is intentionally rejected; transfer fee is not collected.**
+  - Файлы: `tolk/contracts/QuasarMasterCore.tolk:77-85,87-92`,
+    `tolk/contracts/QuasarWallet.tolk:354-399`,
+    `tolk/tests/quasar-master-core.test.tolk`.
+  - Подтверждено новым Acton trace: Core отклоняет неизвестный `FeeTransfer`
+    (exit code 63); TON bounce возвращается в Wallet и корректно восстанавливает
+    только fee, а независимый `InternalTransfer` успешно доставляет principal.
+    Supply при этом не меняется. Следствие: для уже развернутого Core нельзя
+    считать 30 bps собранными. Исправление Core запрещено: адрес/StateInit и
+    публичное состояние неизменяемы. Нельзя тихо менять Wallet code, поскольку
+    Core хранит его code cell и derived wallet addresses.
+  - Приёмка текущего evidence: Core-backed regression тестирует отказ, bounce,
+    успешную доставку principal и балансы обеих сторон. Будущая версия fee-path
+    требует отдельного совместимого master/Wallet поколения с новыми адресами,
+    оценкой миграции и явным release decision; не заявлять доход от transfer fees
+    для текущего Core. Этот finding не блокирует TEP-74 principal transfer.
+  - Источники: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
+    [TON message handling](https://docs.ton.org/tolk/features/message-handling),
+    [internal messages](https://docs.ton.org/foundations/messages/internal).
+
+- [~] **T-42 Отдельные tokenomics-модули вокруг immutable Core; governance и buyback integration открыты.**
+  - Архитектурное решение: `docs/CORE_VS_LEGACY_MIGRATION.md`; Core не меняется.
+    В этой ветке добавлены `QuasarStakingModule`, `QuasarVestingModule` и
+    `QuasarReferralModule` с отдельными storage/ABI и Acton suites. Проверены
+    аутентификация derived QSR wallet notifications, accounting фактически
+    полученных депозитов без дедупликации по пользовательскому TEP-74
+    `query_id`, escrow payout acknowledgements, безопасная сверка и bounce
+    regressions. Целевые suites: 10 staking, 5 vesting, 6 referrals; полный
+    локальный Acton suite до обновления этой записи: 146/146 в 12 файлах.
+  - Staking отключён до одноразовой owner-конфигурации QSR master, lock duration
+    и reward rate; награды ограничены профинансированным available reward pool.
+    Повторный депозит при активной позиции остаётся отдельно выводимым
+    unallocated principal, не меняя reward/lock clock. Vesting schedule создаётся
+    только из ранее профинансированного sponsor balance, имеет cliff и линейный
+    accrual, а claimed amount фиксируется после подтверждения escrow. Referral
+    требует trusted qualifier, необратимо фиксирует single-level attribution и
+    выплачивает только из отдельно профинансированного cap.
+  - **Не завершено:** holder governance не реализовано; AdminTimelock не является
+    holder voting. Buyback-модуль не закрыт: существующий `SwapToQsr` не даёт
+    безопасной корреляции payout ID/достаточного settlement receipt для
+    модульного execution. Не добавлять generic arbitrary-call dispatcher,
+    оптимистичный swap/burn или неподтверждённую доставку. Требуются typed
+    allowlist/actions и надёжный settlement protocol до включения governance или
+    buyback.
+  - **Release gate:** ставки, даты, роли, trusted qualifier и адреса должны быть
+    отдельно утверждены; контракты не развёрнуты и транзакций не отправляли.
+    Перед testnet deployment нужны полный CI, security review, конфигурационный
+    план и deployment evidence; этот task не утверждает безопасность или
+    production readiness. Изменённый bytecode сдвигает адреса новых модулей.
+
 ---
 
 ## Актуальная адаптация Tolk — 2026-10-23, #293
@@ -761,3 +811,52 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 Реализован отдельный pipeline `python3 scripts/sync_acton.py`: фиксированная версия Acton, сборка Tolk-проекта во временном каталоге, сравнение message/getter ABI с архивным baseline и wire-сериализации, генерация Tolk/TypeScript wrappers, Acton-тесты и локальные `main()`-сценарии. Полное поколение артефактов публикуется атомарно; offline `--check` обнаруживает изменения исходников и артефактов по SHA-256. Документация TON/Acton синхронизируется отдельно с manifest, блокировкой, retry и rollback. Избыточное расширение file permissions из CodeQL устранено.
 
 Регрессии миграции охватывают storage cell overflow и основные локальные contract flows. Compiler/source cutover завершён: активные контракты и dApp ABI используют Tolk-generated artifacts; исторические Tact sources не входят в build или release artifacts. Секреты, deployment и on-chain операции не использовались. Точные выполненные проверки и оставшиеся release ограничения записываются в `docs/TOLK_ADAPTATION_2026-10-23.md`; внутренний security review и deployment gates остаются отдельными.
+
+---
+
+## Self-heal слой без ключей — `scripts/selfheal/`
+
+Реализовано: локальный самовосстанавливающийся слой, который прогоняет проверки
+репозитория, ловит реальные падения, правит код и перепроверяет до зелёного
+состояния. Документация — [`docs/SELFHEAL.md`](SELFHEAL.md).
+
+- [x] **SH-01 Цикл «наблюдение → ремонт → верификация → откат».**
+  - Файлы: `scripts/selfheal/loop.py`, `scripts/selfheal/gates.py`.
+  - Ремонт двухуровневый: детерминированные фиксеры, затем локальная модель.
+    Правка принимается, только если число красных гейтов уменьшилось; иначе дерево
+    откатывается к снапшоту `.selfheal/backup/`. Есть лимит раундов и сторож
+    `watch` по времени.
+  - Проверка: `tests.test_selfheal` (полный цикл «красное → зелёное» и
+    «без прогресса → откат»), `python3 -m scripts.selfheal.cli gates`.
+
+- [x] **SH-02 Работа без API-ключей.**
+  - Файлы: `scripts/selfheal/llm.py`, `scripts/selfheal/setup.sh`.
+  - Бэкенды: Ollama (`127.0.0.1:11434`), llama.cpp (`127.0.0.1:8080/v1`), любой
+    CLI-бинарь через stdin, `none` (только детерминированные фиксеры). Ни одного
+    заголовка `Authorization`, ни одного чтения `*_API_KEY`. Не-loopback endpoint
+    отклоняется с кодом 2 — уход в облако невозможен даже при ошибке конфигурации.
+
+- [x] **SH-03 Политика защищённых путей при автоправке.**
+  - Файл: `scripts/selfheal/fixers.py:is_protected` + `scripts/selfheal/patcher.py`.
+  - Повторяет `AGENTS.md` §3: `tolk/contracts/**`, `.github/**`, корневые
+    `package.json` / `package-lock.json`, `scripts/deploy*`,
+    `scripts/security_check.ts`, `docs/ai/**`, любые `.env*`, `*.lock.json`,
+    абсолютные пути и `..`-выходы отклоняются **до** записи на диск. Ответ модели
+    применяется только в формате `<<<FILE path>>>…<<<END>>>`; свободный текст не
+    исполняется.
+
+- [ ] **SH-04 Публикация результата (открыто).**
+  - Слой правит только локальное рабочее дерево. Ветку `selfheal/<тема>` и draft PR
+    создаёт человек или существующая автоматизация по `AGENTS.md` §1. Deploy,
+    on-chain действия, merge и работу с секретами слой не выполняет.
+  - Приёмка: решение о том, подключать ли `selfheal` в `QUASAR autofix` вместо
+    `scripts/autofix/classify_failure.py`, остаётся за владельцем репозитория;
+    текущий workflow не изменён.
+
+- [ ] **SH-05 Расширение профиля `full` до полного CI (открыто).**
+  - Профиль `full` сейчас покрывает `tsc --noEmit`, ts-тесты и
+    `security_check.ts` и включается только при наличии `node_modules`.
+    `acton build` / `acton test` для Tolk-контрактов в гейты не входят, так как
+    требуют скачанного toolchain.
+  - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
+    на pinned Acton 1.2.1.

@@ -1,4 +1,28 @@
 # Changelog
+## Unreleased
+
+### Added
+
+- Dedicated `QuasarMasterCore` Tolk suite (`tolk/tests/quasar-master-core.test.tolk`):
+  deployment/initial storage, owner-only mint, supply cap, burn notification from
+  the derived wallet, forged-burn rejection, TEP-89 discovery, `get_jetton_data`,
+  `get_wallet_address` and the bounce path.
+- `scripts/check_deployer_balance.py` plus `tests/test_deployer_balance.py`:
+  fail-closed deployer balance guard for the testnet broadcast.
+- `docs/CORE_VS_LEGACY_MIGRATION.md`: core vs legacy scope and the module-based
+  migration decision.
+- `website/deployment.json` publishing the TON testnet `QuasarMasterCore` address.
+
+### Changed
+
+- `deploy-testnet.yml` now requires an explicit `owner_address`, restricts
+  `broadcast=true` to an in-workflow branch allowlist, and verifies the deployer
+  balance before opening the wallet.
+- `check_deployment.ts` accepts a core-only testnet artifact (non-negative
+  supply, `master` required, `defi`/`timelock` optional); mainnet rules unchanged.
+- README / README.en / ABI docs describe the deployed core instead of the legacy
+  Master, including the on-chain getter results.
+
 ## 2026-12-01 — test(tolk): закрытие приёмочных остатков issue #300 (T-23/T-25/T-26)
 - T-23: добавлен regression AI signed-authority пути `AiToggleMinting` (включение через `AiSetOracle`, отказ exit 1001 при выключенном AI, cooldown exit 1005, отказ Mint, неизменность trading).
 - T-25: boundary-матрица TEP-74 transfer — 70 mTON floor без excess, 80/90 mTON и above-band с точным residual `TokenExcesses`, отказ ниже floor (exit 115), пропуск excess при null response destination.

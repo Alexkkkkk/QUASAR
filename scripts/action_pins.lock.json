@@ -55,8 +55,8 @@
       "sha": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
     },
     "peter-evans/create-pull-request": {
-      "tag": "v8.1.1",
-      "sha": "5f6978faf089d4d20b00c7766989d076bb2fc7f1"
+      "tag": "v8.1.3",
+      "sha": "3ffccacd46053766916f087ce41d627c0b8cf2d1"
     },
     "google-github-actions/run-gemini-cli": {
       "tag": "v0.1.22",

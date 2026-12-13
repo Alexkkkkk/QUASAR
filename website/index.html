@@ -63,7 +63,29 @@
                 <div class="stat-label">Yield is not guaranteed</div>
             </div>
         </section>
-        
+
+        <!-- Local AI Layer (no keys, no LLM tokens) -->
+        <section class="ai-section" id="ai-layer">
+            <div class="ai-head">
+                <h2>Local AI Layer</h2>
+                <span class="ai-badge">NO API KEYS · NO LLM TOKENS · LIVE</span>
+            </div>
+            <p class="ai-subtitle">
+                In-browser analytics over live TON testnet metrics: trends, z-score anomaly detection and
+                linear-regression forecasts are computed locally. Read-only public Toncenter queries — no keys,
+                no backend, no wallet access.
+            </p>
+            <div class="ai-summary" id="ai-summary" role="status" aria-live="polite">
+                Local AI layer is reading live TON testnet metrics…
+            </div>
+            <div class="ai-metric-grid" id="ai-metric-grid"></div>
+            <div class="ai-health-row">
+                <span id="ai-health"></span>
+                <span id="ai-updated"></span>
+            </div>
+            <p class="ai-footnote">read-only · z-score anomalies · linear-regression forecast · 60 s polling · history stays in your browser</p>
+        </section>
+
         <!-- Features -->
         <section class="features" id="features">
             <h2>Cosmic Features</h2>
@@ -110,6 +132,7 @@
                         <div class="balance-display" id="ton-balance">0 TON</div>
                         <div class="balance-display" id="qsr-balance" style="font-size: 18px; color: var(--accent-purple);">0 QSR</div>
                         <p id="gas-warning" role="alert" style="display:none; color:#ff6b81; font-size:12px; margin-top:6px;">⚠️ TON balance below 0.075 — top up: transfers spend up to 0.07 TON of wallet gas</p>
+                        <p role="note" style="color:#ff6b81; font-size:12px; margin-top:10px;">⚠️ Никогда не вводите секретную фразу (мнемоник) на сайте QUASAR. Подключайте кошелёк только через TON Connect в своём приложении кошелька.</p>
                         <p style="color: var(--text-muted); font-size: 12px; margin-top: 10px;">Connected via TON Connect 2.0</p>
                         <p role="note" aria-label="Wallet security notice" style="color: #ff6b81; font-size: 12px; line-height: 1.5; margin-top: 10px;">
                             <strong>Security:</strong> Never enter your wallet recovery phrase (mnemonic) on QUASAR. Connect only through TON Connect in your wallet app.
@@ -214,6 +237,7 @@
     <script src="./vendor/tonconnect-ui-3.0.2.min.js"></script>
     <script src="config.js"></script>
     <script src="amounts.js"></script>
+    <script src="ai-layer.js"></script>
     <script type="module" src="./vendor/tonconnect.bundle.js"></script>
     <script>
         // Generate starfield

@@ -184,7 +184,7 @@
       "opcode": "0x4b204782"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "types": {
     "PendingAdminCall": {
       "fields": [

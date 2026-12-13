@@ -1,0 +1,296 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarReferralModule",
+  "getters": [
+    {
+      "arguments": [],
+      "methodId": 130280,
+      "name": "get_referral_config",
+      "returns": {
+        "items": [
+          {
+            "optional": false,
+            "type": "address"
+          },
+          {
+            "optional": false,
+            "type": "address"
+          },
+          {
+            "optional": false,
+            "type": "bool"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          }
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 97306,
+      "name": "get_referral_paid_total",
+      "returns": {
+        "optional": false,
+        "type": "coins"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "id",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "methodId": 87923,
+      "name": "get_referral_payout",
+      "returns": {
+        "optional": true,
+        "type": "struct:ReferralPayout"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "referred",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "methodId": 103639,
+      "name": "get_referrer",
+      "returns": {
+        "optional": true,
+        "type": "address"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [
+        {
+          "name": "qsrMaster",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "trustedQualifier",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "rewardAmount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        }
+      ],
+      "name": "ConfigureReferrals",
+      "opcode": "0x71a42001"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "PayoutEscrowed",
+      "opcode": "0x7d3e6a11"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": true,
+            "type": "address"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ],
+      "name": "PoolPayoutState",
+      "opcode": "0x2f8c4d51"
+    },
+    {
+      "fields": [
+        {
+          "name": "referred",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "referrer",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "QualifyReferral",
+      "opcode": "0x71a42002"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ReconcileReferralPayout",
+      "opcode": "0x71a42004"
+    },
+    {
+      "fields": [
+        {
+          "name": "referred",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "RetryReferralPayout",
+      "opcode": "0x71a42003"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "from",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "forwardPayload",
+          "type": {
+            "optional": false,
+            "type": "remaining"
+          }
+        }
+      ],
+      "name": "TokenNotification",
+      "opcode": "0x7362d09c"
+    }
+  ],
+  "schemaVersion": 4,
+  "types": {
+    "ReferralPayout": {
+      "fields": [
+        {
+          "name": "referred",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "referrer",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ]
+    }
+  }
+}

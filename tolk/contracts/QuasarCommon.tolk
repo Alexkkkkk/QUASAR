@@ -339,3 +339,19 @@ fun isMintMarkedPayload(payload: slice): bool {
     return payload.remainingBitsCount() >= 32 &&
         payload.preloadUint(32) == QUASAR_MINT_TRANSFER_MARKER;
 }
+
+// --- Shared control messages (identical opcode values, single declaration) ---
+
+// Single sweep entry point shared by Master and DeFi. The opcode value is part
+// of the reviewed wire ABI and must never change: both contracts accept the same
+// message body, so it lives here instead of being declared twice.
+struct (0x871208ba) SweepTon {
+    amount: coins
+}
+
+// Buyback accounting event shared by Master and DeFi.
+struct (0x2c7e91a4) BuybackTon {
+    queryId: uint64
+    tonAmount: coins
+    qsrSwapped: coins
+}

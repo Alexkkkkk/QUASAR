@@ -51,9 +51,6 @@ jobs:
       - name: Set up Acton toolchain
         run: ./scripts/setup-toolchain.sh
 
-      - name: Build Tolk contracts
-        run: npm run build
-
       - name: Deployment preflight (no signing, no broadcast)
         run: npm run deployment:preflight
 
