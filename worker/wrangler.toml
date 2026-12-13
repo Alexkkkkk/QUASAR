@@ -1,9 +1,17 @@
 name = "quasar-bot"
-main = "index.js"
-compatibility_date = "2026-11-01"
+main = "bot-worker.js"
+compatibility_date = "2026-12-01"
 
-# Secrets (set via `wrangler secret put`, never in this file):
-#   BOT_TOKEN        — token from BotFather
-#   WEBHOOK_SECRET   — same value passed to setWebhook secret_token
-[observability]
-enabled = true
+[[kv_namespaces]]
+binding = "CACHE"
+id = "aecc9cbc0089401b8625f58a5a2bd8ef"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["0 6 * * *", "15 * * * *"]
+
+# Секреты задаются при деплое через флаги, НЕ в этом файле:
+#   wrangler deploy --var BOT_TOKEN:<токен> --var WEBHOOK_SECRET:<строка>
+# либо через `wrangler secret put BOT_TOKEN` в обычном аккаунте.

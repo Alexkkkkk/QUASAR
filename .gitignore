@@ -48,3 +48,10 @@ docs/ai/knowledge/state/*
 
 # Prettier cache
 .prettier-cache/
+
+# tgcloud bot
+bot/.tgcloud/
+bot/node_modules/
+
+# Локальные артефакты self-heal слоя
+.selfheal/

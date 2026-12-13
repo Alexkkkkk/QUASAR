@@ -46,7 +46,7 @@ QUASAR — набор контрактов и инструментов для э
 | Версия проекта | `3.0.0` |
 | TON mainnet | Адресов нет; production-запуск не состоялся |
 | TON testnet | Активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; адреса и транзакции — в [доказательствах rehearsal](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
-| Публичная конфигурация сайта | [`website/deployment.json`](website/deployment.json) содержит testnet-конфигурацию core |
+| Публичная конфигурация сайта | [`website/deployment.json`](website/deployment.json) содержит testnet-адреса `QuasarMasterCore`, `QuasarDeFi` и `QuasarAdminTimelock` с tx-хэшами; `QuasarWallet` не публикуется до фиксации tx активации |
 | Прочие Tolk targets | On-chain-развёртывание не подтверждено |
 | Генерация wrappers с `customPackUnpack` | Исправлена в `scripts/acton_custom_packunpack.mjs`; поддержаны ABI-схемы `declarations` и `types`, добавлены fail-closed регрессии |
 | Общий opcode `SweepTon` | Исправлен: единая декларация `0x871208ba` в `tolk/contracts/QuasarCommon.tolk`, проверяется для Master и DeFi |
@@ -129,6 +129,8 @@ npm test
 
 `setup-toolchain.sh` устанавливает закреплённый Acton и инициализирует его стандартную библиотеку. Команда `npm run acton:init` обновляет только стандартную библиотеку Acton. Версия CLI закреплена в `tolk/Acton.toml`; команда её не переписывает и не подменяет CLI. `npm test` включает сборку Tolk (вместе с Acton tests), source-level security checks, Node.js и Python suites. Для отдельного прямого запуска эмуляторных тестов используйте `npm run test:tolk`.
 
+После `setup-toolchain.sh` добавьте CLI в `PATH` текущей оболочки: `source $HOME/.acton/bin/env`. Без этого шага `npm test` на чистом checkout завершается ошибкой `acton: command not found` — установщик не правит `PATH` и не перезапускает оболочку. CI добавляет этот путь отдельным шагом, поэтому локальный прогон нужно повторить вручную.
+
 ## Команды
 
 ### Сборка и тесты
@@ -171,9 +173,9 @@ Dockerfile собирает verification image и выполняет deployment 
 
 ## Деплой и безопасность
 
-В TON testnet активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и проверенные транзакции опубликованы в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
+В зафиксированном testnet snapshot активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и подтверждённые транзакции (там, где они зафиксированы) приведены в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
 
-`QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` активны в testnet; их адреса и подтверждения приведены в документации rehearsal. `QuasarWallet` существовал до транзакций DeFi и Timelock от 9 декабря. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
+В snapshot от 2026-12-09 `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` отмечены активными. Пакет evidence не подтверждает историческую дату первой активности Wallet; новая Wallet-транзакция от 9 декабря не подтверждена. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
 
 Любой релиз требует отдельного review кода и ABI, rehearsal отказных и bounce-сценариев, решения по состоянию и полномочиям, а также подписанного release decision. Запускайте `npm run deployment:preflight` только как локальную проверку: он не подписывает и не отправляет транзакции. Инструкции и актуальные gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 

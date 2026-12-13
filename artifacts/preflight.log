@@ -1,0 +1,5 @@
+[deployment:preflight] deployment metadata found: website/deployment.json
+[deployment:preflight] run npm run deployment:check before publishing it
+[deployment:preflight] Tolk/Acton 1.2.1 artifacts, reviewed hashes and wrappers are ready
+[deployment:preflight] no ton() literals or @pure functions are present in active contracts
+[deployment:preflight] no keys, signing, network calls or broadcast were performed
