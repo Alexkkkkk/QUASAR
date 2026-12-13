@@ -1,0 +1,1735 @@
+{
+  "schemaVersion": 1,
+  "kind": "quasar-release-manifest",
+  "commit": "33dd975f258713ee8d832db561f232f3ac312bde",
+  "dirty": true,
+  "note": "Reproducible SHA-256 manifest over tracked sources and generated Tolk artifacts. The commit field pins the source commit this manifest describes; the commit adding this file may be exactly one documentation commit ahead. Identifies exact review inputs; it is not a security audit and not a deployment authorization.",
+  "entries": [
+    {
+      "file": ".github/FUNDING.yml",
+      "sha256": "af0b9e837e47c9060fa06a0ac02d152830eaee0bb64b8b471b5e4b5d42f97d94",
+      "bytes": 222
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "sha256": "5f91968fb72e089e6faed14617eeee8eeba6b3c4442c7e3605973d073d624701",
+      "bytes": 583
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/config.yml",
+      "sha256": "08811234c02b58cf15e859c4e118334498629b8f22ee76f34afac0248696b827",
+      "bytes": 360
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "sha256": "b6299a2ad3aa5d07377fdf81c52f6414d4bc819f74414c5a51c5195a88a2aee4",
+      "bytes": 383
+    },
+    {
+      "file": ".github/copilot-instructions.md",
+      "sha256": "8d66ae29da8f0ebb5b42e55834f8783aa335610efba6efbffdb8a5245d8ebd7d",
+      "bytes": 2400
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "sha256": "f7f2c14d3331c78bd82ebe78312e53ef90c71be6fa15254dd35a7495c9c5b046",
+      "bytes": 2608
+    },
+    {
+      "file": ".github/labeler.yml",
+      "sha256": "06214a4c28202b623fe7fb0b037e3ca50933a0c8ae9aa01b4e239903122831a2",
+      "bytes": 894
+    },
+    {
+      "file": ".github/pull_request_template.md",
+      "sha256": "f500c3190db1eef4761b16e2e15b6ea331fda40c7942de66b47f568409ee7f9d",
+      "bytes": 958
+    },
+    {
+      "file": ".github/workflows/_checks.yml",
+      "sha256": "e84f7e5503ef659c36fee1fc0b789f8c2e5de5720bc99e566fbee8b739b4719d",
+      "bytes": 4020
+    },
+    {
+      "file": ".github/workflows/ai-review.yml",
+      "sha256": "a12860ee38f9c7d46f2820b57c3f263b9a3759375f752f61a7f9ac91f8fc4192",
+      "bytes": 5310
+    },
+    {
+      "file": ".github/workflows/auto-merge.yml",
+      "sha256": "506f909dda7ad88cc0d625ae17ddc2691da0e8fa38ec679e7d51e35d0c865926",
+      "bytes": 1737
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "sha256": "9ff74e02cd260fc28253bc58a081eb81fd3d778079bf425f9c2eb94fa7b20362",
+      "bytes": 2396
+    },
+    {
+      "file": ".github/workflows/dapp-ci.yml",
+      "sha256": "f93cfe2eda3ac472bb9cb6042c9a90879c37e71b248f938b332bd617914ca695",
+      "bytes": 3744
+    },
+    {
+      "file": ".github/workflows/deploy-setup.yml",
+      "sha256": "f2496c08608fbe36ace889d28c71065d6c4e0bcb63c3a5e460dd492c880c2028",
+      "bytes": 2733
+    },
+    {
+      "file": ".github/workflows/deploy-testnet.yml",
+      "sha256": "3376e8506f5eb83fc1a8892945be2b1c2cda40b73ea2fee13adf3c4928cdf6e6",
+      "bytes": 7176
+    },
+    {
+      "file": ".github/workflows/lint.yml",
+      "sha256": "b6ad748a8cd0f6ce747cb066f79919db58167b17003ea3444a9e336b77adf806",
+      "bytes": 2242
+    },
+    {
+      "file": ".github/workflows/mint-testnet.yml",
+      "sha256": "72c74591056fe657c242594bbcdc52c00b38fc3bac6d7efc5a18754d42c8e97b",
+      "bytes": 3811
+    },
+    {
+      "file": ".github/workflows/pages-deploy.yml",
+      "sha256": "272273e5ced861d37c3b74d604a667e755968a6b9357f5db60d17d2faa94e2f4",
+      "bytes": 3675
+    },
+    {
+      "file": ".github/workflows/readiness.yml",
+      "sha256": "af281dd3bdd2181025fb07ccefa6e3e68386cb4140b2666ad642866770573125",
+      "bytes": 2799
+    },
+    {
+      "file": ".github/workflows/release.yml",
+      "sha256": "f7720f10f2f3d07786f0b3ba9e31407e208451f3bedca3ad5453f1bbf6099273",
+      "bytes": 4839
+    },
+    {
+      "file": ".github/workflows/security-depth.yml",
+      "sha256": "12898a596bb6a0dae8cc50bbf4eb83416cff25bcedff5b87aa07c20d96ce7a94",
+      "bytes": 2712
+    },
+    {
+      "file": ".github/workflows/tests.yml",
+      "sha256": "fada0f3a4fd559bf2a42ca228f196b0856ba25bae9e258670eb665bf9273fb78",
+      "bytes": 3415
+    },
+    {
+      "file": ".github/workflows/ton-docs-sync.yml",
+      "sha256": "ea4e0afaa073d94ed5cddd9b1dbef22d748a62f80822edb7ea4af350689deaf9",
+      "bytes": 4768
+    },
+    {
+      "file": "docs/ACTON_DEV_WORKSPACE.md",
+      "sha256": "399efb2ecddbfe3971bc789413164bac68834daa22352414a7b1e6f1d0e87aaa",
+      "bytes": 10162
+    },
+    {
+      "file": "docs/ACTON_DOCS_COVERAGE_2026-10-23.md",
+      "sha256": "c8d07951cb55d990ce67631fde71682f2b94ef39baf3f5352f507d93530d2be7",
+      "bytes": 36935
+    },
+    {
+      "file": "docs/ACTON_TECHNOLOGY_ADOPTION_2026-10-24.md",
+      "sha256": "daef7701dbd398a86d295bdbe887fd830064d94ba1149606a5044add66594579",
+      "bytes": 2770
+    },
+    {
+      "file": "docs/AUDIT_2026-09-17.md",
+      "sha256": "9fe8bf4ebf710b71ec9b15fd308aec5dcc0baf928f420af9d2c9a1f4e19814f2",
+      "bytes": 12104
+    },
+    {
+      "file": "docs/AUDIT_2026-09-20.md",
+      "sha256": "1bc17407e90887e472dd4eb226138210ca47f63209867bf81efd0da8f237dd28",
+      "bytes": 4942
+    },
+    {
+      "file": "docs/AUDIT_2026-09-29.md",
+      "sha256": "908c013fc470f866e361a25593ce9d34313a5b9df7ec1a33f762d758c119a32e",
+      "bytes": 4850
+    },
+    {
+      "file": "docs/AUDIT_2026-09-30.md",
+      "sha256": "bfa843599cf090e163552f8a398e2d8a1fbcb38663bd1ab6b5e6b7a3ad050fbb",
+      "bytes": 7548
+    },
+    {
+      "file": "docs/AUDIT_2026-10-02.md",
+      "sha256": "5b8b368f67437ee39f3b489ceeeeab645ba1c00f247d1eb11519518f210ae27e",
+      "bytes": 5767
+    },
+    {
+      "file": "docs/AUDIT_2026-10-05.md",
+      "sha256": "611b312eff234d21a222823d606f5524afa3b4133b9f4eb57d69c398ad733c14",
+      "bytes": 7514
+    },
+    {
+      "file": "docs/AUDIT_2026-10-06.md",
+      "sha256": "b00ae59147a91cbe92e806066262578c06d7ecedcf51ea58d535dded15b9e953",
+      "bytes": 7657
+    },
+    {
+      "file": "docs/AUDIT_CHECKPOINT_2026-10-05.md",
+      "sha256": "3c39c255fedfc6e52ddbfb4e4707e6abac28b1997293d783f390f28be82dada3",
+      "bytes": 11458
+    },
+    {
+      "file": "docs/AUDIT_STATUS.md",
+      "sha256": "953f33cbdb822346f2f7797604f8ae1c5d0d302e6e04e72ed971450c0b888df2",
+      "bytes": 17353
+    },
+    {
+      "file": "docs/AUTOFIX.md",
+      "sha256": "761a377cde947eab9dafc362440c9ba5161ce500ab7add08f939379c0256743c",
+      "bytes": 13238
+    },
+    {
+      "file": "docs/COMPLETION_2026-10-22.md",
+      "sha256": "2d336c43812ad7ee487691d3c0b28e466d37eee15e55e9afe7a4f317778908e8",
+      "bytes": 5945
+    },
+    {
+      "file": "docs/CONFORMANCE_2026-09-26.md",
+      "sha256": "9d1b34a39199d5bcfd7e368e62138b7b9745ffd0c05b438a7ae1b9a5ccde7b69",
+      "bytes": 8982
+    },
+    {
+      "file": "docs/CONFORMANCE_FIX_2026-09-28.md",
+      "sha256": "54e85b772e9bc0f3e6646859b694f211d61221e8a86baae2f4418ebf5835b6d9",
+      "bytes": 2613
+    },
+    {
+      "file": "docs/CONTRIBUTING.md",
+      "sha256": "d0c38e6e78d72d9568176f3ede2fd2a4fb28b0f0b3523edb87da121f55fe8092",
+      "bytes": 1889
+    },
+    {
+      "file": "docs/CORE_VS_LEGACY_MIGRATION.md",
+      "sha256": "a41367abb5f525440511aca29fb7bd2320217832959a9a14a259c90ff118a302",
+      "bytes": 6098
+    },
+    {
+      "file": "docs/F01_REMEDIATION.md",
+      "sha256": "a1ffc85f86a4b6a7264945bbb46070528731493f5be81868bba956f18f99227a",
+      "bytes": 4116
+    },
+    {
+      "file": "docs/F02_REMEDIATION.md",
+      "sha256": "5465361e419c4202e1bf9dd7b994dd947c2dab7ec9f559f612f382e660ddafda",
+      "bytes": 3198
+    },
+    {
+      "file": "docs/F09_BUYBACK_REMEDIATION.md",
+      "sha256": "684513efc55da6ca8bc208c38d60f162aa6efc55e1dbd234b8b95398f1cf6163",
+      "bytes": 6070
+    },
+    {
+      "file": "docs/HARDENING_2026-09-25.md",
+      "sha256": "b0ca4fe1bfed70901150231502cd108e7140d9bc1903cbeba97cbb4330716bcb",
+      "bytes": 8216
+    },
+    {
+      "file": "docs/INTERNAL_REVIEW_CHECKLIST.md",
+      "sha256": "8c958d713904414b24488852db96a1c1d7840a8ff2d8058fe1dff2d5a2d52af2",
+      "bytes": 3285
+    },
+    {
+      "file": "docs/ISSUE_300_AUDIT_2026-11-29.md",
+      "sha256": "6bfd793976560a93846315a90a9310a01d833d0a7b4f0d0ef5a4fcacc8a1b1ab",
+      "bytes": 12398
+    },
+    {
+      "file": "docs/KEY_VERIFICATION_CHECKLIST.md",
+      "sha256": "2cb91204a07cb8c081b55b296190010bef37c3d7a8bca5cece3a4f7aff2ae80c",
+      "bytes": 2321
+    },
+    {
+      "file": "docs/MAINNET_READINESS_CHECKLIST.md",
+      "sha256": "6c45501e0cfffd0426173756eb2d80972394a9f02cc962a48eda4ea1e7934d62",
+      "bytes": 2682
+    },
+    {
+      "file": "docs/MIGRATION_SNAPSHOT_TOOL.md",
+      "sha256": "8daf9aa3ce06aa46e622ad85e440833f4b8c55b2e28deedb0b45cfdfc302ee5a",
+      "bytes": 4408
+    },
+    {
+      "file": "docs/MONITORING_SPEC.md",
+      "sha256": "f6e994c7a741a523f74a449924582f53e2bcec306f596a61d6ae305e806f2e07",
+      "bytes": 3050
+    },
+    {
+      "file": "docs/MULTISIG_HANDOFF_RUNBOOK.md",
+      "sha256": "c816bb613f99955ae4ec702c1ddd3de690df7a3061be5da22b7d89a4f1062db0",
+      "bytes": 5197
+    },
+    {
+      "file": "docs/NOTES-WIP.md",
+      "sha256": "1d88f6f4d50894f6bbb58a38a8a6877c1002fc86c96ad66913259d2f01713367",
+      "bytes": 3250
+    },
+    {
+      "file": "docs/OFFCHAIN_INTEGRATIONS.md",
+      "sha256": "b1dcca98e4b10ce2b02a9b84ab2b77e33bde6ec9ed6190fe5aa257b5627e726f",
+      "bytes": 8034
+    },
+    {
+      "file": "docs/PRIVACY.md",
+      "sha256": "c01a5a54c8d6200a2cec23480b0cbd3d6ec569ae5b1274580436e38668e170d1",
+      "bytes": 990
+    },
+    {
+      "file": "docs/QUASAR-actions-organism.md",
+      "sha256": "e89db5a5c2c763e6526b0343e4acd2192e1e35ff9f6b174fb1bee3dc9366e81f",
+      "bytes": 143969
+    },
+    {
+      "file": "docs/REHEARSAL_SCENARIO_MATRIX.md",
+      "sha256": "784112d2219e6509d9b3301d6c8590890871c470353008b44e9e5b786b44f2f2",
+      "bytes": 3189
+    },
+    {
+      "file": "docs/RELEASE_EVIDENCE_TEMPLATE.md",
+      "sha256": "5fabfb82ddebdedc885a6b9127e9127083b2b44023a0b501859cd3539e81bef4",
+      "bytes": 2733
+    },
+    {
+      "file": "docs/RELEASE_NOTE_TEMPLATE.md",
+      "sha256": "eebcf1d4cce829596c98c82ba514f4954ac971aa1129e65fcf7c1de7da021cf6",
+      "bytes": 5218
+    },
+    {
+      "file": "docs/SECURITY_AUDIT.md",
+      "sha256": "453c12f295cf107607028a4ff04bc2f05b45de688327a9c34af899689dc304d6",
+      "bytes": 7299
+    },
+    {
+      "file": "docs/SECURITY_REVIEW_2026-10-23.md",
+      "sha256": "1e2524bb64c73a93e6eac7618e52a8ad5479d2ede45ee325cead32a7dccd1a7b",
+      "bytes": 14091
+    },
+    {
+      "file": "docs/SECURITY_TECHNICAL_SPECIFICATION.md",
+      "sha256": "49fa05eeca5be42f59b8accfcdc89e0701f337b226a69ecff0afc48446159b63",
+      "bytes": 3411
+    },
+    {
+      "file": "docs/SIGNER_MULTISIG_POLICY.md",
+      "sha256": "43df006ec9564b1dc487302fe7db31bbadd1322a65d8f0d4c8b3638a106874e8",
+      "bytes": 4209
+    },
+    {
+      "file": "docs/STATE_MIGRATION_PLAN.md",
+      "sha256": "6e06672092b4ca56b311342552bd41529f91f13741e1d8ded29c681d9a0f933c",
+      "bytes": 20351
+    },
+    {
+      "file": "docs/STATIC_DAPP_RELEASE.md",
+      "sha256": "c7abbf1d3daa0decb26b898145c4c85dcaaa07497950397697ad6856e14eefd4",
+      "bytes": 3257
+    },
+    {
+      "file": "docs/TASKS.md",
+      "sha256": "3982c0c1a71f230bb5af40dd039e5b5b8cc015aed6ab3d906e70aea06b6982d8",
+      "bytes": 76705
+    },
+    {
+      "file": "docs/TERMS_OF_USE.md",
+      "sha256": "53a6ecd01661b77a8afbc7cc7abfe39c2ea2bd4a6be4ddc094afaaecbfbb8b9f",
+      "bytes": 818
+    },
+    {
+      "file": "docs/TESTNET_BOOTSTRAP_PLAN.md",
+      "sha256": "71a00c73e00ee93bb955b1cab66c96dfe60a6f815646e86aba84af764582daf7",
+      "bytes": 8315
+    },
+    {
+      "file": "docs/TESTNET_DEPLOY_CHECKLIST.md",
+      "sha256": "0aa63662362c62080484a69c2e50e5595764cdef1d57c94ab6965f7e7d67bc55",
+      "bytes": 6388
+    },
+    {
+      "file": "docs/TESTNET_REHEARSAL_EVIDENCE.md",
+      "sha256": "133d7a578543a6f6fb07ed2bb54482bc57d47e5305f95b51beeeb275cc726452",
+      "bytes": 6187
+    },
+    {
+      "file": "docs/TESTNET_REHEARSAL_PLAN.md",
+      "sha256": "74dd7b6f3e6d10b4a873581c69ae31b65c83797bf0570906c8008226a04d2602",
+      "bytes": 5962
+    },
+    {
+      "file": "docs/TESTNET_REHEARSAL_RUNBOOK.md",
+      "sha256": "69f1c051c481d5cd325266629bf687c45e8eb68e4a83e19957dc4b24cae76f53",
+      "bytes": 4350
+    },
+    {
+      "file": "docs/TESTNET_SMOKE_RUNBOOK.md",
+      "sha256": "e1680b92acf45bcb2f5f29a2b76759d0ed25aa903f05e7afaba2705e636ee95d",
+      "bytes": 2712
+    },
+    {
+      "file": "docs/TESTNET_STATE_MIGRATION_PLAN.md",
+      "sha256": "e1af3b172b4c6e8abec2c56a4b135511b81e93196255c46fd1a834d76c9a9de3",
+      "bytes": 3022
+    },
+    {
+      "file": "docs/TOLK_ADAPTATION_2026-10-23.md",
+      "sha256": "2763a6fe511d4676f55342fbe59970a3c2b0392952a3d9254925190c1e4ce24b",
+      "bytes": 7768
+    },
+    {
+      "file": "docs/TOLK_MIGRATION_DECISION.md",
+      "sha256": "539e734869f5ee84cdef8e8d893dfd8ccb0cfeeab5389b1fed5d26eb11aafba2",
+      "bytes": 2403
+    },
+    {
+      "file": "docs/TON_CONFORMANCE_MATRIX.md",
+      "sha256": "4ed273cddd090e8e1d2f82758cad419be814a46e29f8fbb3579342af0d4880c4",
+      "bytes": 25009
+    },
+    {
+      "file": "docs/TON_DOCS_CONFORMANCE_2026-10-24.md",
+      "sha256": "f0fb086f94a83c35fddffdcfae67b968583853a4526c5655cdf5cf2d43b9fb59",
+      "bytes": 2464
+    },
+    {
+      "file": "docs/TON_DOCS_COVERAGE_2026-10-23.md",
+      "sha256": "53d2471852a2d8628f81e714daa7b18f55f344a3391a44f2856ae51f3e20e603",
+      "bytes": 65542
+    },
+    {
+      "file": "docs/TON_DOCS_SYNC.md",
+      "sha256": "1af5c60c93440c0da094093baa3b409d6f97620b8b3836b67e5615899505ed34",
+      "bytes": 7301
+    },
+    {
+      "file": "docs/abi/README.md",
+      "sha256": "3e9baae1a9477f3bfa3bcf1318f4572fb15d7bde3376f4ed8c24893bd2880228",
+      "bytes": 2875
+    },
+    {
+      "file": "docs/abi/quasar-admin-timelock.json",
+      "sha256": "62d079119f331eb8164a811bdf16c815a9c33df0a8f4bd90d67aec0f4de4bf53",
+      "bytes": 4152
+    },
+    {
+      "file": "docs/abi/quasar-defi.json",
+      "sha256": "739f3e2c651c983a39c4c77c5f3ec578a63d2213aadb85f47f540cdb60b79b3c",
+      "bytes": 20684
+    },
+    {
+      "file": "docs/abi/quasar-master-core.json",
+      "sha256": "d005f2ddeaa98acd31a0a1c9ceb96c9455a7933b204af0c2371a9ff3ebab2b60",
+      "bytes": 3249
+    },
+    {
+      "file": "docs/abi/quasar-master.json",
+      "sha256": "7fe1c0220c0c41b0db98a4fc4e0045f2b3aba27094eb594220c9524cc2db4c68",
+      "bytes": 48557
+    },
+    {
+      "file": "docs/abi/quasar-referral-module.json",
+      "sha256": "df4bbc60c6fdf6f27281a555d2c3cb60e76b1c80d7f9fafc2eaec2b4900f5569",
+      "bytes": 5749
+    },
+    {
+      "file": "docs/abi/quasar-staking-module.json",
+      "sha256": "51bf0ba037e346d19a9f7c48ad879bdd0f5c602079631c39ebb471b369709ea7",
+      "bytes": 6314
+    },
+    {
+      "file": "docs/abi/quasar-vesting-module.json",
+      "sha256": "9e41404a9374c4b2e078fb11a1a5a73ad25ecd51cf7383170fb2ea06604c94b2",
+      "bytes": 6481
+    },
+    {
+      "file": "docs/abi/quasar-wallet.json",
+      "sha256": "6c4ce7978ad7ab05a3e405b20d13d53add14207744d2369163830c0e2efd8485",
+      "bytes": 6361
+    },
+    {
+      "file": "docs/ai/AI_ISSUE_AGENT.md",
+      "sha256": "8b29a247531bbc7da7ef81e799400b16b9179aa238850e99246f174885cb3b3d",
+      "bytes": 6100
+    },
+    {
+      "file": "docs/ai/AUTOMATION_GAP.md",
+      "sha256": "d2234c722bacdf0055ba103c14af283ed95c3caf906a9326a797d766e9a380ec",
+      "bytes": 12454
+    },
+    {
+      "file": "docs/ai/AUTOMATION_ORGANISM.md",
+      "sha256": "24c6177c729d3770ce6eefd00fa826daabd69f74890e0975ee2f34f72bbcf0fe",
+      "bytes": 118536
+    },
+    {
+      "file": "docs/ai/OLLAMA_ISSUE_WORKFLOW.yml",
+      "sha256": "56ddc392316c833936b5646f0bb265a57c1483e88738b4a838d39c657f4a85c6",
+      "bytes": 6781
+    },
+    {
+      "file": "docs/ai/RULESET_L3.md",
+      "sha256": "d3c1e2624eefa4112cf004bbda9d74b35871fe7784226bdfa6c4fd3a7ac9ba94",
+      "bytes": 3026
+    },
+    {
+      "file": "docs/ai/TON_DOCS_SYNC_WORKFLOW.yml",
+      "sha256": "24ab01b6eeaa864de69d6c97e188b9a596961da24811d2cc6a5e5b66c0f8b880",
+      "bytes": 1642
+    },
+    {
+      "file": "docs/ai/escalation-issue-template.md",
+      "sha256": "b6211ef7552c7e9d2a7512331f8113cb07af7eb57363b771fa1a78433e976189",
+      "bytes": 862
+    },
+    {
+      "file": "docs/ai/failure_patterns.md",
+      "sha256": "9f0aee153757eb6e7020cee10b56e7d00f6af722f929e78b2406eecf004392b7",
+      "bytes": 4470
+    },
+    {
+      "file": "docs/ai/knowledge/README.md",
+      "sha256": "8aacd8ef18b1e6833a06afdcfe163e8df3d0f4728f304d9e3ad6caa50215eff0",
+      "bytes": 3835
+    },
+    {
+      "file": "docs/ai/knowledge/drafts/patterns.md",
+      "sha256": "b948299a7ea379880a375e0ec1c7c4098eed87044fecc7391098a64a41c56bd7",
+      "bytes": 1187
+    },
+    {
+      "file": "docs/ai/knowledge/drafts/pitfalls.md",
+      "sha256": "87b349150a5b2aae811772990ce3ee983a6ac2c092c86fd8eff7f01fe2104ae1",
+      "bytes": 60
+    },
+    {
+      "file": "docs/ai/knowledge/patterns.md",
+      "sha256": "d8e9788407685a3188cdf667fad85a0e718bfaf5814d0fd1f2406ef36922ea8a",
+      "bytes": 833
+    },
+    {
+      "file": "docs/ai/knowledge/pitfalls.md",
+      "sha256": "bc18c4679bf94c36b1420dc8810f98c93460ed33544006bbff2bb9b4fdf5aeed",
+      "bytes": 869
+    },
+    {
+      "file": "docs/ai/ruleset-l3.json",
+      "sha256": "b21e08bf958932713e4be0cb5920464c92905ec6a25a0af7572e65472a926afb",
+      "bytes": 1227
+    },
+    {
+      "file": "docs/automation-pack-v10/ARCHIVE_NOTICE.md",
+      "sha256": "42efa21720c158cce5751668062598a63e5e8a41b6584163257345da8c8ac315",
+      "bytes": 362
+    },
+    {
+      "file": "docs/automation-pack-v10/QUASAR-actions-order.md",
+      "sha256": "468fef7185295ba9f763e7fbac08eaf7726bb5adb464897e26dc4abbf89ef011",
+      "bytes": 11128
+    },
+    {
+      "file": "docs/automation-pack-v10/QUASAR-actions-organism.md",
+      "sha256": "badb89b82f05db6778cef03dd2cba9614855f86bf66514fd67542979ce97b752",
+      "bytes": 143061
+    },
+    {
+      "file": "docs/automation-pack-v10/QUASAR-todo.md",
+      "sha256": "d012066dfd91af72f60468c243529f9a2f6dfb51a2dde04992fd69313dd54125",
+      "bytes": 4430
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/README.md",
+      "sha256": "22a0c485525f8e5c282ba01685e90c26e35f9ea4bd5a586d66bd6227e4be076c",
+      "bytes": 1965
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/_idle-agent.yml",
+      "sha256": "2df36179117c4738d748aa1d6305c65d6c66a5b123982b9d92de810538bab5a4",
+      "bytes": 6469
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/_scout.yml",
+      "sha256": "7c87a4d404b80f4e494582eaa714833c02926e1fa805090d8e2d4608a96efded",
+      "bytes": 3402
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/explore.schema.json",
+      "sha256": "a4b6353e63a165af1ff23ddb2d169e84f3ea530bcfb16e9766e20f6c28063ec9",
+      "bytes": 807
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/idle_check.py",
+      "sha256": "14f307b51f296fb118850f65a71f4d3a7110c52558cbbc49d86cbab3e639ed30",
+      "bytes": 3760
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/router-idle.patch.md",
+      "sha256": "9c507bfee7f6bd8e7e8734dc3e4fddaae6c33697cafcbc4ec29011718c930c93",
+      "bytes": 2836
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/scout.schema.json",
+      "sha256": "43d6634689e9475e2fa9bcd011bfc56878d2f522912b602a8c24b5bb473e8aae",
+      "bytes": 884
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/scout_route.py",
+      "sha256": "f68a45b6766a8092d89a2fab15e6c87d9ac9f394643b200b0bb5747b697268ae",
+      "bytes": 2149
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/scout_scan.py",
+      "sha256": "eb91d26d35625b154d63a6e64223efea968067241a626ca4c1d44aa5032cf982",
+      "bytes": 3416
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack-v3/validate_findings.py",
+      "sha256": "f721ea22d750d7acc9dae7b572ade23ab7d592a4e264837c08da6d15b725092f",
+      "bytes": 1693
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/README.md",
+      "sha256": "cf8a1802e5ecea363c5a377e62f23c6506dddf98cd3a38b5108baaa6ce7067b2",
+      "bytes": 1197
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/_learn.yml",
+      "sha256": "7a1cad746eee2f1004bfbf6050dbdbf5bbcf8311cef40f198f419bbc1d563a30",
+      "bytes": 1951
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/autofix-escalate.job.yml",
+      "sha256": "3092f11d39838ef21da7ac621a3697e0691941081afb1c8b37e80e6d45e6f4aa",
+      "bytes": 2153
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/escalation-issue-template.md",
+      "sha256": "b0d52f213037d515cde9c05edc4b01def482cf8e137a79c82963fb2a576d56cf",
+      "bytes": 840
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/failure_patterns.md",
+      "sha256": "f8407e67446217a32b245633b6b162e20ed7e453e1b8be5ece9f0d4aae18a789",
+      "bytes": 2690
+    },
+    {
+      "file": "docs/automation-pack-v10/quasar-pack/learn_loop.py",
+      "sha256": "069466e2eee2cc7d5e66cf3fa3bb5485623c33f1d8a38ed2832c8e490ebe0ab5",
+      "bytes": 3948
+    },
+    {
+      "file": "docs/automation-pack-v2/ARCHIVE_NOTICE.md",
+      "sha256": "8ac9b4100f49e9a7f9bff355a41f4e6cf81e5401c5a48935759c1b6313b3e2d2",
+      "bytes": 364
+    },
+    {
+      "file": "docs/automation-pack-v2/QUASAR-actions-organism.md",
+      "sha256": "d781b6adc50592ea18ea7fdc299da5dc0e849acf533838e59194c6360eafad2a",
+      "bytes": 142987
+    },
+    {
+      "file": "docs/automation-pack-v2/README.md",
+      "sha256": "cf8a1802e5ecea363c5a377e62f23c6506dddf98cd3a38b5108baaa6ce7067b2",
+      "bytes": 1197
+    },
+    {
+      "file": "docs/automation-pack-v2/_learn.yml",
+      "sha256": "7a1cad746eee2f1004bfbf6050dbdbf5bbcf8311cef40f198f419bbc1d563a30",
+      "bytes": 1951
+    },
+    {
+      "file": "docs/automation-pack-v2/autofix-escalate.job.yml",
+      "sha256": "3092f11d39838ef21da7ac621a3697e0691941081afb1c8b37e80e6d45e6f4aa",
+      "bytes": 2153
+    },
+    {
+      "file": "docs/automation-pack-v2/escalation-issue-template.md",
+      "sha256": "b0d52f213037d515cde9c05edc4b01def482cf8e137a79c82963fb2a576d56cf",
+      "bytes": 840
+    },
+    {
+      "file": "docs/automation-pack-v2/failure_patterns.md",
+      "sha256": "f8407e67446217a32b245633b6b162e20ed7e453e1b8be5ece9f0d4aae18a789",
+      "bytes": 2690
+    },
+    {
+      "file": "docs/automation-pack-v2/learn_loop.py",
+      "sha256": "069466e2eee2cc7d5e66cf3fa3bb5485623c33f1d8a38ed2832c8e490ebe0ab5",
+      "bytes": 3948
+    },
+    {
+      "file": "docs/build-hashes.json",
+      "sha256": "7da1bdda53b814597ae12247c9d0b37a39f03a66d2f4f512e65b276550f9442d",
+      "bytes": 2919
+    },
+    {
+      "file": "docs/deployment-research-notes.md",
+      "sha256": "9e33da774ebd49e82e1e2e1fee2ceccf170b770730806c4239897b14884c0cd8",
+      "bytes": 1526
+    },
+    {
+      "file": "docs/migration/release-evidence.example.json",
+      "sha256": "f7cde1153b5cad899ce90567e544e7a4b5a0a46d5057cde01bcf2a502d33299b",
+      "bytes": 1603
+    },
+    {
+      "file": "docs/migration/snapshot.example.json",
+      "sha256": "036f7422b59fadbd2430251a814b3d72bd28bbb899b4681642e8b8cb76ed78d7",
+      "bytes": 668
+    },
+    {
+      "file": "docs/proposals/QUASAR_ACTON_1_1_QUALITY_MANIFEST_REFERENCE.toml",
+      "sha256": "9b90496f405b4a62647a965e14112c56bede47af6b6935ab2d20b099aba6449f",
+      "bytes": 281
+    },
+    {
+      "file": "docs/proposals/QUASAR_FULL_SECURITY_PIPELINE_REFERENCE.md",
+      "sha256": "26e38e9f8dad4c73c475c81865b8ec7fc7b2c49ce047a825b2ce9f247b8de634",
+      "bytes": 6269
+    },
+    {
+      "file": "docs/proposals/QUASAR_MASTER_TOLK_1_1_FIXED_REFERENCE.tolk",
+      "sha256": "09751f5fbc00729a2167c63ed33b68b83a49bfd7f4986a96fcad68c43a605c7a",
+      "bytes": 11690
+    },
+    {
+      "file": "docs/proposals/QUASAR_MASTER_TOLK_1_1_TEST_REFERENCE.test.tolk",
+      "sha256": "671e3357def246c590ea0559c7dd1bde4c99e2dea3bc8d82572b82c706d8f771",
+      "bytes": 3577
+    },
+    {
+      "file": "docs/proposals/QUASAR_MASTER_TOLK_1_4_ACTON_TEST_SYNTHESIS.md",
+      "sha256": "174404e320146ff17096018cb8cda829c5e332b9bad105b6e12a6d8997367f42",
+      "bytes": 23327
+    },
+    {
+      "file": "docs/proposals/QUASAR_MASTER_TOLK_1_4_REFERENCE.md",
+      "sha256": "6c694c43b5060c4f96603e1052eb88c75ae617dfa0d9aaf05d382b9ce652e20d",
+      "bytes": 21312
+    },
+    {
+      "file": "docs/proposals/QUASAR_MASTER_TOLK_1_4_SINGLE_FILE_DRAFT.tolk",
+      "sha256": "9bcdf4821032704661d61e3321ce2e42cd13cbaa0b6fbb86563da41e83a6bbb8",
+      "bytes": 16353
+    },
+    {
+      "file": "docs/proposals/QUASAR_TOLK_1_1_QUALITY_REFERENCE.md",
+      "sha256": "75e6d6db6a19079ca1ee090370b7abd9d643c742271560f5e1f48b9f52fa2500",
+      "bytes": 1331
+    },
+    {
+      "file": "docs/proposals/README_SECURITY_REFERENCE_DRAFT.md",
+      "sha256": "35dc3f5a42c9440ac677a235d152d2fe0adc11270803e8013d91e156e6480aa2",
+      "bytes": 18477
+    },
+    {
+      "file": "docs/protocol/QSR_SETTLEMENT_V3.md",
+      "sha256": "eacfde813d666893efb1504fc8145a9eb5039bcbe55b90e8290cff2c74e959d4",
+      "bytes": 18201
+    },
+    {
+      "file": "docs/release-manifest.json",
+      "sha256": "c7bde6fb97da6e3ea197c987d48fa8961bd9e2b07c67c34f63b744f47eb97898",
+      "bytes": 58982
+    },
+    {
+      "file": "docs/testnet-deployment.md",
+      "sha256": "89e0f99aeb72892b4a84e40bc32eacac1fead06cc295b996b28619d00172e762",
+      "bytes": 5429
+    },
+    {
+      "file": "docs/testnet/bootstrap.example.json",
+      "sha256": "a57c37861a159b7c1eda3e74f327c26ea6f1373b3a85c8779adfd21905cfe183",
+      "bytes": 1302
+    },
+    {
+      "file": "docs/ton/acton-scripting-blockchain-interaction.md",
+      "sha256": "68d7cf182af400377b40382701ababfb10e4d557929dfcb6f5b65c5e19c8d417",
+      "bytes": 15583
+    },
+    {
+      "file": "docs/ton/acton-scripting-overview.md",
+      "sha256": "724a4f69a10e633b92c00558520feaafe5de14881c9967bdf1f327c01bcbe2e3",
+      "bytes": 3537
+    },
+    {
+      "file": "docs/ton/acton-scripting-passing-arguments.md",
+      "sha256": "16796b02ecbb5c01d04ef8c2a183abbff1cc42469f66ecdcdaa8bebce0a96ddb",
+      "bytes": 4308
+    },
+    {
+      "file": "docs/ton/index.json",
+      "sha256": "07dc48ffffc124ccca72232150d357e68b7a70bb4fa4076fbfc88a17c532a2e0",
+      "bytes": 2773
+    },
+    {
+      "file": "docs/ton/jetton-api.md",
+      "sha256": "f1332adbd31e8442fb8f0c3bacc8d663fb45595e5de4b9a34cf4a857e408e36a",
+      "bytes": 8805
+    },
+    {
+      "file": "docs/ton/jetton-find-wallet.md",
+      "sha256": "f37af64f68d5ea46a152c50a6221abd43ae0fcfc54c0179782bb2ef8744236c8",
+      "bytes": 3442
+    },
+    {
+      "file": "docs/ton/jetton-overview.md",
+      "sha256": "41f4e5f032492c6f9ec190202d25a9eb5da83d749649dc1c4aa40fe0e4e4771c",
+      "bytes": 1567
+    },
+    {
+      "file": "docs/ton/jetton-transfer.md",
+      "sha256": "e6fdd068f0f16297fa428fa39f3cc6ce860a53747216581bd77eb3ddadbd8166",
+      "bytes": 6847
+    },
+    {
+      "file": "docs/ton/security-best-practices.md",
+      "sha256": "eeb367acb5d57248f07ee49a47e809d0c6b177f86b3525a4158823dba3941dab",
+      "bytes": 21538
+    },
+    {
+      "file": "docs/ton/token-metadata.md",
+      "sha256": "8fea8c3896126d3f27bfe4acfef2066af97fe068bc42119b8622311b33a9a04d",
+      "bytes": 13921
+    },
+    {
+      "file": "docs/ton/tolk-language.md",
+      "sha256": "7316e7b1838477af795adf983acb33388202429c5d4862de93a389694997704d",
+      "bytes": 3325
+    },
+    {
+      "file": "package-lock.json",
+      "sha256": "3d2e1d02f903458cb9f56b2ef5e148509e104888c555bfc394f354c1993b165d",
+      "bytes": 45362
+    },
+    {
+      "file": "package.json",
+      "sha256": "35053f1f012e7b056ebce74889bc995bb5102777ee23d694c98b7a5dc5401e5d",
+      "bytes": 5266
+    },
+    {
+      "file": "pyproject.toml",
+      "sha256": "aa0df058a4f1f26b067353933410d1fdc839af984122045bd69ad21d3b210882",
+      "bytes": 1123
+    },
+    {
+      "file": "scripts/action_pins.json",
+      "sha256": "c227bbbee9602b30b72a8cda6a081211f1ef666ca76e81c79336358b0001c055",
+      "bytes": 1077
+    },
+    {
+      "file": "scripts/action_pins.lock.json",
+      "sha256": "ac5d7bb0b35ce65f319187799e960bbe3d012efc24458b4c32612c3a10dd1729",
+      "bytes": 1897
+    },
+    {
+      "file": "scripts/acton_abi.py",
+      "sha256": "b32ef6d5c1eef911bf2329bf22946f81b7f4c14f67e687ae64842cb0ac7617c7",
+      "bytes": 9278
+    },
+    {
+      "file": "scripts/acton_typescript.mjs",
+      "sha256": "b05baf655b7d28e5d9916303477755c986d0d78cb746d13391cce31becb44bb2",
+      "bytes": 4708
+    },
+    {
+      "file": "scripts/ai/autopilot/cli.mjs",
+      "sha256": "3ef9912086fdea3641ad5bc828a416b87bc9314fbf8852ddb4290d533a3cb50c",
+      "bytes": 21795
+    },
+    {
+      "file": "scripts/ai/swarm/cli.mjs",
+      "sha256": "b3bf0bda9a0b904c6d7e6913b256e5c29e4fd11e29516d3990fd9abf10db2cda",
+      "bytes": 4966
+    },
+    {
+      "file": "scripts/ai/swarm/config.mjs",
+      "sha256": "f8aabe9db7a9f4085d1ea5f2f262b3d65de4767041f9bdd75845828c09bf370f",
+      "bytes": 1344
+    },
+    {
+      "file": "scripts/ai/swarm/issues.mjs",
+      "sha256": "8732a4b9813f7457ff916c6afdb9d7460bc3a120996066b834b7ac7842f293db",
+      "bytes": 4781
+    },
+    {
+      "file": "scripts/ai/swarm/knowledge.mjs",
+      "sha256": "12361291be2197401db8b4f88143a03a014492725137ed0cf14be4b516a7575c",
+      "bytes": 8202
+    },
+    {
+      "file": "scripts/ai/swarm/learn.mjs",
+      "sha256": "a56d84eb544b0dc2f6980a29e94da3d310c0b2034b1a46d85578224dbe2eb943",
+      "bytes": 13920
+    },
+    {
+      "file": "scripts/ai/swarm/rag.mjs",
+      "sha256": "14e40a19350f9c622d51bbdd958b521c8d9394d05d1614cd5d6d62ea659607c5",
+      "bytes": 8878
+    },
+    {
+      "file": "scripts/ai/swarm/schema.mjs",
+      "sha256": "a605d444b178f61aaadcb17b064b5beb5411a7c1861f81e8c6e86c0e58711142",
+      "bytes": 2327
+    },
+    {
+      "file": "scripts/ai/swarm/security.mjs",
+      "sha256": "91938fbbdfa360c1d1ca3161048aa804041d9bf3912079e0fc7bf26d7a4f29b2",
+      "bytes": 1765
+    },
+    {
+      "file": "scripts/ai/swarm/sync.mjs",
+      "sha256": "f3230ee54165eff6aa916513c8608c9cfe0a2051d41fe1d92d4725148fbb5ada",
+      "bytes": 5136
+    },
+    {
+      "file": "scripts/ai_oracle.ts",
+      "sha256": "2b3876a569fda1d623b8c17512196f500ead0436b971a1111d4d42f383f2c387",
+      "bytes": 35285
+    },
+    {
+      "file": "scripts/atomic_files.ts",
+      "sha256": "7669708d89695a424a5508af1115a414d7afde0378653f0f57fe19a64f684f97",
+      "bytes": 3130
+    },
+    {
+      "file": "scripts/autofix/apply_fixes.sh",
+      "sha256": "263f9ddb3b4d82cbeb8903ecb5cef9d41aef0f9235f3cbdbe9ceafc47dd75aa5",
+      "bytes": 4962
+    },
+    {
+      "file": "scripts/autofix/classify_failure.py",
+      "sha256": "e57d93695f8fbc97fd58196a16714221a141a95a6c71b7e545febb119c16e3cb",
+      "bytes": 9174
+    },
+    {
+      "file": "scripts/build.sh",
+      "sha256": "b3260c9670f3e97f8c5a742cdda3957995c7eb7080cb705871fe4fa11a4db6a3",
+      "bytes": 341
+    },
+    {
+      "file": "scripts/build_hashes.ts",
+      "sha256": "c7b8124f593fb51c34196ed18e812ae657568e58c2e261d5c3aaf2673fa14669",
+      "bytes": 4062
+    },
+    {
+      "file": "scripts/build_manifest.ts",
+      "sha256": "b66988072f0d2157ccdb7dd2358d3e23691fce39e8c9823d72e7169eac69fbe7",
+      "bytes": 4989
+    },
+    {
+      "file": "scripts/check_acton_wrappers.ts",
+      "sha256": "55de3072b6890135790556b9fc57b985ac7092ab2ef2cc209d5e3aff88467651",
+      "bytes": 2347
+    },
+    {
+      "file": "scripts/check_broadcast_dispatch.py",
+      "sha256": "ab02675a232989ca8eb4f576b8ea59201106e0edcda97ef7ed4514e4d6742a78",
+      "bytes": 2825
+    },
+    {
+      "file": "scripts/check_dapp_abi.ts",
+      "sha256": "87df08d454162898608771dd674247a806fcf6df08cbb9b3b8803d101d7f07a2",
+      "bytes": 3259
+    },
+    {
+      "file": "scripts/check_deployer_balance.py",
+      "sha256": "58740f53d1a99fa5bedb45978dcba2417d152ad296eee36657a22367a6d35b66",
+      "bytes": 4207
+    },
+    {
+      "file": "scripts/check_deployment.ts",
+      "sha256": "8b133ea3661fa1a6da25e62763ded5d57392bc78e755649dca8a5cc6cf80a06c",
+      "bytes": 3426
+    },
+    {
+      "file": "scripts/check_tonconnect.ts",
+      "sha256": "013e5ef66b9881b09b69d9833e83369825cf71bff97f283c6c7f1b0d2f62e077",
+      "bytes": 1714
+    },
+    {
+      "file": "scripts/deploy_modules_testnet.ts",
+      "sha256": "a82e0d3ce103793511a6f5276bb645ae058014392dea654283b2b933b9b4455a",
+      "bytes": 7527
+    },
+    {
+      "file": "scripts/deploy_testnet.ts",
+      "sha256": "ad32270db2fb9cebe5ff7785b7c740c2ce8bbc2837add50f2c2ffbdb4d721645",
+      "bytes": 5382
+    },
+    {
+      "file": "scripts/deployment_preflight.ts",
+      "sha256": "f1d25286ad3e0a09ea43f4aeca9cfbbe4493ff09773ca7e14d5861b132990060",
+      "bytes": 3830
+    },
+    {
+      "file": "scripts/explore.schema.json",
+      "sha256": "a4b6353e63a165af1ff23ddb2d169e84f3ea530bcfb16e9766e20f6c28063ec9",
+      "bytes": 807
+    },
+    {
+      "file": "scripts/gemini_rest_agent.py",
+      "sha256": "a1a2fc251fa2e5bca28bbe83ace618172e12c422abfe1bfd15f0cb4e012d0037",
+      "bytes": 3455
+    },
+    {
+      "file": "scripts/groq_issue_agent.py",
+      "sha256": "cea775bd1dab98aa70d7b9f482bc397a90cffd4ed12c1ae977ef86e46091a442",
+      "bytes": 7633
+    },
+    {
+      "file": "scripts/hub_audit.ts",
+      "sha256": "7404b827f2f660887cbdb8b935cab5bbdc236d7eb93e3540daee4374d2bb8930",
+      "bytes": 27318
+    },
+    {
+      "file": "scripts/idle_check.py",
+      "sha256": "f90766bb9fc487f8482cd541dfe3c0ab6968ceb5156529e0b614c69178179c06",
+      "bytes": 3885
+    },
+    {
+      "file": "scripts/idle_patch.py",
+      "sha256": "381095d97e7c02da44d5de93bb492502c811c2fad4dc577d08bd10e8a793bd0b",
+      "bytes": 1525
+    },
+    {
+      "file": "scripts/issue_closer.py",
+      "sha256": "2b2ef873ddb692316e3bc4934e8b1d16293058ae298ba95479e1c542e23607ca",
+      "bytes": 6310
+    },
+    {
+      "file": "scripts/learn_loop.py",
+      "sha256": "3b502376d6d932b32ae7264c768d8c5cafe489c28d4ba22df358620f49eebc87",
+      "bytes": 3930
+    },
+    {
+      "file": "scripts/lib/tep64.ts",
+      "sha256": "f60a6cd3e7fdff1f9704dd47db7a1f6a78407f27fd7874b046e4f4993589be92",
+      "bytes": 8803
+    },
+    {
+      "file": "scripts/lib/ton_api.ts",
+      "sha256": "8e1a3cbdaafd557f160b43b2cac7abe7b7befead43b63db831f0bdcec5c3f044",
+      "bytes": 6889
+    },
+    {
+      "file": "scripts/lib/ton_api_v3.ts",
+      "sha256": "ccf37dfe5d284bb5ce806e80e3d71da6d092a0f472763c97d93f35827e5303b9",
+      "bytes": 18622
+    },
+    {
+      "file": "scripts/migration_release_check.ts",
+      "sha256": "97b0b666317232b9edd5a495842a05494b147186dcda63edbc66778d669b63e2",
+      "bytes": 6279
+    },
+    {
+      "file": "scripts/migration_snapshot.ts",
+      "sha256": "827884688862d312006dd4a37de52f2b32f3ec24514bf4697c1014b3cce65ecd",
+      "bytes": 14312
+    },
+    {
+      "file": "scripts/ollama_issue_agent.py",
+      "sha256": "0a4b6d4d93f74948805fe3bbff44d8d77f47357acd26626a7773a0e8b49aebd0",
+      "bytes": 15510
+    },
+    {
+      "file": "scripts/optimization/__init__.py",
+      "sha256": "dd020eefb319d7f570c843ea77f20d8294df2a858af65166c406c86f94d5775d",
+      "bytes": 835
+    },
+    {
+      "file": "scripts/optimization/__main__.py",
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "bytes": 48
+    },
+    {
+      "file": "scripts/optimization/annealing.py",
+      "sha256": "72ac27ea9efee73bf99e78f33aba4652aa8e6cc57e71b10de47cae9e689792d3",
+      "bytes": 2134
+    },
+    {
+      "file": "scripts/optimization/bandit.py",
+      "sha256": "eabeea204d7789a67dd5555f8a7e5dcf812a9b4b26592cd0d611806075ee6a40",
+      "bytes": 4104
+    },
+    {
+      "file": "scripts/optimization/bayes_tpe.py",
+      "sha256": "fc12f870deb99e00a694af425d376ebdc87b9849856044fb2fae3cdabce785c1",
+      "bytes": 4902
+    },
+    {
+      "file": "scripts/optimization/benchmarks.py",
+      "sha256": "05e0e0b311378cee2fe418842ec136bfef262a99be781bf5f0e32280c4ca24a8",
+      "bytes": 1037
+    },
+    {
+      "file": "scripts/optimization/cli.py",
+      "sha256": "3d8510edfa5db8ddba521ab1c560c22119fadb750ade7f184d3e8f6f4695c60c",
+      "bytes": 3663
+    },
+    {
+      "file": "scripts/optimization/cmaes.py",
+      "sha256": "b6f630d09b1e139b3cbe1e7c8997932610998ef2460b9c5711589e2ac5cb349c",
+      "bytes": 5726
+    },
+    {
+      "file": "scripts/optimization/core.py",
+      "sha256": "ef92e7de2ebf4c607819dd4f572963f8dd9d21dd01fef0724ed3c6189f538e41",
+      "bytes": 3777
+    },
+    {
+      "file": "scripts/optimization/evolution.py",
+      "sha256": "03b5cfd4ca3a9e5d293f1c11e36e28d9de4ed79b66036862cc6c4dfa10a66b10",
+      "bytes": 2687
+    },
+    {
+      "file": "scripts/optimization/neural.py",
+      "sha256": "305303f38602cae8b13400b1f93a7c9016b5642b070fb4e0bbb9b0d777023d9f",
+      "bytes": 9339
+    },
+    {
+      "file": "scripts/optimization/objectives.py",
+      "sha256": "95a0ccf5e70428ada03aecb7cfe962e3924dffac351abc43f7c1e898a7262600",
+      "bytes": 3501
+    },
+    {
+      "file": "scripts/optimization/pso.py",
+      "sha256": "44b48e57986a6a0184d2120169f4d24bd0ecc3663f4824ef064dd857af088f1a",
+      "bytes": 3620
+    },
+    {
+      "file": "scripts/oracle_signals.ts",
+      "sha256": "9a0241393ed0d97abb76b97de89b10b92e093b860dc4e551994344e81cdf143f",
+      "bytes": 10313
+    },
+    {
+      "file": "scripts/rehearsal_dryrun.sh",
+      "sha256": "96b6abdf0f047004382f4d8dc426ec0caf9156e82ce14c00435f2de5d167e481",
+      "bytes": 2566
+    },
+    {
+      "file": "scripts/router.mjs",
+      "sha256": "36a5bc1c5b158372fcc3743e1678b6c9cbad38265b79ae79e918348bd9aef86a",
+      "bytes": 5707
+    },
+    {
+      "file": "scripts/scout.schema.json",
+      "sha256": "43d6634689e9475e2fa9bcd011bfc56878d2f522912b602a8c24b5bb473e8aae",
+      "bytes": 884
+    },
+    {
+      "file": "scripts/scout_route.py",
+      "sha256": "f1f6a0af1a7bbf5b733f1b4ae144c31fa6babeb154088a2b8cfcc21ed5a17f48",
+      "bytes": 2501
+    },
+    {
+      "file": "scripts/scout_scan.py",
+      "sha256": "c7decf999df49e9e12929f5b01d280663d71b370b35c9f5b1ac4f11e9e309cd8",
+      "bytes": 3859
+    },
+    {
+      "file": "scripts/security_check.ts",
+      "sha256": "462585176371527bd8e7f09a52cf8759fa1b81b4099522be49b2f56e38a3532a",
+      "bytes": 3823
+    },
+    {
+      "file": "scripts/setup-toolchain.sh",
+      "sha256": "80cb8f2266381840102f3d55d66f72d612957f45a496a050024a2f4d4b303e9f",
+      "bytes": 2558
+    },
+    {
+      "file": "scripts/sync_action_pins.ts",
+      "sha256": "94b092a7f7c1b9dc2e2bf046c371133e391fdb3b99017d0aaa186a8b0ec83bba",
+      "bytes": 6321
+    },
+    {
+      "file": "scripts/sync_acton.py",
+      "sha256": "3bde7ee127c6cb27bbf0d3b5abe351b14236be3d74f60a5580f5052f59ec349d",
+      "bytes": 9417
+    },
+    {
+      "file": "scripts/sync_ton_docs.py",
+      "sha256": "14875d0a158e71a82882100bf3ce36cdd1e6ac8d67e4f2a15ef943e480408164",
+      "bytes": 19469
+    },
+    {
+      "file": "scripts/testnet_dry_run_all.ts",
+      "sha256": "4b7919fc081a7ad05ae7bee5dcd68724263a9de7764d0444c418e74c1369acc3",
+      "bytes": 4759
+    },
+    {
+      "file": "scripts/testnet_rehearsal_check.ts",
+      "sha256": "4d76fc9c31d7f5d825cdcb9c7d50c495ffaff1e8bb2d004a0f424c980f127b2f",
+      "bytes": 5824
+    },
+    {
+      "file": "scripts/testnet_smoke.ts",
+      "sha256": "d6b76d6de99e4d87f25b24a5c84d85bf968386d1520a6ce70c6154a81d3ba73a",
+      "bytes": 5308
+    },
+    {
+      "file": "scripts/url_safety.py",
+      "sha256": "4eab0bdd9c90f4dd5e40075c2e5ca60271055331a11bd473f0dee2e2d3c5e606",
+      "bytes": 1028
+    },
+    {
+      "file": "scripts/validate_findings.py",
+      "sha256": "119367f12ff18ed3335bea8e2f772d01ab5e3bde1ef3de56d676afdf7a7f84db",
+      "bytes": 3692
+    },
+    {
+      "file": "tests/ai_oracle.test.ts",
+      "sha256": "d3c5aa5a779b6cc911c5063771036e47ea6842986018a636f1c79a2dd3f30991",
+      "bytes": 18306
+    },
+    {
+      "file": "tests/ai_oracle_signals.test.ts",
+      "sha256": "8cf1c09ab1ecab7b8188dc94550ea4b5a1e9a47d78529424fca7f09e38e5b853",
+      "bytes": 3927
+    },
+    {
+      "file": "tests/atomic_files.test.ts",
+      "sha256": "97c4ff576f38ba89d272b3754657fb3604123702626c03b190cc2dde37992c0e",
+      "bytes": 1755
+    },
+    {
+      "file": "tests/deploy_modules_testnet.test.ts",
+      "sha256": "7e550e0ef4c8ba92eedbfc0715b2bdf5f7a22f296558e49477ff2bec0ff04927",
+      "bytes": 4049
+    },
+    {
+      "file": "tests/deploy_preflight_inputs.test.ts",
+      "sha256": "81fe095f9c6fe77f634fcb0daeec851d6cf9fb091f0b66b0c916e4c7b549d671",
+      "bytes": 4102
+    },
+    {
+      "file": "tests/deploy_testnet.test.ts",
+      "sha256": "6d317142b2ebe180940944d1286ef05a1db1ec4a5b3420b4dbeb67ac8c1894f6",
+      "bytes": 2615
+    },
+    {
+      "file": "tests/dev_workspace_state.test.ts",
+      "sha256": "1abdff0e707ec644502504efea8c04f15d0ae552fe07299896efc7df343b78fe",
+      "bytes": 5291
+    },
+    {
+      "file": "tests/docs_command_conformance.test.ts",
+      "sha256": "f874469320316dc14966ca8e9e0a1a6a876b982e8b69c5b8192a4cf377980f3d",
+      "bytes": 3344
+    },
+    {
+      "file": "tests/migration_release_check.test.ts",
+      "sha256": "4ab536146a052158461661f8e63a385bddeeb92f1218b175e401214fc7ef9dbe",
+      "bytes": 4711
+    },
+    {
+      "file": "tests/migration_snapshot.test.ts",
+      "sha256": "3e8338c11927e33a2ff4b73df0d9803279eb21788f438393162a40feb73ba00c",
+      "bytes": 6849
+    },
+    {
+      "file": "tests/offchain_adapters.test.ts",
+      "sha256": "7d597f67edb5e76102c994d5f4d61c8cf2cea5f214a2c3728c42356136030e6b",
+      "bytes": 2099
+    },
+    {
+      "file": "tests/oracle_signals.test.ts",
+      "sha256": "dfcfba2d3fc89e1c2dc76600ebd1e05489992c95b77acacec8070e80abaa9fa8",
+      "bytes": 2631
+    },
+    {
+      "file": "tests/swarm_learn_sanitization.test.mjs",
+      "sha256": "d5651de314fbca1561741fcab7c06120a81876897bdc1de88f79a06bc71d5399",
+      "bytes": 1668
+    },
+    {
+      "file": "tests/test_acton_abi.py",
+      "sha256": "ee937f8f8bbb762404fb5a32812f79c56cf3b269018e0cdc5c6fa4e5c75731c8",
+      "bytes": 10087
+    },
+    {
+      "file": "tests/test_ai_agent_wallet_example.py",
+      "sha256": "5606fa878e9f5f7ba9ca9d0bf6359d6d5e1e8c1ffa420d7fa67da30b4ec5dc5e",
+      "bytes": 1733
+    },
+    {
+      "file": "tests/test_broadcast_dispatch.py",
+      "sha256": "48ede15222fe3dca4cdcb46504b8251f307aa281080561e242d7b8ce28bd923e",
+      "bytes": 3616
+    },
+    {
+      "file": "tests/test_counter_example.py",
+      "sha256": "454d0339699a8072d3393ba616a796ddec55c8339bbea8e957b0908400727408",
+      "bytes": 1712
+    },
+    {
+      "file": "tests/test_deployer_balance.py",
+      "sha256": "f221e2449c5548fd5d4f1cd2d450acccb5caf9d384917819f824fde11df3d1a1",
+      "bytes": 3892
+    },
+    {
+      "file": "tests/test_neural.py",
+      "sha256": "912bd7a28aa6622feece3b0b3bde75ae6ac85a4318e56437d5036418994cd15d",
+      "bytes": 3802
+    },
+    {
+      "file": "tests/test_optimization.py",
+      "sha256": "09dea9e6e290126dd0fd1bcdc1bce64b2c7255b0aa747bfd71e997a8e459018f",
+      "bytes": 4291
+    },
+    {
+      "file": "tests/test_sync_acton.py",
+      "sha256": "82d64dbef86fc8bc2f685ce62c70a03c2887c2ddf7d8b3dab602a57d0939fb9c",
+      "bytes": 10920
+    },
+    {
+      "file": "tests/test_sync_ton_docs.py",
+      "sha256": "48e4ce366d26a109040b125caac9ed5e9011c86bf5a97493c0c1099b2802c334",
+      "bytes": 13775
+    },
+    {
+      "file": "tests/test_url_safety.py",
+      "sha256": "d12ad9341fe82edd3205710178b8c0b3311f00f17d980bf1b807f940b2ad4035",
+      "bytes": 949
+    },
+    {
+      "file": "tests/testnet_dry_run_all.test.ts",
+      "sha256": "00402ed48f29bb76075a64d108e0a696c5438fc29a3cf30deff882d70ae83041",
+      "bytes": 1632
+    },
+    {
+      "file": "tests/testnet_rehearsal_check.test.ts",
+      "sha256": "550804d72f7372dca382ce3a3e07fce62f569a16e2cb88b3c21bb945f7989f63",
+      "bytes": 2598
+    },
+    {
+      "file": "tests/tolk_only_policy.test.ts",
+      "sha256": "338ae33d70e9efae6b2852abefecd9d8b095072fd355fa8c236aa68211f000a9",
+      "bytes": 4917
+    },
+    {
+      "file": "tests/ton_api_v3.test.ts",
+      "sha256": "27a257a3d1c27f86b0e0322e4da9feede4da52d3376dd76874e50242a952e0f5",
+      "bytes": 11584
+    },
+    {
+      "file": "tests/ton_doc_links.test.ts",
+      "sha256": "33b2fede385d36674fd92cce8fe56b273b650e4ca8b70361da21de8ce54df7b6",
+      "bytes": 2940
+    },
+    {
+      "file": "tests/tonconnect_feedback.test.ts",
+      "sha256": "f358f78d59549956c8c8825b878bb852b793f1a917c2b7c9deed8aa2c613399b",
+      "bytes": 3587
+    },
+    {
+      "file": "tests/website_release_asset.test.ts",
+      "sha256": "77ee6e4cd1da714ceca6e8333a258f38b7f7fd0fc64760d690594f80ff21b02a",
+      "bytes": 3272
+    },
+    {
+      "file": "tests/website_transaction_safety.test.ts",
+      "sha256": "442764443226acf138dfe1dbfc2b025da0c4eb33b9c49a17b5fd173e31c07120",
+      "bytes": 16340
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
+      "sha256": "91856e03f72138871cd93eab0f8e280c5ad4e570ea94ead7cd065fe7ab181352",
+      "bytes": 7824
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
+      "sha256": "fb22b4b277f7132524687f62b569f11d7ef17e8fbe34218979f0065b998a1a15",
+      "bytes": 43030
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarMaster.json",
+      "sha256": "9a88c9df8cbc60fa812196e112a12d2fd68ded2efac9c4a1f8428913aa767d56",
+      "bytes": 78461
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
+      "sha256": "b7f4f3cf078681aa0e2e581636d697d419ff43e5b82dff13c1dc0018d592a4fa",
+      "bytes": 7160
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarReferralModule.json",
+      "sha256": "c210ebda7f6fa1f9df3e1b7d6a0f36753e4785d226142ddc6e2fce005683d034",
+      "bytes": 9838
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarStakingModule.json",
+      "sha256": "f21aab6fdcb16ac55feefa4e95e734f8d41877fa9b04acc9b0202c780a086c92",
+      "bytes": 10507
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarVestingModule.json",
+      "sha256": "f5fd2210f55dc25bca09d72daac0b278771a2499f93a7eea8043bc2504539b1d",
+      "bytes": 10501
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarWallet.json",
+      "sha256": "d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3",
+      "bytes": 14703
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarAdminTimelock.json",
+      "sha256": "e118ca930c6e6e823ed5746cd7e810d98ea587022af0cd714b9c56d55505e350",
+      "bytes": 2008
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarDeFi.json",
+      "sha256": "ee745a1f75db66366acc369018dc5a78b1fa15c7d224511e3ac2fa00c82c42ad",
+      "bytes": 51572
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarMaster.json",
+      "sha256": "a314f083822f71f8db8e3fcfec6bb381eab46e7b797dfa24179bb1345e8e28fd",
+      "bytes": 166404
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarMasterCore.json",
+      "sha256": "20e4a11898ba0fd43f4b9a71194d1109c5c76e90208f12087b32bc4ba25d5b8b",
+      "bytes": 1080
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarReferralModule.json",
+      "sha256": "f992ffdf2dd12969fad1e223ff0595920cb89291ba8a43efb6cf6a9640527372",
+      "bytes": 3140
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarStakingModule.json",
+      "sha256": "9815e0a285066fca701477542bb8ae013e950e0ca8e7ff2c997a7cb04f3a7eff",
+      "bytes": 3320
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarVestingModule.json",
+      "sha256": "d57a4b6c0ba817c0a99795b19c591456ee3a3dd84b6fc386be8bf742207b4c52",
+      "bytes": 3008
+    },
+    {
+      "file": "tolk/build/synchronized/artifacts/QuasarWallet.json",
+      "sha256": "9409915eed878aff26c274179930627f49b77ddc07823d19b30a1bb36a7ad7c2",
+      "bytes": 3844
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
+      "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980",
+      "bytes": 1430
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
+      "sha256": "ade963e6bca1c629b655c89f20dc03dbaddf51c253732fa1d335c99b9a09de8f",
+      "bytes": 38602
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
+      "sha256": "3a460b009ec679fa64c9e421894d07ffb81d38b00ff673205226b6a9c82ca91b",
+      "bytes": 124728
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
+      "sha256": "43be871a6832c6907a043943fcc9bac057cd66e4b66b6947bd6b419cdedb82f8",
+      "bytes": 733
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarReferralModule.boc",
+      "sha256": "397495c2d7fdc833846a00e738bc7977b071471068ae7e1851bf8c7aae95fde3",
+      "bytes": 2279
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarStakingModule.boc",
+      "sha256": "aaecfcc28fc1170577e0991868c1835e9172757d5afea6d8fb0faa5e6399405c",
+      "bytes": 2415
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarVestingModule.boc",
+      "sha256": "7581666a96973ee799b727d9b88b1b79be6149857bb015f1cafa859ced15d7c5",
+      "bytes": 2179
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarWallet.boc",
+      "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c",
+      "bytes": 2808
+    },
+    {
+      "file": "tolk/build/synchronized/gen/QuasarWallet.code.tolk",
+      "sha256": "b9c445bd25e267f734e72b6a359da40dfa4c94d7ea6b4909f5cd95f1412d5ea7",
+      "bytes": 4319
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarAdminTimelock.source.json",
+      "sha256": "086f5fe1ebf10eaab3f1e122309fb5c034efc67f92e471501102e2ef445101ae",
+      "bytes": 246423
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarDeFi.source.json",
+      "sha256": "4fcc81b2427b78b503296fa0defa104eb0a9fc27d08aaa0147052c265d31ed9a",
+      "bytes": 10468177
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarMaster.source.json",
+      "sha256": "722cde971b9376b10ef074384382d5a47316d57be8d1391dfbddaaef2f4500e1",
+      "bytes": 41938302
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarMasterCore.source.json",
+      "sha256": "2e07eed4274f4de7efd6a05faeca87d300babba2d11d6f27d714a2530a63c360",
+      "bytes": 121235
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarReferralModule.source.json",
+      "sha256": "f993f34075add214bfd5d2162abafff1cb0d8ad7aaa806d33b4348adc001c349",
+      "bytes": 345462
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarStakingModule.source.json",
+      "sha256": "44c46a4fb61a8ee810f4a96dd79288aa569757427e40031be0e0bb5eeb1f2fa5",
+      "bytes": 377507
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarVestingModule.source.json",
+      "sha256": "45fb86704c9c45a02fe23b160744b2f2b7ce9a64b856c5f912a27b1fb851eb60",
+      "bytes": 350212
+    },
+    {
+      "file": "tolk/build/synchronized/sources/QuasarWallet.source.json",
+      "sha256": "072212b2dc8b562881899ad086695c5b0787581b59304c9d42c901281a313078",
+      "bytes": 407466
+    },
+    {
+      "file": "tolk/build/synchronized/sync-manifest.json",
+      "sha256": "51466209531e406f22c89107a0aa490b65a810da21c139b5d29fa0949a0a43ce",
+      "bytes": 15337
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarAdminTimelock.gen.ts",
+      "sha256": "9dabbf7648462bd4a0ae0ac64b25d723d082428bd5864e1a15f8d0426572b895",
+      "bytes": 26039
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarDeFi.gen.ts",
+      "sha256": "6af6dc851ac9d7134b89e71ec1bebe307e6dfd532da1230ac410703f343d38bc",
+      "bytes": 147177
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarMaster.gen.ts",
+      "sha256": "1d19da688bb3a3a99948cc0d1904d1431a161dc2410cc51e9e0a691bfa65c262",
+      "bytes": 348158
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarMasterCore.gen.ts",
+      "sha256": "8a4b3b81159f5261eaa9b11075d9ced31a324f988a51041ecd67a974bde044b1",
+      "bytes": 22535
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarReferralModule.gen.ts",
+      "sha256": "3cdb3c2323d2c946a73a6e2355e51617b4399e651b63fe1f3c313b19b688a061",
+      "bytes": 32540
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarStakingModule.gen.ts",
+      "sha256": "5070e4fbf7c065ea10377583582e3613b6a5e0ca5a1e7724bbd69060a47ed314",
+      "bytes": 34005
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarVestingModule.gen.ts",
+      "sha256": "82870640675750c3e59aae6f5f9a090ef8d5baf249700423ff9da36efa980a05",
+      "bytes": 33905
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers-ts/QuasarWallet.gen.ts",
+      "sha256": "8b5d40a2ec293c8ed2f23f836a04503c0678b270ff877efdf8d77810bfa3fc48",
+      "bytes": 47706
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarAdminTimelock.gen.tolk",
+      "sha256": "221ba86399778a39597b79ba18d6ba3f7bfd04228f3ea9eefec979fca26e5ac8",
+      "bytes": 5701
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarDeFi.gen.tolk",
+      "sha256": "20b555f0a5a09f83912e71cc965b83e5d555f4f3b73a3355c6261f79d4e90ed9",
+      "bytes": 16016
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarMaster.gen.tolk",
+      "sha256": "a7fdf22e67cde295a3d2105d784543f25afe0c0117e8fc1174ed45f6fbeac9c8",
+      "bytes": 30048
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarMasterCore.gen.tolk",
+      "sha256": "d229fc380fb1dbc3f8f3d5d31e111ca2aa284bd2caf570dcac2df4dd7904fcea",
+      "bytes": 3870
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarReferralModule.gen.tolk",
+      "sha256": "d8e19c5300efc31fc8dd8078e921d8e5df8c51dbff3ac4713b9cde71ec1328ba",
+      "bytes": 5919
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarStakingModule.gen.tolk",
+      "sha256": "604a6f7bead5153a5bd35bb22073cb98d88db4f3df15b5f2ef03326e14b13cdb",
+      "bytes": 5725
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarVestingModule.gen.tolk",
+      "sha256": "8f87f4a7ebc62aeef308a61e02af6754cc8a65f63d110f3e24ae2659c3e1cd35",
+      "bytes": 5688
+    },
+    {
+      "file": "tolk/build/synchronized/wrappers/QuasarWallet.gen.tolk",
+      "sha256": "321c4e04c639cc8bd489347f9731de48ea850f7fb908f9e4e8d273b8b5e0f7f6",
+      "bytes": 6768
+    },
+    {
+      "file": "tolk/contracts/QuasarAdminTimelock.tolk",
+      "sha256": "ceaeb19a6fa794fa8b37f84f529c8ceabfbc0b45de48040e58c258d7a686c207",
+      "bytes": 10860
+    },
+    {
+      "file": "tolk/contracts/QuasarCommon.tolk",
+      "sha256": "815b0351aea730ebb20d6c67314171b8566e0ccbb3a0f2d8f33aa150bbe299c2",
+      "bytes": 11279
+    },
+    {
+      "file": "tolk/contracts/QuasarDeFi.tolk",
+      "sha256": "5cb415f95592c5c829b9b106989f5c407329ede6384cc1e3593416e019cb67cf",
+      "bytes": 89690
+    },
+    {
+      "file": "tolk/contracts/QuasarMaster.tolk",
+      "sha256": "c9e4be5a6fbc372522d656bd8c3958aac24e2fa9c137640ba2b3a892af7ac918",
+      "bytes": 135183
+    },
+    {
+      "file": "tolk/contracts/QuasarMasterCore.tolk",
+      "sha256": "909fa7c802400bc4e336ff5b6e13b54bfa00fbc05d602c1ec673b62a2011aa17",
+      "bytes": 6712
+    },
+    {
+      "file": "tolk/contracts/QuasarMasterRecords.tolk",
+      "sha256": "f6381dec9993e669991239a50e91b55401c5c2fc645d2387b2574495bd57c9d6",
+      "bytes": 10427
+    },
+    {
+      "file": "tolk/contracts/QuasarReferralModule.tolk",
+      "sha256": "f12c37b066c0a72323c21ae5a34ac40ce894cf97270d75337b7346d50ba78322",
+      "bytes": 11732
+    },
+    {
+      "file": "tolk/contracts/QuasarStakingModule.tolk",
+      "sha256": "c01ab6bda05e24cc22fda2ccd8f9755b18dbaa2fd5c0434b385f0aa6ffa5a634",
+      "bytes": 14526
+    },
+    {
+      "file": "tolk/contracts/QuasarVestingModule.tolk",
+      "sha256": "98aad9f80d034ff37eb7522d4923b19717703cf374151c96a2d2230ea36115fa",
+      "bytes": 10529
+    },
+    {
+      "file": "tolk/contracts/QuasarWallet.tolk",
+      "sha256": "ebdebbc73ea5fa93fe632723b00fe8ec317ac2e0e0d96a9622e6f6f538884736",
+      "bytes": 25107
+    },
+    {
+      "file": "tolk/scripts/deploy-admin-timelock-testnet.tolk",
+      "sha256": "01bf5eb13641f173842386eb5cb9de551f742cf224ab69364afa8a49607befaf",
+      "bytes": 2195
+    },
+    {
+      "file": "tolk/scripts/deploy-defi-testnet.tolk",
+      "sha256": "38d66e8909f8aac1b93c9fc96b11b78eb8a1740cc875e477da14a64ec9d3c980",
+      "bytes": 2539
+    },
+    {
+      "file": "tolk/scripts/deploy-testnet.tolk",
+      "sha256": "4e3a3c3a0c51776fe71567b77ace5ea951d588cdd332b2a81db9a3f1e5cb6bc9",
+      "bytes": 2292
+    },
+    {
+      "file": "tolk/scripts/deploy-wallet-testnet.tolk",
+      "sha256": "584b5b2109aa7b674221c9cacf42bda598abdd501de4a7df13e13124c026a50c",
+      "bytes": 2028
+    },
+    {
+      "file": "tolk/scripts/local-smoke.tolk",
+      "sha256": "9a0150d841fa79f4cbcd77632186418414bb0a1c6f6600cfb1077e56d6b9d37e",
+      "bytes": 2595
+    },
+    {
+      "file": "tolk/scripts/mint-testnet.tolk",
+      "sha256": "5a82570b5246ea28e9aa211ccc1f8ebd98770b0bc5b78ff32ffa14a9ded9ce54",
+      "bytes": 1299
+    },
+    {
+      "file": "tolk/scripts/storage-fee.tolk",
+      "sha256": "a2eb3931021a515859bef88cfa076226f02fa14b830c7bde00406fde0f081184",
+      "bytes": 848
+    },
+    {
+      "file": "tolk/scripts/transfer-testnet.tolk",
+      "sha256": "db080aa37d2f3315705cefe0c903f4f415d289b49a82e68812ce146afe839728",
+      "bytes": 2174
+    },
+    {
+      "file": "tsconfig.json",
+      "sha256": "31d161685caa9d5018701977a0100654eb1c6dc636f40d846d028e55cecc5078",
+      "bytes": 547
+    },
+    {
+      "file": "website/.prettierrc.json",
+      "sha256": "834e6c0a7427de54daeb4bae340e7edf9551c51ad5103d6fedb45ee1a4c6ee02",
+      "bytes": 147
+    },
+    {
+      "file": "website/PRIVACY.md",
+      "sha256": "c01a5a54c8d6200a2cec23480b0cbd3d6ec569ae5b1274580436e38668e170d1",
+      "bytes": 990
+    },
+    {
+      "file": "website/TERMS_OF_USE.md",
+      "sha256": "53a6ecd01661b77a8afbc7cc7abfe39c2ea2bd4a6be4ddc094afaaecbfbb8b9f",
+      "bytes": 818
+    },
+    {
+      "file": "website/amounts.js",
+      "sha256": "91b2a3e1c7da125bba09e1da7793c739f0063406ede90dc0ff7a505ae4882cfc",
+      "bytes": 3408
+    },
+    {
+      "file": "website/config.js",
+      "sha256": "37740708c74a87705a03d1d1918a384a0e8a9bc061ad428b3f61f6bd1a6fdff8",
+      "bytes": 1813
+    },
+    {
+      "file": "website/deployment.json",
+      "sha256": "5432bf498c5c960cc3374d9e8684f2c5601d2d77fcf009a5956516f964994cba",
+      "bytes": 323
+    },
+    {
+      "file": "website/metadata.json",
+      "sha256": "4c0b6c7853d906a090613212d54e358670ba3384466da88d6faf6aae966ea8fa",
+      "bytes": 229
+    },
+    {
+      "file": "website/scripts/build-tonconnect-bundle.sh",
+      "sha256": "f7b05fe455138529d292947423cea71040f137675d6a90ced7a27c961fa40370",
+      "bytes": 2753
+    },
+    {
+      "file": "website/tonconnect-manifest.json",
+      "sha256": "69af79de24f6f3b15dac5756f154c75a2562a7bb9460d1c04bb5d05ae77eb9e3",
+      "bytes": 285
+    },
+    {
+      "file": "website/tonconnect.js",
+      "sha256": "e07ab321329fb243d63dd38b76faa778772a06a8bb2dfd46343c7c086c41fde3",
+      "bytes": 36250
+    }
+  ],
+  "manifestSha256": "03364febf0ebc6353b48dafbd464e9c6ae5085eabd02ec81d19c5cd28ff12f0e"
+}

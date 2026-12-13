@@ -67,7 +67,7 @@ def fixture() -> dict:
 class ActonAbiTest(unittest.TestCase):
     def test_public_getter_fields_are_pinned_not_only_struct_names(self) -> None:
         snapshot = abi_codec.create_snapshot(fixture())
-        self.assertEqual(snapshot["schemaVersion"], 3)
+        self.assertEqual(snapshot["schemaVersion"], 4)
         self.assertEqual(
             snapshot["types"]["WalletData"]["fields"],
             [
@@ -118,6 +118,21 @@ class ActonAbiTest(unittest.TestCase):
         abi["get_methods"] = []
         abi["declarations"][0]["fields"].append({"name": "data", "ty_idx": 6})
         self.assertIn("WalletData", abi_codec.create_snapshot(abi)["types"])
+
+    def test_tuple_getter_order_nullability_and_nested_structs_are_pinned(self) -> None:
+        abi = fixture()
+        abi["unique_types"].append({"kind": "tensor", "items_ty_idx": [0, 5, 3]})
+        abi["get_methods"][0]["return_ty_idx"] = len(abi["unique_types"]) - 1
+        snapshot = abi_codec.create_snapshot(abi)
+        result = snapshot["getters"][0]["returns"]
+        self.assertEqual(result["type"], "tuple")
+        self.assertEqual(
+            [item["type"] for item in result["items"]],
+            ["uint64", "struct:WalletData", "struct:WalletData"],
+        )
+        self.assertTrue(result["items"][1]["optional"])
+        self.assertFalse(result["items"][2]["optional"])
+        self.assertIn("WalletData", snapshot["types"])
 
     def test_recursive_typed_cell_record_is_finite(self) -> None:
         abi = fixture()

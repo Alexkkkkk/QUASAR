@@ -3,6 +3,16 @@ import "QuasarCommon"
 
 // QUASAR DeFi message ABI. Prefixes and field widths are pinned to the Tact
 // reference ABI; do not replace these with compiler-generated name hashes.
+// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
+struct (0x946a98b6) Deploy {
+    queryId: uint64
+}
+
+// Deployable acknowledges a deployment with this standard response.
+struct (0xaff90f57) DeployOk {
+    queryId: uint64
+}
+
 struct (0xb857497a) AddLiquidity {
     tonAmount: coins
     qsrAmount: coins
@@ -67,10 +77,6 @@ struct (0x3b837993) AcceptPoolOwner {}
 
 struct (0x42943fa8) CancelPoolOwner {}
 
-struct (0x871208ba) SweepTon {
-    amount: coins
-}
-
 struct (0x41348115) RefundPendingQsr {}
 
 struct (0x04ee321c) RetrySwapQsr {
@@ -87,23 +93,9 @@ struct (0xc1e15710) ClaimTonPayout {
     destination: address
 }
 
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
-
 struct (0x746f6e70) TonPayout {
     queryId: uint64
     amount: coins
-}
-
-struct (0x2c7e91a4) BuybackTon {
-    queryId: uint64
-    tonAmount: coins
-    qsrSwapped: coins
 }
 
 @overflow1023_policy("suppress")

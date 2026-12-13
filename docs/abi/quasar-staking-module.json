@@ -1,0 +1,326 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarStakingModule",
+  "getters": [
+    {
+      "arguments": [
+        {
+          "name": "user",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "methodId": 82144,
+      "name": "get_stake",
+      "returns": {
+        "optional": true,
+        "type": "struct:StakePosition"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 129919,
+      "name": "get_staking_config",
+      "returns": {
+        "items": [
+          {
+            "optional": false,
+            "type": "address"
+          },
+          {
+            "optional": false,
+            "type": "bool"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          },
+          {
+            "optional": false,
+            "type": "coins"
+          }
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "user",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "methodId": 102389,
+      "name": "get_unallocated_stake",
+      "returns": {
+        "optional": false,
+        "type": "coins"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "id",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "methodId": 91032,
+      "name": "get_withdrawal",
+      "returns": {
+        "optional": true,
+        "type": "struct:StakePayout"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [
+        {
+          "name": "qsrMaster",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "lockSeconds",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "rewardRate",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        }
+      ],
+      "name": "ConfigureStaking",
+      "opcode": "0x49af0311"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "PayoutEscrowed",
+      "opcode": "0x7d3e6a11"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": true,
+            "type": "address"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ],
+      "name": "PoolPayoutState",
+      "opcode": "0x2f8c4d51"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ],
+      "name": "ReconcileWithdrawal",
+      "opcode": "0x52c3d702"
+    },
+    {
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "from",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "forwardPayload",
+          "type": {
+            "optional": false,
+            "type": "remaining"
+          }
+        }
+      ],
+      "name": "TokenNotification",
+      "opcode": "0x7362d09c"
+    },
+    {
+      "fields": [],
+      "name": "WithdrawStake",
+      "opcode": "0x52c3d701"
+    },
+    {
+      "fields": [],
+      "name": "WithdrawUnallocatedStake",
+      "opcode": "0x52c3d704"
+    }
+  ],
+  "schemaVersion": 4,
+  "types": {
+    "StakePayout": {
+      "fields": [
+        {
+          "name": "beneficiary",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "amount",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "principal",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "reward",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "kind",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        },
+        {
+          "name": "startedAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "unlockAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ]
+    },
+    "StakePosition": {
+      "fields": [
+        {
+          "name": "principal",
+          "type": {
+            "optional": false,
+            "type": "coins"
+          }
+        },
+        {
+          "name": "startedAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "unlockAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ const generated = resolve(process.argv[2] ?? join(root, "tolk/build/synchronized
 const contracts = [
   ["QuasarWallet", "quasar-wallet.json"],
   ["QuasarMaster", "quasar-master.json"],
+  ["QuasarMasterCore", "quasar-master-core.json"],
   ["QuasarDeFi", "quasar-defi.json"],
   ["QuasarAdminTimelock", "quasar-admin-timelock.json"],
 ] as const;
@@ -21,6 +22,23 @@ let messages = 0;
 for (const [contract, snapshot] of contracts) {
   const wrapperPath = join(generated, "wrappers-ts", `${contract}.gen.ts`);
   const wrapper = await readFile(wrapperPath, "utf8");
+  if (/\binvokeCustom(?:PackToBuilder|UnpackFromSlice)</.test(wrapper)) {
+    assert.match(
+      wrapper,
+      /function invokeCustomPackToBuilder</,
+      `${contract}: custom pack calls exist without a helper definition`,
+    );
+    assert.match(
+      wrapper,
+      /function invokeCustomUnpackFromSlice</,
+      `${contract}: custom unpack calls exist without a helper definition`,
+    );
+    assert.match(
+      wrapper,
+      /static registerCustomPackUnpack</,
+      `${contract}: custom serializer registration API is missing`,
+    );
+  }
   const reviewed = JSON.parse(await readFile(join(root, "docs/abi", snapshot), "utf8")) as Snapshot;
   for (const message of reviewed.messages) {
     const escaped = message.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

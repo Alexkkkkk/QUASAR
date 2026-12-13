@@ -57,7 +57,8 @@ jobs:
         # release regenerates it, otherwise a drifted manifest would be
         # silently overwritten and published.
         run: |
-          npm run build
+          # npm test already performed the canonical build immediately above;
+          # reuse those artifacts instead of compiling the contracts again.
           npm run security:check
           npm run abi:verify
           npm run abi:dapp

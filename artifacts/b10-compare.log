@@ -1,0 +1,8 @@
+::warning::TONCENTER_API_KEY is not set; running unauthenticated because --allow-unauthenticated was passed (toncenter may throttle this run)
+| Contract | Balance before | Balance after | Delta (nanoTON) | Last tx LT before | Last tx LT after | Delta (LT) |
+| --- | --- | --- | --- | --- | --- | --- |
+| defi | 49995358 | 49995358 | +0 | 115036807000003 | 115036807000003 | +0 |
+| master | 1394067367 | 1394067367 | +0 | 114420482000007 | 114420482000007 | +0 |
+| timelock | 49999665 | 49999665 | +0 | 115037040000003 | 115037040000003 | +0 |
+| wallet | 0 | 0 | +0 | 114420482000005 | 114420482000005 | +0 |
+[b10] no state or code deltas: reconciliation diff is empty
