@@ -21,7 +21,12 @@ function valid() {
     network: "testnet",
     releaseCommit: "a".repeat(40),
     contracts: {
-      master: { address: addr("1"), codeHash: hash("1"), stateInitHash: hash("2") },
+      master: {
+        name: "QuasarMasterCore",
+        address: addr("1"),
+        codeHash: hash("1"),
+        stateInitHash: hash("2"),
+      },
       wallet: { address: addr("2"), codeHash: hash("3"), stateInitHash: hash("4") },
       defi: { address: addr("3"), codeHash: hash("5"), stateInitHash: hash("6") },
       timelock: { address: addr("4"), codeHash: hash("7"), stateInitHash: hash("8") },
@@ -40,6 +45,15 @@ function valid() {
 
 test("full rehearsal evidence reaches GO only with all scenarios and role checks", () => {
   assert.deepEqual(validate(valid()), { status: "GO", scenarios: 16, roles: 5 });
+});
+
+test("legacy QuasarMaster cannot be used for the deployed testnet target", () => {
+  const evidence = valid();
+  evidence.contracts.master.name = "QuasarMaster";
+  assert.throws(
+    () => validate(evidence),
+    /contracts\.master\.name must be exactly QuasarMasterCore/,
+  );
 });
 
 test("pending, blocked or missing transaction evidence fails closed", () => {

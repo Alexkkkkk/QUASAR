@@ -57,6 +57,15 @@ class Gate8CrosswalkTest(unittest.TestCase):
         for scenario_id, (_, category) in expected.items():
             self.assertEqual(mapped[scenario_id], category)
 
+    def test_master_scenarios_use_the_deployed_core_target(self) -> None:
+        data = json.loads(self.module.CROSSWALK.read_text(encoding="utf-8"))
+        targets = {
+            item["id"]: item.get("targetContract")
+            for item in data["scenarios"]
+            if item["id"].startswith("master-")
+        }
+        self.assertEqual(set(targets.values()), {"QuasarMasterCore"})
+
 
 if __name__ == "__main__":
     unittest.main()
