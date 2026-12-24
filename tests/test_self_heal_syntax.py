@@ -58,6 +58,7 @@ def test_candidate_python_syntax_is_checked_without_execution(tmp_path):
     valid.write_text("def broken(:\n", encoding="utf-8")
     assert not self_heal["validate_candidate_sources"]([str(valid)])
 
+
 def test_iteration_counter_reads_latest_branch_commit(monkeypatch):
     self_heal, _ = _self_heal()
     calls = []
