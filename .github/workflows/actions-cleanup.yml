@@ -21,8 +21,8 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
-      RETENTION_DAYS: "7"
-      MAX_DELETIONS: "500"
+      RETENTION_DAYS: "30"
+      MAX_DELETIONS: "250"
     steps:
       - name: Remove completed runs older than retention window
         shell: bash
@@ -35,8 +35,18 @@ jobs:
           failed=0
 
           echo "Retention: ${RETENTION_DAYS} days; per-run deletion cap: ${MAX_DELETIONS}"
-          while IFS=$'\t' read -r run_id created_at; do
+          while IFS=$'\t' read -r run_id created_at workflow_name head_branch; do
             [[ -n "${run_id}" ]] || continue
+
+            # Preserve default-branch history and release/deployment provenance.
+            # Deleting a workflow run also deletes its associated artifacts.
+            workflow_lower="${workflow_name,,}"
+            if [[ "${head_branch}" == "main" ]] || \
+               [[ "${workflow_lower}" =~ (deploy|release|publish|attest) ]]; then
+              kept=$((kept + 1))
+              continue
+            fi
+
             created_epoch="$(date -u -d "${created_at}" +%s)"
             if (( created_epoch >= cutoff )); then
               kept=$((kept + 1))
@@ -57,7 +67,7 @@ jobs:
             fi
           done < <(
             gh api --paginate "repos/${REPO}/actions/runs?per_page=100" \
-              --jq '.workflow_runs[] | select(.status == "completed") | [.id, .created_at] | @tsv'
+              --jq '.workflow_runs[] | select(.status == "completed") | [.id, .created_at, .name, .head_branch] | @tsv'
           )
 
           echo "Cleanup summary: deleted=${deleted}, recent_completed_kept=${kept}, failures=${failed}"
