@@ -84,4 +84,4 @@ Additionally, one can use [blockchain explorers](https://docs.ton.org/llms/onboa
 
 <Image src="/images/methods.png" darkSrc="/images/methods.png" alt="Tether USDT master contract get-methods list" />
 
-Finally, one can use [API v3 endpoints](https://docs.ton.org/llms/api/v3/overview/content.md).
+Finally, one can use [API v3 endpoints](https://docs.ton.org/llms/api/v3/overview/content.md#endpoints).
