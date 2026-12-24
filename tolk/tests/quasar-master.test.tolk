@@ -139,6 +139,29 @@ get fun `test quasar master: legacy AI pause and price messages reject non-oracl
     expect(master.getAiState().totalSignalsReceived).toEqual(0);
     expect(master.getAiState().priceHistoryCount).toEqual(0);
     expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val forgedProposal = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiGovernanceProposal {
+                queryId: 2,
+                proposalType: 2,
+                newValue: 99,
+                description: "unauthorized-burn-share",
+                confidence: 100,
+            },
+        }),
+    );
+    expect(forgedProposal).toHaveFailedTx<AiGovernanceProposal>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().totalSignalsReceived).toEqual(0);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
 }
 
 get fun `test quasar master: signed AI authority begins disabled and uninitialized`() {
