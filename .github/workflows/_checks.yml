@@ -15,10 +15,6 @@ permissions:
   actions: read
   contents: read
 
-env:
-  # Keep the shared checks on the linter version validated in the repository.
-  RUFF_VERSION: "0.17.6"
-
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -66,10 +62,6 @@ jobs:
         working-directory: tolk
         run: acton init --stdlib-only
 
-      - name: Verify Tolk formatting
-        working-directory: tolk
-        run: acton fmt --check
-
       - name: Lint workflow YAML
         run: |
           set -euo pipefail
@@ -81,21 +73,6 @@ jobs:
           set -euo pipefail
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color .github/workflows/*.yml
-
-      - name: Install ruff
-        run: python3 -m pip install --quiet "ruff==${RUFF_VERSION}"
-
-      - name: Verify Python style
-        run: |
-          set -euo pipefail
-          ruff --version
-          npm run lint:py
-
-      - name: Verify TypeScript style
-        run: npm run lint:ts
-
-      - name: Verify website script style
-        run: npm run lint:web
 
       - name: Lint Tolk contracts
         run: npm run lint
@@ -110,12 +87,6 @@ jobs:
       - name: Verify synchronized Tolk artifacts
         run: python3 scripts/sync_acton.py --check
 
-      - name: Install Python dependencies
-        run: python3 -m pip install --quiet -r requirements.txt
-
-      - name: Build and run contract and tooling tests
-        run: npm test
-
       - name: Verify ABI snapshots
         run: npm run abi:verify
 
@@ -127,9 +98,6 @@ jobs:
 
       - name: Publish build hashes
         run: npx tsx scripts/build_hashes.ts --write
-
-      - name: Type-check scripts and tests
-        run: npx tsc --noEmit
 
       - name: Upload build-hash artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

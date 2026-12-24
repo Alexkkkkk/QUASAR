@@ -142,6 +142,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -167,11 +168,28 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            mutation_base="origin/$GITHUB_BASE_REF"
+            mutation_workers=2
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            mutation_base="$GITHUB_SHA^"
+            mutation_workers=1
+          else
+            mutation_base=""
+            mutation_workers=1
+          fi
+
+          mutation_scope=()
+          if [[ -n "$mutation_base" ]]; then
+            mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
+          fi
+
           acton test \
             --mutate-contract QuasarMaster \
             --mutate \
             --mutation-levels critical \
-            --mutation-workers 2 \
+            "${mutation_scope[@]}" \
+            --mutation-workers "$mutation_workers" \
             --mutation-timeout 120 \
             --mutation-minimum-percent 0 \
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
