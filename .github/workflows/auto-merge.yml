@@ -31,8 +31,8 @@ jobs:
         run: |
           set -uo pipefail
           gh pr list --repo "${REPO}" --state open --limit 100 \
-            --json number,isDraft,mergeStateStatus \
-            --jq '.[] | select(.isDraft == false) | "\(.number) \(.mergeStateStatus)"' \
+            --json number,isDraft,mergeStateStatus,labels \
+            --jq '.[] | select(.isDraft == false) | select((.labels | map(.name) | index("do-not-merge")) == null) | "\(.number) \(.mergeStateStatus)"' \
             > /tmp/open-prs.txt
           if [[ ! -s /tmp/open-prs.txt ]]; then
             echo "no eligible open pull requests (non-draft and without do-not-merge)"
