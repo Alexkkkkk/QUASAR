@@ -261,29 +261,24 @@ def validate_diff(diff):
     return True, "ok"
 
 
-def run_local_tests(changed_paths):
-    """Локальная проверка: pytest для python, node test для dapp/mini-app."""
-    # PR-controlled tests and package scripts must never inherit GitHub or AI credentials.
-    safe_env = os.environ.copy()
-    for secret_name in ("GH_TOKEN", "GITHUB_TOKEN", "AI_API_KEY", "GROQ_API_KEY",
-                        "GEMINI_API_KEY", "AI_BASE_URL"):
-        safe_env.pop(secret_name, None)
-    py_changed = [p for p in changed_paths if p.endswith(".py")]
-    if sh("python3 -m pytest --version", env=safe_env).returncode == 0 and (
-            os.path.isdir("tests") or py_changed):
-        r = sh("python3 -m pytest tests -x -q 2>/dev/null || python3 -m pytest -x -q", env=safe_env)
-        print(r.stdout[-3000:], r.stderr[-500:])
-        if r.returncode != 0:
+def validate_candidate_sources(changed_paths):
+    """Run non-executing syntax checks only; full tests run in isolated PR CI jobs."""
+    for path in changed_paths:
+        if not path.endswith(".py") or not os.path.isfile(path):
+            continue
+        if os.path.islink(path):
+            print(f"::error::Символическая ссылка запрещена: {path}")
             return False
-    js_dirs = [d for d in ("telegram-mini-app", "worker", "website")
-               if os.path.isfile(f"{d}/package.json")
-               and any(p.startswith(d) for p in changed_paths)]
-    for d in js_dirs:
-        if sh(["npm", "test", "--if-present", "--silent"], cwd=d, env=safe_env).returncode != 0:
+        try:
+            with open(path, "rb") as source_file:
+                source = source_file.read().decode("utf-8")
+            compile(source, path, "exec")
+        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+            print(f"::error::Python syntax check failed for {path}: {exc}")
             return False
-    for p in py_changed:  # хотя бы синтаксис
-        if sh(["python3", "-m", "py_compile", p], env=safe_env).returncode != 0:
-            return False
+    # Never execute PR-controlled tests in this privileged job: it holds the
+    # AI provider key and GitHub write token. Draft PR CI runs the complete test
+    # matrix separately with read-only permissions and no repository secrets.
     return True
 
 
@@ -452,8 +447,8 @@ def main():
     subprocess.run("git apply -", shell=True, input=diff, check=True, text=True)
     changed = sorted(diff_paths(diff))
 
-    # Tests are untrusted code. Snapshot the exact intended files and base
-    # before running them; never stage arbitrary files created by tests.
+    # Snapshot the exact intended files and base before publishing the candidate.
+    # No PR-controlled test or package script is executed in this privileged job.
     expected_head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
     expected_branch = sh(["git", "branch", "--show-current"]).stdout.strip()
     expected_diff = sh(["git", "diff", "--binary"]).stdout
@@ -479,13 +474,12 @@ def main():
         else:
             expected_files[path] = None
 
-    if not run_local_tests(changed):
-        print("::error::Локальные тесты после фикса упали — PR не открываю.")
+    if not validate_candidate_sources(changed):
+        print("::error::Статическая проверка кандидата не прошла — PR не открываю.")
         return
 
-    # Compare file bytes, not just git status: tests may tamper with .git/config,
-    # refs, the index, or create unrelated files. Only the in-memory snapshot
-    # below is allowed to become a GitHub commit.
+    # Compare file bytes to ensure the candidate still matches the validated patch.
+    # Only the in-memory snapshot below is allowed to become a GitHub commit.
     for path, expected_content in expected_files.items():
         if expected_content is None:
             if os.path.lexists(path):
