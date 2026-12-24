@@ -12,7 +12,7 @@
 
 ### 2.1 Deployed `QuasarMasterCore`
 
-В `tolk/contracts/QuasarMasterCore.tolk` обработчик `Mint` сначала увеличивает `totalSupply`, затем отправляет `InternalTransfer` в вычисленный wallet. Внутреннее сообщение использует фиксированный query ID `uint64.max`. `onBouncedMessage` намеренно ничего не меняет. Тест `test core bounce: a bounced mint transfer does not roll supply back` закрепляет именно это поведение: после bounce supply остаётся увеличенным.
+В `tolk/contracts/QuasarMasterCore.tolk` обработчик `Mint` сначала увеличивает `totalSupply`, затем отправляет `InternalTransfer` в вычисленный wallet. Внутреннее сообщение использует фиксированный query ID `uint64.max`. `onBouncedMessage` намеренно ничего не меняет. Тест `test core bounce: a bounced mint transfer does not roll supply back` описывает этот сценарий и проверяет, что после успешного `Mint` supply остаётся увеличенным. Однако тест не делает отдельного assertion на bounced `InternalTransfer` в trace. Поэтому поведение обработчика (no-op) подтверждено исходником, а фактическая доставка bounce в этом конкретном тесте недостаточно явно проверена.
 
 **Следствие:** если mint-transfer не приводит к зачислению в wallet, getter supply всё равно учитывает выпуск. Это accounting/design risk для сценария неуспешного wallet deployment или доставки, а не доказательство возможности внешнего произвольного уменьшения/увеличения supply. Нельзя утверждать, что supply равен сумме фактических wallet balances в таком сценарии без отдельной reconciliation-модели.
 
