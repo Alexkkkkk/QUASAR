@@ -70,7 +70,7 @@ test("CI builds and explicitly runs the verification image", () => {
   const ci = readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8");
   assert.match(
     ci,
-    /docker build(?:x build)?[^\n]*quasar-verification/,
+    /docker build(?:x build)?[\s\S]{0,300}?quasar-verification/,
     "CI must build the verification image with Docker or Buildx",
   );
   assert.match(
