@@ -25,9 +25,6 @@ permissions:
   pull-requests: read
   copilot-requests: write
 
-tools:
-  github:
-    toolsets: [actions, issues, pull_requests, code]
 
 safe-outputs:
   create-issue:
