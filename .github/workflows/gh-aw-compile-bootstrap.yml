@@ -31,7 +31,7 @@ jobs:
           persist-credentials: true
 
       - name: Install the pinned GitHub Agentic Workflows compiler
-        run: gh extension install github/gh-aw@v1.4.8
+        run: gh extension install github/gh-aw --pin v1.4.8
 
       - name: Compile and validate both agent workflows
         run: |
