@@ -19,6 +19,7 @@ import sys
 import tempfile
 import urllib.request
 import urllib.error
+import urllib.parse
 
 REPO = os.environ.get("REPO", "Alexkkkkk/QUASAR")
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -80,7 +81,7 @@ def iteration_of(branch):
     """
     if not branch:
         return 0
-    commits = api("GET", f"/commits/{branch}?per_page=1")
+    commits = api("GET", f"/commits/{urllib.parse.quote(branch, safe='')}?per_page=1")
     if not isinstance(commits, list) or not commits:
         return 0
     message = commits[0].get("commit", {}).get("message", "")
@@ -116,7 +117,7 @@ def failing_jobs_logs(run_id):
 
 def branch_context_files(branch, limit=15):
     """Файлы, меняющиеся в последних коммитах ветки — их отдаем LLM как контекст."""
-    out = sh(f"git log origin/{branch} -3 --name-only --format=").stdout
+    out = sh(["git", "log", f"origin/{branch}", "-3", "--name-only", "--format="]).stdout
     files = []
     for line in out.splitlines():
         line = line.strip()
