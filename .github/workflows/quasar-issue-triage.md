@@ -8,6 +8,9 @@ on:
     types: [opened, reopened]
 
 engine: copilot
+model: router/balanced
+model-routing:
+  adaptive: true
 
 permissions:
   contents: read
@@ -63,7 +66,7 @@ mnemonics, or secret values. Do not execute code or modify repository files.
    - `enhancement` or `feature` for a requested capability;
    - `question` for a request for information;
    - `security` only for a credible security concern;
-   - `ci`, `docs`, `deployment`, `regression`, or `tests` when directly
+   - `ci`, `documentation`, `deployment`, `regression`, or `test` when directly
      supported by the issue;
    - `needs-human` when product, architecture, access, financial, or
      production judgment is required;
