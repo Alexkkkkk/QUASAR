@@ -452,8 +452,8 @@ def main():
     subprocess.run("git apply -", shell=True, input=diff, check=True, text=True)
     changed = sorted(diff_paths(diff))
 
-    # Tests are untrusted code. Snapshot the exact intended patch and base
-    # before running them; never stage arbitrary files created or modified by tests.
+    # Tests are untrusted code. Snapshot the exact intended files and base
+    # before running them; never stage arbitrary files created by tests.
     expected_head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
     expected_branch = sh(["git", "branch", "--show-current"]).stdout.strip()
     expected_diff = sh(["git", "diff", "--binary"]).stdout
@@ -461,56 +461,92 @@ def main():
         print("::error::Рабочее дерево не соответствует ожидаемой ветке/патчу.")
         return
 
+    expected_files = {}
+    expected_modes = {}
+    for path in changed:
+        if os.path.islink(path):
+            print(f"::error::Символическая ссылка запрещена: {path}")
+            return
+        staged_info = sh(["git", "ls-files", "--stage", "--", path]).stdout.strip()
+        mode = staged_info.split(" ", 1)[0] if staged_info else "100644"
+        if mode not in ("100644", "100755"):
+            print(f"::error::Неподдерживаемый режим файла {path}: {mode}")
+            return
+        expected_modes[path] = mode
+        if os.path.isfile(path):
+            with open(path, "rb") as source:
+                expected_files[path] = source.read()
+        else:
+            expected_files[path] = None
+
     if not run_local_tests(changed):
         print("::error::Локальные тесты после фикса упали — PR не открываю.")
         return
 
-    current_head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
-    current_branch = sh(["git", "branch", "--show-current"]).stdout.strip()
-    current_diff = sh(["git", "diff", "--binary"]).stdout
-    staged = sh(["git", "diff", "--cached", "--quiet"])
-    if (current_head != expected_head or current_branch != expected_branch
-            or current_diff != expected_diff or staged.returncode != 0):
-        print("::error::Тесты изменили Git-состояние или файлы; публикация отменена.")
+    # Compare file bytes, not just git status: tests may tamper with .git/config,
+    # refs, the index, or create unrelated files. Only the in-memory snapshot
+    # below is allowed to become a GitHub commit.
+    for path, expected_content in expected_files.items():
+        if expected_content is None:
+            if os.path.lexists(path):
+                print(f"::error::Тесты восстановили/создали удаляемый файл {path}; публикация отменена.")
+                return
+        else:
+            if os.path.islink(path) or not os.path.isfile(path):
+                print(f"::error::Тесты изменили тип файла {path}; публикация отменена.")
+                return
+            with open(path, "rb") as current_file:
+                if current_file.read() != expected_content:
+                    print(f"::error::Тесты изменили содержимое {path}; публикация отменена.")
+                    return
+
+    # Build the commit through GitHub's Git Database API. This avoids using
+    # repository-local remotes, hooks, credential helpers, or config after tests.
+    base_commit = api("GET", f"/commits/{urllib.parse.quote(expected_head, safe='')}")
+    base_tree = base_commit.get("commit", {}).get("tree", {}).get("sha")
+    if not base_tree:
+        print("::error::Не удалось получить базовое дерево GitHub.")
         return
 
-    # Stage only paths from the validated model diff, then verify the staged
-    # bytes are exactly the patch that passed the pre-test snapshot.
-    staged_add = sh(["git", "add", "--", *changed])
-    staged_diff = sh(["git", "diff", "--cached", "--binary"]).stdout
-    if staged_add.returncode != 0 or staged_diff != expected_diff:
-        print("::error::Staged diff отличается от проверенного патча; публикация отменена.")
+    tree_entries = []
+    for path, content in expected_files.items():
+        if content is None:
+            tree_entries.append({
+                "path": path, "mode": expected_modes[path], "type": "blob", "sha": None
+            })
+            continue
+        blob = api("POST", "/git/blobs", {
+            "content": base64.b64encode(content).decode("ascii"),
+            "encoding": "base64",
+        })
+        if not blob.get("sha"):
+            print(f"::error::Не удалось создать Git blob для {path}.")
+            return
+        tree_entries.append({
+            "path": path, "mode": expected_modes[path], "type": "blob", "sha": blob["sha"]
+        })
+
+    tree = api("POST", "/git/trees", {"base_tree": base_tree, "tree": tree_entries})
+    if not tree.get("sha"):
+        print("::error::Не удалось создать Git tree.")
         return
 
-    # Do not trust repository-local identity or hooks after executing PR tests.
     it = iteration_of(fix_branch) + 1
-    committed = sh(["git", "-c", "core.hooksPath=/dev/null",
-                     "-c", "user.name=quasar-ai-fixer[bot]",
-                     "-c", "user.email=ai-fixer@users.noreply.github.com",
-                     "commit", "-m", f"ai-fixer: автоматическое исправление [self-heal/{it}]"])
-    if committed.returncode != 0:
-        print(f"::error::commit не удался: {committed.stderr[-500:]}")
-        return
-    parent = sh(["git", "rev-parse", "HEAD^"]).stdout.strip()
-    if parent != expected_head:
-        print("::error::Неверный parent commit после тестов; публикация отменена.")
+    commit = api("POST", "/git/commits", {
+        "message": f"ai-fixer: автоматическое исправление [self-heal/{it}]",
+        "tree": tree["sha"],
+        "parents": [expected_head],
+    })
+    if not commit.get("sha"):
+        print("::error::Не удалось создать Git commit.")
         return
 
-    # Push to a fixed repository URL, never to a remote URL that test code could
-    # have changed in .git/config. Scope the temporary credential to this repo.
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", REPO):
-        print("::error::Недопустимый repository identifier; push отменён.")
-        return
-    push_env = os.environ.copy()
-    auth = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
-    push_env["GIT_CONFIG_COUNT"] = "1"
-    push_env["GIT_CONFIG_KEY_0"] = f"http.https://github.com/{REPO}.git.extraheader"
-    push_env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {auth}"
-    push_url = f"https://github.com/{REPO}.git"
-    pushed = sh(["git", "-c", "core.hooksPath=/dev/null", "push",
-                 push_url, f"HEAD:refs/heads/{fix_branch}"], env=push_env)
-    if pushed.returncode != 0:
-        print(f"::error::push не удался: {pushed.stderr[-500:]}")
+    # A non-forced ref update is a compare-and-swap: if the branch advanced
+    # while tests ran, GitHub rejects the update instead of overwriting it.
+    ref_path = f"/git/refs/heads/{urllib.parse.quote(fix_branch, safe='/')}"
+    updated_ref = api("PATCH", ref_path, {"sha": commit["sha"], "force": False})
+    if not updated_ref.get("object", {}).get("sha") == commit["sha"]:
+        print("::error::Не удалось безопасно обновить ветку; требуется повторный запуск.")
         return
     print(f"✅ Fix-PR: {open_or_update_pr(fix_branch, it, 'исправление по логам CI')}")
 
