@@ -17,47 +17,105 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  depth:
-    name: Tolk security depth
+  prepare:
+    name: Prepare canonical Tolk artifacts
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - name: Install dependencies
-        run: npm ci
-
+        run: npm ci --prefer-offline --no-audit --no-fund
       - name: Set up Acton
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
           working-directory: tolk
-
       - name: Initialize Acton project
         working-directory: tolk
         run: acton init --stdlib-only
-
       - name: Build canonical Tolk artifacts
         run: npm run build
-
       - name: Check Tolk sources after artifact synchronization
         working-directory: tolk
         run: |
           acton fmt --check
           acton check --output-format github
+      - name: Upload canonical Tolk artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-tolk-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: tolk/build/synchronized/
 
+  fuzz:
+    name: Tolk reproducible fuzz
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Set up Acton
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          working-directory: tolk
+      - name: Initialize Acton project
+        working-directory: tolk
+        run: acton init --stdlib-only
+      - name: Download canonical Tolk artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quasar-tolk-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tolk/build/synchronized
       - name: Run reproducible fuzz suite
         working-directory: tolk
         run: acton test --fuzz-seed 20261024
 
+  coverage:
+    name: Tolk line and branch coverage
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Set up Acton
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          working-directory: tolk
+      - name: Initialize Acton project
+        working-directory: tolk
+        run: acton init --stdlib-only
+      - name: Download canonical Tolk artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quasar-tolk-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tolk/build/synchronized
       - name: Enforce line and branch coverage floor
         working-directory: tolk
         run: |
@@ -67,27 +125,100 @@ jobs:
             --coverage-format lcov \
             --coverage-file build/synchronized/coverage/depth/lcov.info \
             --coverage-minimum-percent 50
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-security-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: tolk/build/synchronized/coverage/depth/lcov.info
 
+  mutation:
+    name: Tolk critical mutation testing
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Set up Acton
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          working-directory: tolk
+      - name: Initialize Acton project
+        working-directory: tolk
+        run: acton init --stdlib-only
+      - name: Download canonical Tolk artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quasar-tolk-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tolk/build/synchronized
       - name: Run critical mutation testing for Master
         working-directory: tolk
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            mutation_base="origin/$GITHUB_BASE_REF"
+            mutation_workers=2
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            mutation_base="$GITHUB_SHA^"
+            mutation_workers=1
+          else
+            mutation_base=""
+            mutation_workers=1
+          fi
+
+          mutation_scope=()
+          if [[ -n "$mutation_base" ]]; then
+            mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
+          fi
+
           acton test \
             --mutate-contract QuasarMaster \
             --mutate \
             --mutation-levels critical \
-            --mutation-workers 2 \
+            "${mutation_scope[@]}" \
+            --mutation-workers "$mutation_workers" \
             --mutation-timeout 120 \
             --mutation-minimum-percent 0 \
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
-
-      - name: Upload security-depth reports
+      - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: quasar-security-depth-${{ github.run_id }}
+          name: quasar-security-mutation-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: warn
-          path: |
-            tolk/build/synchronized/coverage/depth/lcov.info
-            ${{ runner.temp }}/quasar-security/mutation.log
+          path: ${{ runner.temp }}/quasar-security/mutation.log
+
+  depth:
+    name: Tolk security depth
+    if: always()
+    needs: [prepare, fuzz, coverage, mutation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enforce all security-depth jobs
+        env:
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          FUZZ_RESULT: ${{ needs.fuzz.result }}
+          COVERAGE_RESULT: ${{ needs.coverage.result }}
+          MUTATION_RESULT: ${{ needs.mutation.result }}
+        run: |
+          set -euo pipefail
+          printf 'prepare=%s fuzz=%s coverage=%s mutation=%s\n' \
+            "$PREPARE_RESULT" "$FUZZ_RESULT" "$COVERAGE_RESULT" "$MUTATION_RESULT"
+          test "$PREPARE_RESULT" = success
+          test "$FUZZ_RESULT" = success
+          test "$COVERAGE_RESULT" = success
+          test "$MUTATION_RESULT" = success
