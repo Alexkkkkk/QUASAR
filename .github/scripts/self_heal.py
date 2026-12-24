@@ -51,7 +51,9 @@ ALLOWED_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".css", ".md", ".json",
 DENIED_PATHS = (".github/", ".env", "secret", "mnemonic", "credential", "token",
                 "tolk/contracts/", "tolk/Acton.toml", "deployment.json",
                 "build-hashes.json", "scripts/deploy", "scripts/security_check.ts",
-                "scripts/check_deployment.ts")
+                "scripts/check_deployment.ts", "package.json", "package-lock.json",
+                "docs/ai/", "AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md",
+                "action_pins.lock.json")
 
 
 def api(method, path, body=None):
