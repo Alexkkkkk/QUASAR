@@ -80,6 +80,67 @@ get fun `test quasar master: wallet getter uses compiled wallet code and exact o
     expect(jettonData.jettonWalletCode).toEqual(quasarWalletCompiledCode());
 }
 
+get fun `test quasar master: legacy AI pause and price messages reject non-oracle senders`() {
+    testing.setNow(22000);
+    val (master, owner) = setupMaster();
+    val outsider = testing.treasury("quasar-master-ai-outsider");
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val forgedPause = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 1,
+                pause: true,
+                severity: 3,
+                reason: "unauthorized-pause",
+            },
+        }),
+    );
+    expect(forgedPause).toHaveFailedTx<AiEmergencyPause>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.isPaused()).toEqual(false);
+    expect(master.isTradingEnabled()).toEqual(true);
+    expect(master.getFeeConfig().feeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val forgedSignal = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiPriceSignal {
+                queryId: 1,
+                priceTon: 123,
+                volatility: 6000,
+                sentiment: -90,
+                action: 1,
+            },
+        }),
+    );
+    expect(forgedSignal).toHaveFailedTx<AiPriceSignal>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().totalSignalsReceived).toEqual(0);
+    expect(master.getAiState().priceHistoryCount).toEqual(0);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+}
+
 get fun `test quasar master: signed AI authority begins disabled and uninitialized`() {
     val (master, _) = setupMaster();
     expect(master.getAiOracleKey()).toEqual(0);
