@@ -56,9 +56,9 @@ class SelfHealSafetyTests(unittest.TestCase):
     def test_candidate_python_syntax_is_checked_without_execution(self):
         with tempfile.TemporaryDirectory() as tmp:
             valid = Path(tmp) / "valid.py"
-            valid.write_text("value = 1\\n", encoding="utf-8")
+            valid.write_text("value = 1\n", encoding="utf-8")
             self.assertTrue(SELF_HEAL.validate_candidate_sources([str(valid)]))
-            valid.write_text("def broken(:\\n", encoding="utf-8")
+            valid.write_text("def broken(:\n", encoding="utf-8")
             self.assertFalse(SELF_HEAL.validate_candidate_sources([str(valid)]))
 
 
