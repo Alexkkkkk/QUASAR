@@ -47,7 +47,7 @@ Heartbeat не меняет параметры экономики, pause, mintin
 По текущим `docs/REHEARSAL_SCENARIO_MATRIX.md`, `docs/GATE8_REHEARSAL_CHECKLIST.md` и `scripts/testnet_rehearsal_check.ts`:
 
 - B5–B10 остаются `PENDING`; локальные Acton tests не являются on-chain evidence.
-- Машинный валидатор требует 16 granular scenario IDs, тогда как матрица группирует проверки в B1–B10. Crosswalk до Stage B всё ещё помечен как незакрытый пункт.
+- Машинный валидатор требует 16 granular scenario IDs, тогда как матрица группирует проверки в B1–B10. Crosswalk уже существует в `docs/gate8/scenario-crosswalk.json`; её структура и покрытие проверяются `scripts/check_gate8_crosswalk.py` и `tests/test_gate8_crosswalk.py` (команда `npm run gates:check`). Это закрывает только соответствие ID, но не создаёт on-chain evidence и не переводит B5–B10 из `PENDING`.
 - Для `master-*` target закреплён как deployed `QuasarMasterCore`, а не legacy `QuasarMaster`.
 - `QuasarAdminTimelock.get_min_delay() = 259200` секунд: queue/too-early/execute должны быть разнесены по времени; успешный execute требует не менее 72 часов ожидания.
 - DeFi/Timelock адреса зависят от `STATEINIT_TIME`; его надо зафиксировать в evidence.
@@ -63,7 +63,7 @@ Heartbeat не меняет параметры экономики, pause, mintin
 2. Для legacy mint bounce завершить protocol-level threat model и тестовый gap analysis; не называть synthetic replay эксплойтом без доказательства внешней достижимости.
 3. Для Core bounce принять явное accounting-решение для нового поколения; текущий deployed Core считать неизменяемым.
 4. Оставить `ProposeWalletCode` fail-closed до отдельного wallet migration design; ABI/documentation должны ясно обозначать unsupported status.
-5. Для Gate 8 сначала закрыть crosswalk и Stage A dry-run на чистом checkout вторым оператором; затем только после отдельного governance approval планировать testnet rehearsal, 72-часовой timelock и evidence pack.
+5. Для Gate 8 повторно прогнать crosswalk validator и Stage A dry-run на выбранном release commit чистым checkout вторым оператором; затем только после отдельного governance approval планировать testnet rehearsal, 72-часовой timelock и evidence pack.
 
 ## 7. Изменения и ограничения этого отчёта
 
