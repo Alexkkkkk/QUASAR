@@ -10,7 +10,7 @@ on:
 engine: copilot
 model: router/balanced
 model-routing:
-  adaptive: true
+  learning: true
 
 permissions:
   contents: read
