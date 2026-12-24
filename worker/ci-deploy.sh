@@ -21,18 +21,13 @@ json_true() {
 
 # ---------- 0. Проверка наличия секретов ----------
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-  notice "CLOUDFLARE_API_TOKEN не задан в GitHub Secrets — деплой пропущен. Добавьте токен и запустите workflow заново."
-  exit 0
+  fail "CLOUDFLARE_API_TOKEN не задан в GitHub Secrets; деплой не запускался."
 fi
-
 if [ -z "${BOT_TOKEN:-}" ]; then
-  notice "BOT_TOKEN не задан — воркер будет задеплоен без настройки бота."
+  fail "BOT_TOKEN не задан в GitHub Secrets; нельзя подтвердить и настроить Telegram-бота."
 fi
 if [ -z "${WEBHOOK_SECRET:-}" ]; then
-  if [ -n "${BOT_TOKEN:-}" ]; then
-    fail "WEBHOOK_SECRET обязателен при наличии BOT_TOKEN; деплой остановлен."
-  fi
-  notice "WEBHOOK_SECRET не задан — webhook secret не установлен."
+  fail "WEBHOOK_SECRET не задан в GitHub Secrets; безопасная настройка webhook невозможна."
 fi
 
 CF_API="https://api.cloudflare.com/client/v4"
