@@ -7,7 +7,7 @@
 <Callout type="danger" title="Funds at risk">
   Each jetton stores a `decimals` parameter in its metadata. Transferring without accounting for `decimals` can result in sending 1000 times the intended amount—irreversible on mainnet.
 
-  Mitigation: Always retrieve and apply the correct `decimals` value. Test on testnet first. Read [decimals parameter](https://docs.ton.org/llms/contracts/standard/tokens/metadata/content.md) for details.
+  Mitigation: Always retrieve and apply the correct `decimals` value. Test on testnet first. Read [decimals parameter](https://docs.ton.org/llms/contracts/standard/tokens/metadata/content.md#decimals) for details.
 </Callout>
 
 To attach a comment, the message has to encode it in `forward_payload` field, and `forward_ton_amount` is some amount of Gram attached to let the receiving wallet process the message.
