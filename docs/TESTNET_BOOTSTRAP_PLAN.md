@@ -17,8 +17,8 @@
 | Компонент | Связи/параметры начального состояния | Примечание |
 | --- | --- | --- |
 | `QuasarMasterCore` | owner, TEP-64 content cell, скомпилированный `QuasarWallet` code | Использовать только актуальную Tolk/Acton core-линию; контракт и wallet code должны быть из одного зафиксированного release commit. |
-| `QuasarDeFi` | owner, адрес `QuasarMaster` | Pool в начальном testnet состоянии остаётся без ликвидности, пока governance отдельно не одобрит тестовые значения. |
-| `QuasarAdminTimelock` | admin, адреса Master и DeFi, `minDelay` | Тесты используют `259200` секунд (3 суток); это reference из test fixture, а не утверждённая настройка проекта. |
+| `QuasarDeFi` | owner, адрес `QuasarMasterCore` | Pool в начальном testnet состоянии остаётся без ликвидности, пока governance отдельно не одобрит тестовые значения. |
+| `QuasarAdminTimelock` | admin, адреса MasterCore и DeFi, `minDelay` | Тесты используют `259200` секунд (3 суток); это reference из test fixture, а не утверждённая настройка проекта. |
 | `QuasarWallet` | owner + Master + wallet code | Пользовательские wallet-адреса детерминированно выводятся из StateInit; не следует использовать старые Tact wallet addresses. |
 
 Точные StateInit, адреса и message bodies должны формироваться reviewed adapter-ом на основе generated Acton wrappers. Нельзя копировать вручную значения из unit tests в сетевые транзакции: суммы `value`, встречающиеся в тестах, — test harness fixtures, не подтверждённые deployment budgets.
