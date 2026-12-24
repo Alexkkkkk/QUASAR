@@ -48,7 +48,7 @@ ALLOWED_PATHS = (
 )
 ALLOWED_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".css", ".md", ".json",
                 ".yml", ".yaml", ".toml", ".sh", ".txt", ".fc", ".tact")
-DENIED_PATHS = (".github/", ".env", "secret", "mnemonic", "credential", "token",
+DENIED_PATHS = (".github/", ".env", "secret", "mnemonic", "credential", "token", "private_key", "private-key", "keystore", "id_rsa", "id_ed25519",
                 "tolk/contracts/", "tolk/Acton.toml", "deployment.json",
                 "build-hashes.json", "scripts/deploy", "scripts/security_check.ts",
                 "scripts/check_deployment.ts", "package.json", "package-lock.json",
