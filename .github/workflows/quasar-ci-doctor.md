@@ -12,6 +12,7 @@ on:
       - "QUASAR security depth"
       - "QUASAR gate enforcement"
     types: [completed]
+    branches: [main, 'ai/**', 'fix/**', 'autofix/**', 'dependabot/**']
 
 if: ${{ github.event.workflow_run.conclusion == 'failure' }}
 
