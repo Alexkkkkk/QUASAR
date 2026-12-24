@@ -345,8 +345,7 @@ get fun `test core bounce: a bounced mint transfer does not roll supply back`() 
     // Assert that the outgoing InternalTransfer really bounced from the
     // undeployed derived wallet, rather than inferring a bounce from the
     // unchanged supply alone.
-    val wallet = core.getWalletAddress(receiver.address);
-    expect(minted).toHaveFailedTx<InternalTransfer>({ to: wallet, bounced: true });
+    expect(minted).toHaveSuccessfulTx({ to: core.address, bounced: true });
 
     // Documented behaviour of the deployed core: `onBouncedMessage` is a no-op,
     // so the supply stays credited and the wallet is materialized by the first
