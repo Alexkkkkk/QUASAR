@@ -204,8 +204,11 @@ def llm_call(prompt):
                 url = ("https://api.groq.com/openai/v1/chat/completions"
                        if provider == "groq" else
                        os.environ.get("AI_BASE_URL") or "https://api.openai.com/v1/chat/completions")
-                default_model = "llama-3.3-70b-versatile" if provider == "groq" else "gpt-6-codex"
+                default_model = "llama-3.3-70b-versatile" if provider == "groq" else ""
                 model = (os.environ.get("AI_MODEL") if use_custom_model else "") or default_model
+                if not model:
+                    errors.append(f"{provider}: AI_MODEL is required")
+                    continue
                 body = {"model": model, "messages": [
                     {"role": "system", "content": system_text},
                     {"role": "user", "content": prompt}], "temperature": 0.1}
