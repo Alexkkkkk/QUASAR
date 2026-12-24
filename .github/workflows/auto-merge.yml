@@ -1,10 +1,9 @@
 name: QUASAR auto-merge
 
 # GitHub's native auto-merge performs the actual merge only after every
-# required check on protected main is green. This workflow periodically arms
-# auto-merge and refreshes branches that became BEHIND after another merge.
-# It intentionally uses only scheduled/manual execution because the repository
-# policy rejects pull_request_target runs before a job can start.
+# required check on protected main is green. Draft PRs are promoted only after
+# their complete check rollup has finished without failures. This workflow
+# intentionally avoids pull_request_target.
 
 on:
   workflow_dispatch:
@@ -22,29 +21,151 @@ concurrency:
 jobs:
   sweep:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Arm auto-merge on every open, non-draft pull request
+      - name: Promote verified drafts and arm native auto-merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
+
           gh pr list --repo "${REPO}" --state open --limit 100 \
-            --json number,isDraft,mergeStateStatus \
-            --jq '.[] | select(.isDraft == false) | "\(.number) \(.mergeStateStatus)"' \
-            > /tmp/open-prs.txt
+            --json number,labels,author \
+            --jq '[
+              .[] |
+              select((.labels | map(.name) | index("do-not-merge")) == null) |
+              select((.labels | map(.name) | index("automerge")) != null) |
+              select(
+                .author.login == env.REPO_OWNER or
+                .author.login == "dependabot[bot]"
+              ) |
+              .number
+            ][]' > /tmp/open-prs.txt
+
           if [[ ! -s /tmp/open-prs.txt ]]; then
-            echo "no open non-draft pull requests"
+            echo "no open pull requests eligible for auto-merge"
             exit 0
           fi
-          while read -r number state; do
-            echo "::group::pull request #${number} (${state})"
-            if [[ "${state}" == "BEHIND" ]]; then
-              gh pr update-branch "${number}" --repo "${REPO}" \
-                || echo "branch update refused for #${number}"
+
+          while read -r number; do
+            echo "::group::pull request #${number}"
+            pr_json="$(gh pr view "${number}" --repo "${REPO}" \
+              --json author,isDraft,mergeStateStatus,labels,statusCheckRollup,title)"
+
+            # Re-check the safety label immediately before acting.
+            if jq -e 'any(.labels[]?; .name == "do-not-merge")' <<<"${pr_json}" >/dev/null; then
+              echo "blocked by do-not-merge label"
+              echo "::endgroup::"
+              continue
             fi
+
+            # Explicit opt-in is required even for owner-authored PRs.
+            # This preserves Draft PRs intentionally held for external rollout,
+            # migration checks, or operational validation.
+            if ! jq -e 'any(.labels[]?; .name == "automerge")' <<<"${pr_json}" >/dev/null; then
+              echo "missing explicit automerge opt-in label"
+              echo "::endgroup::"
+              continue
+            fi
+
+            # Only repository-owner PRs and explicitly marked Dependabot PRs
+            # may be auto-merged. Unknown contributors remain untouched.
+            author_login="$(jq -r '.author.login' <<<"${pr_json}")"
+            if [[ "${author_login}" != "${REPO_OWNER}" ]]; then
+              if [[ "${author_login}" != "dependabot[bot]" ]] || \
+                 ! jq -e 'any(.labels[]?; .name == "automerge")' <<<"${pr_json}" >/dev/null; then
+                echo "author is not trusted for unattended merge: ${author_login}"
+                echo "::endgroup::"
+                continue
+              fi
+            fi
+
+            if [[ "${author_login}" == "dependabot[bot]" ]]; then
+              pr_title="$(jq -r '.title' <<<"${pr_json}")"
+              # Only allow configured minor/patch groups or an explicit SemVer
+              # version change that keeps the same major version. Unknown title
+              # formats and major bumps stay out of unattended merge.
+              if ! python3 - "${pr_title}" <<'PY'
+          import re
+          import sys
+
+          title = sys.argv[1].lower()
+          safe_groups = ("ton-sdk group", "dev-tooling group", "security-patches group")
+          if any(group in title for group in safe_groups):
+             raise SystemExit(0)
+
+          match = re.search(
+             r"\bfrom\s+v?(\d+(?:\.\d+){1,2})\s+to\s+v?(\d+(?:\.\d+){1,2})\b",
+             title,
+          )
+          if not match:
+             raise SystemExit(1)
+          if match.group(1).split(".", 1)[0] != match.group(2).split(".", 1)[0]:
+             raise SystemExit(1)
+          PY
+              then
+                echo "Dependabot update is major or cannot be classified safely"
+                echo "::endgroup::"
+                continue
+              fi
+            fi
+
+            merge_state="$(jq -r '.mergeStateStatus' <<<"${pr_json}")"
+            if [[ "${merge_state}" == "BEHIND" ]]; then
+              gh pr update-branch "${number}" --repo "${REPO}" \
+                || echo "branch update refused for #${number}; will retry next sweep"
+              echo "branch was behind; defer readiness decision until fresh checks run"
+              echo "::endgroup::"
+              continue
+            fi
+
+            is_draft="$(jq -r '.isDraft' <<<"${pr_json}")"
+
+            # Require every canonical protected-branch context for BOTH draft
+            # promotion and native auto-merge. A partial rollup (e.g. CodeQL only)
+            # must never be enough to arm the queue.
+            checks_ok="$(jq -r '
+              .statusCheckRollup as $rollup |
+              [
+                "validate / verify",
+                "CodeQL",
+                "Tests (contracts)",
+                "Tests (dapp)",
+                "Tests (python)",
+                "review",
+                "f61-decision"
+              ] as $required |
+              ($rollup | length > 0) and
+              all($rollup[];
+                if .__typename == "CheckRun" then
+                  (.status == "COMPLETED" and (.conclusion == "SUCCESS" or .conclusion == "SKIPPED" or .conclusion == "NEUTRAL"))
+                else
+                  .state == "SUCCESS"
+                end
+              ) and
+              all($required[]; . as $name |
+                any($rollup[];
+                  .__typename == "CheckRun" and .name == $name and .status == "COMPLETED" and .conclusion == "SUCCESS"
+                )
+              )
+            ' <<<"${pr_json}")"
+
+            if [[ "${checks_ok}" != "true" ]]; then
+              echo "auto-merge not armed: required checks are missing, pending, or not successful"
+              echo "::endgroup::"
+              continue
+            fi
+
+            if [[ "${is_draft}" == "true" ]]; then
+              gh pr ready "${number}" --repo "${REPO}"
+              echo "draft promoted after all seven required contexts and the full rollup passed"
+            fi
+
+            # This only arms GitHub native auto-merge. It does not bypass
+            # protected-branch rules or required status checks.
             gh pr merge "${number}" --repo "${REPO}" --auto --squash \
-              || echo "auto-merge not armed for #${number}"
+              || echo "native auto-merge not armed for #${number}"
             echo "::endgroup::"
           done < /tmp/open-prs.txt
