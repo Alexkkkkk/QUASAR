@@ -131,4 +131,3 @@ jobs:
             exit 1
           fi
           echo "No bundled Toncenter key found."
-
