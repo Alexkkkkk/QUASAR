@@ -1,0 +1,66 @@
+name: QUASAR Actions cleanup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: actions-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete old completed workflow runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RETENTION_DAYS: "7"
+      MAX_DELETIONS: "500"
+    steps:
+      - name: Remove completed runs older than retention window
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cutoff="$(date -u -d "${RETENTION_DAYS} days ago" +%s)"
+          deleted=0
+          kept=0
+          failed=0
+
+          echo "Retention: ${RETENTION_DAYS} days; per-run deletion cap: ${MAX_DELETIONS}"
+          while IFS=$'\t' read -r run_id created_at; do
+            [[ -n "${run_id}" ]] || continue
+            created_epoch="$(date -u -d "${created_at}" +%s)"
+            if (( created_epoch >= cutoff )); then
+              kept=$((kept + 1))
+              continue
+            fi
+
+            if (( deleted >= MAX_DELETIONS )); then
+              echo "Reached per-run deletion cap."
+              break
+            fi
+
+            if gh run delete "${run_id}" --repo "${REPO}"; then
+              deleted=$((deleted + 1))
+              echo "Deleted completed run ${run_id} (${created_at})"
+            else
+              failed=$((failed + 1))
+              echo "::warning::Could not delete completed run ${run_id}"
+            fi
+          done < <(
+            gh api --paginate "repos/${REPO}/actions/runs?per_page=100" \
+              --jq '.workflow_runs[] | select(.status == "completed") | [.id, .created_at] | @tsv'
+          )
+
+          echo "Cleanup summary: deleted=${deleted}, recent_completed_kept=${kept}, failures=${failed}"
+          if (( failed > 0 )); then
+            exit 1
+          fi
