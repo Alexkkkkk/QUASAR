@@ -24,7 +24,7 @@ api() {
   fi
 }
 
-echo "== setWebhook (url + secret_token + drop_pending_updates) =="
+echo "== setWebhook (url + secret_token; pending updates preserved) =="
 api setWebhook \
   --data-urlencode "url=${WEBHOOK_URL}" \
   --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
