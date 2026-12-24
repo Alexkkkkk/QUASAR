@@ -23,7 +23,7 @@ The command reads `website/deployment.json` and verifies:
   smallest token units, not the human-readable QSR amount. With the published
   `decimals: 9`, 1 QSR is 1,000,000,000 raw units; for example, 2 QSR is
   `2000000000`. Set `EXPECTED_TESTNET_TOTAL_SUPPLY` only when a rehearsal needs
-  an exact on-chain invariant, and calculate it using the token decimals.
+  an exact on-chain invariant, and calculate it using the token decimals;
 - `get_max_supply` is positive and matches the deployed core contract;
 - `get_wallet_address(owner)` returns a valid workchain-0 wallet address.
 
@@ -39,12 +39,23 @@ This verifier is deliberately read-only. A real mint requires a separately
 approved disposable testnet wallet and an explicit broadcast workflow run; it
 must not be added to the ordinary CI gate.
 
-По текущему сообщению владельца проекта, прежних deployment QUASAR не было.
-Поэтому первый disposable testnet запуск — свежий Tolk bootstrap, а не перенос
-старого on-chain состояния. Следуйте [`TESTNET_BOOTSTRAP_PLAN.md`](TESTNET_BOOTSTRAP_PLAN.md);
-не создавайте фиктивный старый snapshot или migration root. Если есть
-внешние/off-chain обязательства, остановитесь и сначала утвердите отдельный
-migration scope.
+## Existing testnet and a separate disposable bootstrap
+
+The repository's deployment evidence documents an existing Tolk
+`QuasarMasterCore` testnet deployment and its getter state. See
+`CORE_VS_LEGACY_MIGRATION.md` and `TESTNET_REHEARSAL_EVIDENCE.md` for the
+recorded addresses, snapshots and evidence boundaries. Those records describe
+the documented testnet environment; they do not prove that all functional
+rehearsal scenarios (B5-B9 / Gate 8) have been completed.
+
+The statement in the original bootstrap planning that earlier QUASAR
+deployments were absent applies to the **separate disposable environment**
+planned for a fresh bootstrap. It must not be read as evidence that the
+documented testnet deployment does not exist, nor as permission to overwrite,
+migrate or redeploy it. Follow `TESTNET_BOOTSTRAP_PLAN.md` only when preparing
+that separate disposable environment. Do not create a fictitious historical
+snapshot or migration root. If external/off-chain obligations are discovered,
+stop and approve a distinct migration scope first.
 
 Before an externally approved testnet rehearsal, complete the reproducible build
 gates in `docs/TESTNET_DEPLOY_CHECKLIST.md` and provide a reviewed adapter for
