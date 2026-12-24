@@ -70,10 +70,10 @@ def api(method, path, body=None):
 
 
 def sh(cmd, cwd=None, env=None):
-    # Always use argv arrays; shell interpolation is unsafe for event-derived refs.
-    if isinstance(cmd, str):
-        cmd = ["bash", "-lc", cmd]
-    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
+    """Run a command without a shell; callers must supply a fixed argv sequence."""
+    if not isinstance(cmd, (list, tuple)) or not cmd:
+        raise TypeError("sh() requires a non-empty argv sequence")
+    return subprocess.run(list(cmd), cwd=cwd, env=env, capture_output=True, text=True)
 
 def git_auth_env():
     """Provide GitHub auth to one git subprocess without persisting credentials."""
@@ -402,31 +402,34 @@ def dry_run():
     """Локальная проверка всего конвейера (без LLM): дифф -> валидация ->
     git apply --check -> apply -> тест. Нарочно сломанный тест + дифф-фикс."""
     with tempfile.TemporaryDirectory() as tmp:
-        sh("git init -q && git config user.email t@t && git config user.name t", cwd=tmp)
+        sh(["git", "init", "-q"], cwd=tmp)
+        sh(["git", "config", "user.email", "t@t"], cwd=tmp)
+        sh(["git", "config", "user.name", "t"], cwd=tmp)
         broken = "def add(a, b):\n    return a - b\n"  # баг
         with open(f"{tmp}/calc.py", "w") as f:
             f.write(broken)
         with open(f"{tmp}/test_calc.py", "w") as f:
             f.write("from calc import add\n\ndef test_add():\n    assert add(2, 3) == 5\n")
-        sh("git add -A && git commit -qm base", cwd=tmp)
+        sh(["git", "add", "-A"], cwd=tmp)
+        sh(["git", "commit", "-qm", "base"], cwd=tmp)
         diff = ("--- a/calc.py\n+++ b/calc.py\n"
                 "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n")
         print("== ВХОДНОЙ (сломанный) тест ==")
-        before = sh("python3 -m pytest -q test_calc.py", cwd=tmp)
+        before = sh(["python3", "-m", "pytest", "-q", "test_calc.py"], cwd=tmp)
         print(before.stdout.strip() or before.stderr.strip()[-400:])
         assert before.returncode != 0, "тест должен падать до фикса"
 
         ok, why = validate_diff(diff)
         print(f"\n== Валидация diff: ok={ok}, причина={why} ==")
         assert ok
-        chk = subprocess.run("git apply --check -", shell=True, cwd=tmp,
+        chk = subprocess.run(["git", "apply", "--check", "-"], cwd=tmp,
                              input=diff, capture_output=True, text=True)
         print("== git apply --check:", "OK ==" if chk.returncode == 0 else f"FAIL: {chk.stderr}")
         assert chk.returncode == 0
-        ap = subprocess.run("git apply -", shell=True, cwd=tmp,
+        ap = subprocess.run(["git", "apply", "-"], cwd=tmp,
                             input=diff, capture_output=True, text=True)
         assert ap.returncode == 0, ap.stderr
-        after = sh("python3 -m pytest -q test_calc.py", cwd=tmp)
+        after = sh(["python3", "-m", "pytest", "-q", "test_calc.py"], cwd=tmp)
         print("\n== Тест после фикса ==")
         print(after.stdout.strip() or after.stderr.strip()[-400:])
         assert after.returncode == 0, "тест должен проходить после фикса"
@@ -520,12 +523,12 @@ def main():
         print(f"::error::Diff отклонён защитой: {why}")
         return
 
-    chk = subprocess.run("git apply --check -", shell=True, input=diff,
+    chk = subprocess.run(["git", "apply", "--check", "-"], input=diff,
                          capture_output=True, text=True)
     if chk.returncode != 0:
         print(f"::error::git apply --check не прошёл: {chk.stderr[:500]}")
         return
-    subprocess.run("git apply -", shell=True, input=diff, check=True, text=True)
+    subprocess.run(["git", "apply", "-"], input=diff, check=True, text=True)
     changed = sorted(diff_paths(diff))
 
     # Snapshot the exact intended files and base before publishing the candidate.
