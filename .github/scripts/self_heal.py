@@ -483,19 +483,19 @@ def main():
     for path, expected_content in expected_files.items():
         if expected_content is None:
             if os.path.lexists(path):
-                print(f"::error::Тесты восстановили/создали удаляемый файл {path}; публикация отменена.")
+                print(f"::error::Файл изменился во время статической проверки {path}; публикация отменена.")
                 return
         else:
             if os.path.islink(path) or not os.path.isfile(path):
-                print(f"::error::Тесты изменили тип файла {path}; публикация отменена.")
+                print(f"::error::Тип файла изменился во время статической проверки {path}; публикация отменена.")
                 return
             with open(path, "rb") as current_file:
                 if current_file.read() != expected_content:
-                    print(f"::error::Тесты изменили содержимое {path}; публикация отменена.")
+                    print(f"::error::Содержимое файла изменилось во время статической проверки {path}; публикация отменена.")
                     return
 
     # Build the commit through GitHub's Git Database API. This avoids using
-    # repository-local remotes, hooks, credential helpers, or config after tests.
+    # repository-local remotes, hooks, credential helpers, or config after processing untrusted source.
     base_commit = api("GET", f"/commits/{urllib.parse.quote(expected_head, safe='')}")
     base_tree = base_commit.get("commit", {}).get("tree", {}).get("sha")
     if not base_tree:
