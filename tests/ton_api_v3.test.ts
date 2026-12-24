@@ -193,7 +193,11 @@ test("v3 adapter rejects unsupported getter stack types before making a request"
 
 test("v3 adapter verifies a wallet against indexed state when the indexer confirms it", async () => {
   const { calls, fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
+    if (call.url.includes("/runGetMethod")) {
+      return {
+        stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
+      };
+    }
     return {
       jetton_wallets: [
         {
@@ -219,7 +223,11 @@ test("v3 adapter verifies a wallet against indexed state when the indexer confir
 
 test("v3 adapter rejects a wallet the indexer does not confirm", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
+    if (call.url.includes("/runGetMethod")) {
+      return {
+        stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
+      };
+    }
     return { jetton_wallets: [] };
   });
   const client = new ToncenterV3Client({ fetchImpl });
@@ -232,7 +240,11 @@ test("v3 adapter rejects a wallet the indexer does not confirm", async () => {
 
 test("v3 adapter rejects a record whose indexed owner is not the requested owner", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
+    if (call.url.includes("/runGetMethod")) {
+      return {
+        stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
+      };
+    }
     return {
       jetton_wallets: [
         {
@@ -261,7 +273,11 @@ test("v3 adapter rejects a wallet that is not derived by the allowlisted master"
 
 test("v3 adapter rejects a non-integer indexed balance instead of rounding it", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
+    if (call.url.includes("/runGetMethod")) {
+      return {
+        stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
+      };
+    }
     return {
       jetton_wallets: [
         {
