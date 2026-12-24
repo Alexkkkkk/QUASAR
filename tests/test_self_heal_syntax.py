@@ -39,15 +39,18 @@ def test_diff_rejects_workflow_and_contract_paths():
 def test_redaction_removes_known_and_common_tokens(monkeypatch):
     self_heal, _ = _self_heal()
     monkeypatch.setenv("AI_API_KEY", "quasar-test-secret-123456")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "oidc-runtime-secret-123456")
     sample = (
         "key=quasar-test-secret-123456 "
         "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123456 "
-        "ghp_abcdefghijklmnopqrstuvwxyz123456"
+        "ghp_abcdefghijklmnopqrstuvwxyz123456 "
+        "ACTIONS_ID_TOKEN_REQUEST_TOKEN=oidc-runtime-secret-123456"
     )
     redacted = self_heal["redact_sensitive"](sample)
     assert "quasar-test-secret-123456" not in redacted
     assert "abcdefghijklmnopqrstuvwxyz123456" not in redacted
     assert "ghp_abcdefghijklmnopqrstuvwxyz123456" not in redacted
+    assert "oidc-runtime-secret-123456" not in redacted
 
 
 def test_candidate_python_syntax_is_checked_without_execution(tmp_path):
@@ -70,3 +73,25 @@ def test_iteration_counter_reads_latest_branch_commit(monkeypatch):
     monkeypatch.setitem(self_heal["iteration_of"].__globals__, "api", fake_api)
     assert self_heal["iteration_of"]("bugfix/example") == 3
     assert calls == [("GET", "/commits?sha=bugfix%2Fexample&per_page=1")]
+
+
+def test_branch_context_excludes_secret_files_and_symlinks(monkeypatch, tmp_path):
+    self_heal, _ = _self_heal()
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "safe.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("TOKEN=private-value\n", encoding="utf-8")
+    outside = tmp_path / "outside.py"
+    outside.write_text("private_value = 'do not read'\n", encoding="utf-8")
+    (scripts / "linked.py").symlink_to(outside)
+    monkeypatch.chdir(tmp_path)
+
+    def fake_sh(_command):
+        return type("Result", (), {
+            "stdout": "scripts/safe.py\nscripts/linked.py\n.env\n"
+        })()
+
+    monkeypatch.setitem(
+        self_heal["branch_context_files"].__globals__, "sh", fake_sh
+    )
+    assert self_heal["branch_context_files"]("bugfix/example") == ["scripts/safe.py"]
