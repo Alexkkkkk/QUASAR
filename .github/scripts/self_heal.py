@@ -13,6 +13,7 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,8 +46,10 @@ ALLOWED_PATHS = (
 )
 ALLOWED_EXTS = (".py", ".ts", ".tsx", ".js", ".jsx", ".css", ".md", ".json",
                 ".yml", ".yaml", ".toml", ".sh", ".txt", ".fc", ".tact")
-DENIED_PATHS = (".github/workflows/", ".github/scripts/", ".env", "secret",
-                "mnemonic", "credential", "token")
+DENIED_PATHS = (".github/", ".env", "secret", "mnemonic", "credential", "token",
+                "tolk/contracts/", "tolk/Acton.toml", "deployment.json",
+                "build-hashes.json", "scripts/deploy", "scripts/security_check.ts",
+                "scripts/check_deployment.ts")
 
 
 def api(method, path, body=None):
@@ -63,7 +66,10 @@ def api(method, path, body=None):
 
 
 def sh(cmd, cwd=None):
-    return subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    # Always use argv arrays; shell interpolation is unsafe for event-derived refs.
+    if isinstance(cmd, str):
+        cmd = ["bash", "-lc", cmd]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
 
 
 def iteration_of(branch):
@@ -350,6 +356,12 @@ def main():
     if not branch:
         print("Нет ветки с упавшим CI — чинить нечего.")
         return
+    # Ref names originate in GitHub event payloads. Validate before using in git/API.
+    if (not re.fullmatch(r"[A-Za-z0-9._/-]{1,240}", branch)
+            or ".." in branch or branch.startswith("/") or branch.endswith("/")
+            or branch.endswith(".") or "@{" in branch):
+        print("::error::Недопустимое имя ветки; отказ от обработки.")
+        return
     if branch == PR_BASE or branch.startswith(FIX_PREFIX):
         print(f"Ветка {branch} — базовая или уже фикс-ветка, пропуск.")
         return
@@ -362,6 +374,17 @@ def main():
                 if p.get("title", "").startswith("[ai-fixer]")]
     if len(open_fix) >= MAX_OPEN_FIX_PRS:
         print(f"Открыто {len(open_fix)} fix-PR (лимит {MAX_OPEN_FIX_PRS}) — стоп.")
+        return
+
+    # The Python process was loaded from the trusted default branch. It is now
+    # safe to switch the worktree to the target branch: target code is never run.
+    fetched = sh(["git", "fetch", "origin", branch])
+    if fetched.returncode != 0:
+        print(f"::error::Не удалось получить целевую ветку {branch}: {fetched.stderr[-500:]}")
+        return
+    switched = sh(["git", "checkout", "-B", fix_branch, f"origin/{branch}"])
+    if switched.returncode != 0:
+        print(f"::error::Не удалось переключить рабочее дерево: {switched.stderr[-500:]}")
         return
 
     logs = failing_jobs_logs(run_id) if run_id else "(логи недоступны — /fix без прогона)"
@@ -380,7 +403,6 @@ def main():
         print(f"::error::Diff отклонён защитой: {why}")
         return
 
-    sh(f"git fetch origin {branch} && git checkout -B {fix_branch} origin/{branch}")
     chk = subprocess.run("git apply --check -", shell=True, input=diff,
                          capture_output=True, text=True)
     if chk.returncode != 0:
