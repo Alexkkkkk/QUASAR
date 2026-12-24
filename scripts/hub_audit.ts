@@ -318,6 +318,7 @@ function checkLocalSurface(): void {
     "Tests (dapp)",
     "Tests (python)",
     "review",
+    "f61-decision",
   ];
   for (const context of requiredContexts) {
     if (known.has(context)) ok(`required check '${context}' has a workflow source`);
@@ -354,7 +355,7 @@ function checkLocalSurface(): void {
     desiredChecksRule?.parameters?.strict_required_status_checks_policy === true &&
     JSON.stringify(desiredContexts) === JSON.stringify([...requiredContexts].sort())
   ) {
-    ok("desired main ruleset requires exactly the six strict CI contexts");
+    ok("desired main ruleset requires exactly the seven strict CI contexts");
   } else
     fail(
       `desired main ruleset check contexts or strict policy mismatch: ${desiredContexts.join(", ")}`,

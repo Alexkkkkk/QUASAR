@@ -52,7 +52,7 @@ jobs:
 
       - name: Install dependencies
         if: matrix.target == 'typescript'
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Install ruff
         if: matrix.target == 'python'
