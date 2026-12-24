@@ -222,7 +222,7 @@ def redact_sensitive(value):
     text = value
     secret_names = {
         name for name in os.environ
-        if re.search(r"(TOKEN|API_KEY|SECRET|PASSWORD|CREDENTIAL|PRIVATE_KEY)", name, re.I)
+        if re.search(r"(TOKEN|API_KEY|ACCESS_KEY|SECRET|PASSWORD|CREDENTIAL|PRIVATE_KEY)", name, re.I)
     }
     secret_names.update({
         "GH_TOKEN", "GITHUB_TOKEN", "AI_API_KEY", "GROQ_API_KEY",
