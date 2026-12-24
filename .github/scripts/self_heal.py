@@ -376,6 +376,10 @@ def main():
         issue = payload.get("issue", {})
         if issue.get("pull_request"):
             pr = api("GET", f"/pulls/{issue['number']}")
+            head_repo = pr.get("head", {}).get("repo", {}) or {}
+            if head_repo.get("full_name") != REPO:
+                print("Fork PR is not eligible for privileged self-heal; skipping.")
+                return
             branch = pr.get("head", {}).get("ref", "")
         else:
             target = pick_failing_run()
@@ -526,7 +530,9 @@ def find_failing_runs():
     seen, out = set(), []
     for r in runs:
         b = r.get("head_branch", "")
-        if b and b != "main" and not b.startswith(FIX_PREFIX) and b not in seen:
+        head_repo = r.get("head_repository", {}) or {}
+        if (head_repo.get("full_name") == REPO and b and b != "main"
+                and not b.startswith(FIX_PREFIX) and b not in seen):
             seen.add(b)
             out.append(r)
     return out
