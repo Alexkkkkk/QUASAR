@@ -43,13 +43,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            integrations/minter-tasks/package-lock.json
+          cache-dependency-path: ${{ matrix.package == 'dapp' && 'integrations/minter-tasks/package-lock.json' || 'package-lock.json' }}
 
       - name: Install dependencies (contracts)
         if: matrix.package == 'contracts'
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Set up Acton (contracts)
         if: matrix.package == 'contracts'
@@ -72,18 +70,20 @@ jobs:
         if: matrix.package == 'contracts'
         run: node --import tsx --test tests/*.test.ts
 
-      - name: Install Python dependencies (contracts)
-        if: matrix.package == 'contracts'
-        run: python3 -m pip install --quiet -r requirements.txt
-
-      - name: Run unittest suites
-        if: matrix.package == 'contracts'
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
-
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
         working-directory: integrations/minter-tasks
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+
+      - name: Type-check the dApp
+        if: matrix.package == 'dapp'
+        working-directory: integrations/minter-tasks
+        run: npx tsc --noEmit
+
+      - name: Audit dApp dependencies
+        if: matrix.package == 'dapp'
+        working-directory: integrations/minter-tasks
+        run: npm audit --audit-level=high
 
       - name: Run dApp unit tests
         if: matrix.package == 'dapp'
@@ -109,3 +109,25 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python3 -m pytest tests -q
+
+  dapp-secret-scan:
+    name: dApp client-secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reject a bundled Toncenter key in the dApp
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern="(TONCENTER_API_KEY[[:space:]]*=[[:space:]]*[\"'][0-9a-fA-F]{32,}|X-API-Key[\"']?[[:space:]]*:[[:space:]]*[\"'][0-9a-fA-F]{32,})"
+          if files=$(grep -rIlE "$pattern" integrations/minter-tasks/src integrations/minter-tasks/config-overrides.js 2>/dev/null); then
+            echo "::error title=Client secret detected::A hard-coded Toncenter key was found in the dApp source."
+            printf '%s\n' "$files"
+            exit 1
+          fi
+          echo "No bundled Toncenter key found."
