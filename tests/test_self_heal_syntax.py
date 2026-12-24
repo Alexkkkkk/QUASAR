@@ -57,3 +57,15 @@ def test_candidate_python_syntax_is_checked_without_execution(tmp_path):
     assert self_heal["validate_candidate_sources"]([str(valid)])
     valid.write_text("def broken(:\n", encoding="utf-8")
     assert not self_heal["validate_candidate_sources"]([str(valid)])
+
+def test_iteration_counter_reads_latest_branch_commit(monkeypatch):
+    self_heal, _ = _self_heal()
+    calls = []
+
+    def fake_api(method, path):
+        calls.append((method, path))
+        return [{"commit": {"message": "fix: repair [self-heal/3]"}}]
+
+    monkeypatch.setitem(self_heal, "api", fake_api)
+    assert self_heal["iteration_of"]("bugfix/example") == 3
+    assert calls == [("GET", "/commits?sha=bugfix%2Fexample&per_page=1")]
