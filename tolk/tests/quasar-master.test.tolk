@@ -849,3 +849,89 @@ get fun `test quasar master: unsolicited BuybackTon proceeds reach the treasury`
     expect(proceeds).toHaveSuccessfulTx({ to: owner.address });
     expect(master.getBuybackState().totalTonSpent).toEqual(tonOut);
 }
+
+
+get fun `test quasar master: legacy AI buyback minting and oracle rotation reject non-oracle senders`() {
+    testing.setNow(23000);
+    val (master, owner) = setupMaster();
+    val outsider = testing.treasury("quasar-master-ai-mutation-outsider");
+    val replacementOracle = testing.treasury("quasar-master-ai-replacement");
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val initialAi = master.getAiState();
+    val initialBuyback = master.getBuybackState();
+    val initialMintable = master.getJettonData().mintable;
+
+    val forgedBuyback = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSetBuybackDirect {
+                queryId: 1,
+                enabled: true,
+                threshold: 20000000000,
+                cooldown: 3600,
+                burnPercent: 75,
+                reason: "unauthorized-buyback",
+            },
+        }),
+    );
+    expect(forgedBuyback).toHaveFailedTx<AiSetBuybackDirect>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getBuybackState().enabled).toEqual(initialBuyback.enabled);
+    expect(master.getBuybackState().threshold).toEqual(initialBuyback.threshold);
+    expect(master.getBuybackState().cooldown).toEqual(initialBuyback.cooldown);
+    expect(master.getBuybackState().burnPercent).toEqual(initialBuyback.burnPercent);
+
+    val forgedMinting = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiToggleMinting {
+                queryId: 2,
+                enabled: false,
+                reason: "unauthorized-minting-toggle",
+            },
+        }),
+    );
+    expect(forgedMinting).toHaveFailedTx<AiToggleMinting>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getJettonData().mintable).toEqual(initialMintable);
+
+    val forgedRotation = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiRotateOracle {
+                queryId: 3,
+                newOracle: replacementOracle.address,
+                reason: "unauthorized-oracle-rotation",
+            },
+        }),
+    );
+    expect(forgedRotation).toHaveFailedTx<AiRotateOracle>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().oracleAddress).toEqual(initialAi.oracleAddress);
+    expect(master.getAiState().lastQueryId).toEqual(initialAi.lastQueryId);
+    expect(master.getAiState().aiModeEnabled).toEqual(initialAi.aiModeEnabled);
+}
