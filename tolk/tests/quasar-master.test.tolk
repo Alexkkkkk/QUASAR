@@ -850,7 +850,6 @@ get fun `test quasar master: unsolicited BuybackTon proceeds reach the treasury`
     expect(master.getBuybackState().totalTonSpent).toEqual(tonOut);
 }
 
-
 get fun `test quasar master: legacy AI buyback minting and oracle rotation reject non-oracle senders`() {
     testing.setNow(23000);
     val (master, owner) = setupMaster();
