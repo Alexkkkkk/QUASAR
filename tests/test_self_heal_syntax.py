@@ -130,3 +130,45 @@ def test_git_fetch_auth_is_ephemeral_and_scoped(monkeypatch):
     assert token not in env["GIT_CONFIG_VALUE_0"]
     assert env["GIT_CONFIG_VALUE_0"].startswith("AUTHORIZATION: basic ")
     assert "credential.helper" not in env
+
+
+def test_llm_falls_back_from_groq_403_to_current_gemini(monkeypatch):
+    import io
+    import json
+    import urllib.error
+
+    monkeypatch.setenv("AI_PROVIDER", "groq")
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    self_heal, _ = _self_heal()
+    calls = []
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return json.dumps(self.payload).encode()
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        if "api.groq.com" in request.full_url:
+            raise urllib.error.HTTPError(
+                request.full_url, 403, "forbidden", {}, io.BytesIO(b"do not print this")
+            )
+        assert "models/gemini-3.8-flash:generateContent" in request.full_url
+        assert timeout == 180
+        return Response({"candidates": [{"content": {"parts": [{"text": "diff --git a/scripts/a.py b/scripts/a.py"}]}}]})
+
+    monkeypatch.setattr(self_heal["urllib"].request, "urlopen", fake_urlopen)
+    result = self_heal["llm_call"]("untrusted prompt")
+    assert result.startswith("diff --git")
+    assert len(calls) == 2
