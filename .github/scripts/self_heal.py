@@ -75,6 +75,19 @@ def sh(cmd, cwd=None, env=None):
         cmd = ["bash", "-lc", cmd]
     return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
 
+def git_auth_env():
+    """Provide GitHub auth to one git subprocess without persisting credentials."""
+    if not TOKEN:
+        raise RuntimeError("GH_TOKEN is required for fetching private repository refs")
+    env = os.environ.copy()
+    basic = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode("ascii")
+    env.update({
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+        "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
+    })
+    return env
+
 
 def iteration_of(branch):
     """Счётчик итераций self-heal из footer последнего коммита ветки.
@@ -455,7 +468,7 @@ def main():
 
     # The Python process was loaded from the trusted default branch. It is now
     # safe to switch the worktree to the target branch: target code is never run.
-    fetched = sh(["git", "fetch", "origin", branch])
+    fetched = sh(["git", "fetch", "origin", branch], env=git_auth_env())
     if fetched.returncode != 0:
         print(f"::error::Не удалось получить целевую ветку {branch}: {fetched.stderr[-500:]}")
         return
