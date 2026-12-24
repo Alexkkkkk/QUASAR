@@ -166,7 +166,13 @@ def test_llm_falls_back_from_groq_403_to_current_gemini(monkeypatch):
             )
         assert "models/gemini-3.8-flash:generateContent" in request.full_url
         assert timeout == 180
-        return Response({"candidates": [{"content": {"parts": [{"text": "diff --git a/scripts/a.py b/scripts/a.py"}]}}]})
+        return Response(
+            {
+                "candidates": [
+                    {"content": {"parts": [{"text": "diff --git a/scripts/a.py b/scripts/a.py"}]}}
+                ]
+            }
+        )
 
     monkeypatch.setattr(self_heal["urllib"].request, "urlopen", fake_urlopen)
     result = self_heal["llm_call"]("untrusted prompt")
