@@ -40,17 +40,20 @@ def test_redaction_removes_known_and_common_tokens(monkeypatch):
     self_heal, _ = _self_heal()
     monkeypatch.setenv("AI_API_KEY", "quasar-test-secret-123456")
     monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "oidc-runtime-secret-123456")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "aws-access-key-id-123456")
     sample = (
         "key=quasar-test-secret-123456 "
         "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123456 "
         "ghp_abcdefghijklmnopqrstuvwxyz123456 "
-        "ACTIONS_ID_TOKEN_REQUEST_TOKEN=oidc-runtime-secret-123456"
+        "ACTIONS_ID_TOKEN_REQUEST_TOKEN=oidc-runtime-secret-123456 "
+        "AWS_ACCESS_KEY_ID=aws-access-key-id-123456"
     )
     redacted = self_heal["redact_sensitive"](sample)
     assert "quasar-test-secret-123456" not in redacted
     assert "abcdefghijklmnopqrstuvwxyz123456" not in redacted
     assert "ghp_abcdefghijklmnopqrstuvwxyz123456" not in redacted
     assert "oidc-runtime-secret-123456" not in redacted
+    assert "aws-access-key-id-123456" not in redacted
 
 
 def test_candidate_python_syntax_is_checked_without_execution(tmp_path):
