@@ -90,14 +90,11 @@ def test_branch_context_excludes_secret_files_and_symlinks(monkeypatch, tmp_path
     monkeypatch.chdir(tmp_path)
 
     def fake_sh(_command):
-        return type("Result", (), {
-            "stdout": "scripts/safe.py\nscripts/linked.py\n.env\n"
-        })()
+        return type("Result", (), {"stdout": "scripts/safe.py\nscripts/linked.py\n.env\n"})()
 
-    monkeypatch.setitem(
-        self_heal["branch_context_files"].__globals__, "sh", fake_sh
-    )
+    monkeypatch.setitem(self_heal["branch_context_files"].__globals__, "sh", fake_sh)
     assert self_heal["branch_context_files"]("bugfix/example") == ["scripts/safe.py"]
+
 
 def test_failing_run_discovery_ignores_dependabot_branches(monkeypatch):
     self_heal, _ = _self_heal()
