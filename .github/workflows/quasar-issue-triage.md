@@ -15,9 +15,6 @@ permissions:
   pull-requests: read
   copilot-requests: write
 
-tools:
-  github:
-    toolsets: [issues, pull_requests, code]
 
 safe-outputs:
   add-labels:
