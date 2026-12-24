@@ -85,16 +85,16 @@ jobs:
           title = sys.argv[1].lower()
           safe_groups = ("ton-sdk group", "dev-tooling group", "security-patches group")
           if any(group in title for group in safe_groups):
-              raise SystemExit(0)
+             raise SystemExit(0)
 
           match = re.search(
-              r"\bfrom\s+v?(\d+(?:\.\d+){1,2})\s+to\s+v?(\d+(?:\.\d+){1,2})\b",
-              title,
+             r"\bfrom\s+v?(\d+(?:\.\d+){1,2})\s+to\s+v?(\d+(?:\.\d+){1,2})\b",
+             title,
           )
           if not match:
-              raise SystemExit(1)
+             raise SystemExit(1)
           if match.group(1).split(".", 1)[0] != match.group(2).split(".", 1)[0]:
-              raise SystemExit(1)
+             raise SystemExit(1)
           PY
               then
                 echo "Dependabot update is major or cannot be classified safely"
