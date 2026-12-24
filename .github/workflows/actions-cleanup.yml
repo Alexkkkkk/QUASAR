@@ -34,6 +34,11 @@ jobs:
           kept=0
           failed=0
 
+          # Keep run logs and artifacts for every currently open PR, even if
+          # the branch has been inactive longer than the retention window.
+          gh pr list --repo "${REPO}" --state open --limit 100 \
+            --json headRefName --jq '.[].headRefName' > /tmp/open-pr-branches.txt
+
           echo "Retention: ${RETENTION_DAYS} days; per-run deletion cap: ${MAX_DELETIONS}"
           while IFS=$'\t' read -r run_id created_at workflow_name head_branch; do
             [[ -n "${run_id}" ]] || continue
@@ -42,6 +47,7 @@ jobs:
             # Deleting a workflow run also deletes its associated artifacts.
             workflow_lower="${workflow_name,,}"
             if [[ "${head_branch}" == "main" ]] || \
+               grep -Fxq -- "${head_branch}" /tmp/open-pr-branches.txt || \
                [[ "${workflow_lower}" =~ (deploy|release|publish|attest) ]]; then
               kept=$((kept + 1))
               continue
