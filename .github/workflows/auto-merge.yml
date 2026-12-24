@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Arm auto-merge on every open, non-draft pull request
+      - name: Arm auto-merge on eligible open pull requests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -35,7 +35,7 @@ jobs:
             --jq '.[] | select(.isDraft == false) | "\(.number) \(.mergeStateStatus)"' \
             > /tmp/open-prs.txt
           if [[ ! -s /tmp/open-prs.txt ]]; then
-            echo "no open non-draft pull requests"
+            echo "no eligible open pull requests (non-draft and without do-not-merge)"
             exit 0
           fi
           while read -r number state; do
