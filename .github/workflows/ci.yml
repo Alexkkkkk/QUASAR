@@ -11,6 +11,8 @@ permissions:
   actions: read
   contents: read
 
+cache-mode: ${{ github.event_name == 'pull_request' && 'read' || 'write' }}
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   # Supersede runs on pull requests only. On a push to `main` this workflow
