@@ -9,7 +9,7 @@ updates:
       timezone: Etc/UTC
     open-pull-requests-limit: 10
     versioning-strategy: increase
-    labels: [dependencies, chore]
+    labels: [dependencies, chore, automerge]
     commit-message:
       prefix: "chore(deps)"
       include: scope
@@ -19,9 +19,14 @@ updates:
         update-types: [minor, patch]
       dev-tooling:
         patterns: ["typescript", "tsx", "dotenv", "husky", "@types/*"]
+        update-types: [minor, patch]
       security-patches:
         applies-to: security-updates
         patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/integrations/minter-tasks"
@@ -31,7 +36,7 @@ updates:
       time: "04:30"
       timezone: Etc/UTC
     open-pull-requests-limit: 5
-    labels: [dependencies, dapp]
+    labels: [dependencies, dapp, automerge]
     commit-message:
       prefix: "chore(deps-dapp)"
     # The dApp runs React 18 + MUI v5. React 19 requires MUI v9, and MUI v9
@@ -41,6 +46,8 @@ updates:
     # Majors stay parked here until that migration lands, otherwise Dependabot
     # keeps reopening PRs that cannot pass `Tests (dapp)`.
     ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: react
         update-types: ["version-update:semver-major"]
       - dependency-name: react-dom
@@ -66,9 +73,12 @@ updates:
       time: "05:00"
       timezone: Etc/UTC
     open-pull-requests-limit: 10
-    labels: [dependencies, ci]
+    labels: [dependencies, ci, automerge]
     commit-message:
       prefix: "chore(ci-deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: "/"
@@ -78,6 +88,9 @@ updates:
       time: "05:30"
       timezone: Etc/UTC
     open-pull-requests-limit: 3
-    labels: [dependencies, ci]
+    labels: [dependencies, ci, automerge]
     commit-message:
       prefix: "chore(deps-pip)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

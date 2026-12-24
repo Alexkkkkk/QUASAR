@@ -27,6 +27,7 @@
           { "context": "Tests (contracts)" },
           { "context": "Tests (dapp)" },
           { "context": "Tests (python)" },
-          { "context": "review" } ] } }
+          { "context": "review" },
+          { "context": "f61-decision" } ] } }
   ]
 }

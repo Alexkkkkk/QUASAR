@@ -154,7 +154,11 @@ function main(): void {
   }
 
   if (checkOnly) {
-    if (stale.length > 0) {
+    if (drift.length > 0) {
+      console.error("\nAction pin manifest drift:");
+      for (const item of drift) console.error(`  - ${item}`);
+    }
+    if (stale.length > 0 || drift.length > 0) {
       console.error("\nOut-of-date action pins:");
       for (const file of stale) console.error(`  - ${file}`);
       console.error("\nRun `npm run pins:sync` and commit the result.");
