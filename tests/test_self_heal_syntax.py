@@ -1,15 +1,15 @@
 """Safety and syntax guards for the privileged Self-Heal automation."""
 
+import importlib.util
 import os
 import tempfile
 import unittest
-from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "self_heal.py"
-SPEC = spec_from_file_location("quasar_self_heal", SCRIPT)
-SELF_HEAL = module_from_spec(SPEC)
+SPEC = importlib.util.spec_from_file_location("quasar_self_heal", SCRIPT)
+SELF_HEAL = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SELF_HEAL)
 
 
