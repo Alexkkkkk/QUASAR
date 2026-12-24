@@ -122,9 +122,9 @@ def test_failing_run_discovery_ignores_dependabot_branches(monkeypatch):
 
 
 def test_git_fetch_auth_is_ephemeral_and_scoped(monkeypatch):
-    self_heal, _ = _self_heal()
     token = "quasar-test-github-token-123456"
     monkeypatch.setenv("GH_TOKEN", token)
+    self_heal, _ = _self_heal()
     env = self_heal["git_auth_env"]()
     assert env["GIT_CONFIG_KEY_0"] == "http.https://github.com/.extraheader"
     assert token not in env["GIT_CONFIG_VALUE_0"]
