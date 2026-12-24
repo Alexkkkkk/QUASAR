@@ -1,12 +1,12 @@
-# Первый QUASAR Tolk deployment в disposable TON testnet
+# Offline bootstrap plan for a fresh disposable TON testnet
 
-> Статус: **offline-подготовка**. Этот план не отправляет транзакции, не публикует адреса и не разрешает mainnet.
+> Статус: **план для отдельного чистого disposable testnet**, не описание текущего testnet deployment. Документ не отправляет транзакции, не подписывает payloads, не публикует адреса и не разрешает mainnet.
 >
-> Исходная предпосылка по сообщению владельца проекта: предыдущих deployment QUASAR не было. Поэтому первый testnet запуск — это свежий bootstrap, а не перенос старого on-chain состояния.
+> **Уточнение статуса:** в `docs/TESTNET_REHEARSAL_EVIDENCE.md` и `docs/CORE_VS_LEGACY_MIGRATION.md` уже зафиксированы активные Tolk testnet аккаунты `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Поэтому утверждение, что у QUASAR ещё не было deployment, неверно для текущего состояния репозитория. Этот план применим только к новому disposable окружению с новым manifest/StateInit; он не отменяет и не заменяет существующие deployment evidence.
 
 ## 1. Область и отличие от state migration
 
-Активные контракты проекта уже переведены на Tolk/Acton. Первый запуск создаёт новый набор Tolk-контрактов в testnet; исторические Tact deployment-инструкции из `legacy Tact artifacts` не используются.
+Текущая опубликованная testnet-линейка — Tolk/Acton; её адреса и исторические наблюдения перечислены в `docs/TESTNET_REHEARSAL_EVIDENCE.md`. Старые Tact deployment-инструкции и артефакты из `legacy Tact artifacts` не являются источником адресов или конфигурации для нового окружения. Если нужен новый disposable запуск, он должен строиться как отдельный fresh bootstrap, не выдавая его за первый deployment QUASAR.
 
 Если старого deployment и внешних подтверждённых обязательств нет, для bootstrap не нужны старый snapshot, migration root, claim registry или Merkle claims. Offline snapshot V3 из [`MIGRATION_SNAPSHOT_TOOL.md`](MIGRATION_SNAPSHOT_TOOL.md) и PR #401 остаётся инструментом для отдельной будущей миграции, если появится реальное исходное состояние или утверждённые внешние обязательства. Synthetic fixture не является snapshot реальной сети.
 
@@ -16,7 +16,7 @@
 
 | Компонент | Связи/параметры начального состояния | Примечание |
 | --- | --- | --- |
-| `QuasarMaster` | owner, TEP-64 content cell, скомпилированный `QuasarWallet` code | Контракт и wallet code должны быть из одного зафиксированного release commit. |
+| `QuasarMasterCore` | owner, TEP-64 content cell, скомпилированный `QuasarWallet` code | Использовать только актуальную Tolk/Acton core-линию; контракт и wallet code должны быть из одного зафиксированного release commit. |
 | `QuasarDeFi` | owner, адрес `QuasarMaster` | Pool в начальном testnet состоянии остаётся без ликвидности, пока governance отдельно не одобрит тестовые значения. |
 | `QuasarAdminTimelock` | admin, адреса Master и DeFi, `minDelay` | Тесты используют `259200` секунд (3 суток); это reference из test fixture, а не утверждённая настройка проекта. |
 | `QuasarWallet` | owner + Master + wallet code | Пользовательские wallet-адреса детерминированно выводятся из StateInit; не следует использовать старые Tact wallet addresses. |
@@ -54,4 +54,4 @@ Private keys, mnemonic, API tokens и deploy secrets остаются вне ч�
 
 ## 6. Текущее состояние подготовки
 
-В репозитории имеется `deployment:preflight`, который проверяет локальные generated artifacts и hashes; он не подписывает и не отправляет сообщения. По текущему runbook сетевого deployment/smoke command и reviewed StateInit/message/getter adapter пока нет. Следующий инженерный этап — реализовать и проверить только offline adapter, после чего собрать точные payloads для отдельного одобрения. Этот документ и пример manifest не означают, что контракт готов к deployment.
+В репозитории имеются `deployment:preflight`, `testnet:dry-run:all` и `testnet:smoke`. `deployment:preflight` проверяет локальные generated artifacts и hashes; `testnet:dry-run:all` воспроизводит offline StateInit/адресные расчёты; `testnet:smoke` выполняет read-only проверку доступных live getters и не отправляет сообщения. Ни одна из этих команд не является deployment sender и не подтверждает полный функциональный rehearsal. Полная on-chain rehearsal остаётся незакрытой: см. `docs/TESTNET_REHEARSAL_EVIDENCE.md` и Gate 8. Этот план и пример manifest не означают, что контракт готов к новому deployment или mainnet.
