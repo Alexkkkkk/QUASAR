@@ -1,0 +1,56 @@
+name: QUASAR Agentic workflow compiler bootstrap
+
+on:
+  push:
+    branches:
+      - ai/gh-aw-agentic-automation
+    paths:
+      - ".github/workflows/quasar-ci-doctor.md"
+      - ".github/workflows/quasar-issue-triage.md"
+      - ".github/workflows/gh-aw-compile-bootstrap.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quasar-gh-aw-compile-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/ai/gh-aw-agentic-automation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the automation branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+
+      - name: Install the pinned GitHub Agentic Workflows compiler
+        run: gh extension install github/gh-aw@v1.4.8
+
+      - name: Compile and validate both agent workflows
+        run: |
+          set -euo pipefail
+          gh aw version
+          gh aw compile quasar-ci-doctor quasar-issue-triage
+          test -s .github/workflows/quasar-ci-doctor.lock.yml
+          test -s .github/workflows/quasar-issue-triage.lock.yml
+          echo "Both source workflows compiled into lock files."
+
+      - name: Commit generated lock files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/quasar-ci-doctor.lock.yml .github/workflows/quasar-issue-triage.lock.yml
+          if git diff --cached --quiet; then
+            echo "Generated lock files are already current."
+            exit 0
+          fi
+          git commit -m "build(automation): compile pinned GitHub agentic workflows"
+          git push origin HEAD:ai/gh-aw-agentic-automation
