@@ -11,6 +11,7 @@
 
 Запуск: python3 .github/scripts/self_heal.py [--dry-run]
 """
+import base64
 import json
 import os
 import re
@@ -66,11 +67,11 @@ def api(method, path, body=None):
         return {}
 
 
-def sh(cmd, cwd=None):
+def sh(cmd, cwd=None, env=None):
     # Always use argv arrays; shell interpolation is unsafe for event-derived refs.
     if isinstance(cmd, str):
         cmd = ["bash", "-lc", cmd]
-    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
 
 
 def iteration_of(branch):
@@ -234,10 +235,15 @@ def validate_diff(diff):
 
 def run_local_tests(changed_paths):
     """Локальная проверка: pytest для python, node test для dapp/mini-app."""
+    # PR-controlled tests and package scripts must never inherit GitHub or AI credentials.
+    safe_env = os.environ.copy()
+    for secret_name in ("GH_TOKEN", "GITHUB_TOKEN", "AI_API_KEY", "GROQ_API_KEY",
+                        "GEMINI_API_KEY", "AI_BASE_URL"):
+        safe_env.pop(secret_name, None)
     py_changed = [p for p in changed_paths if p.endswith(".py")]
-    if sh("python3 -m pytest --version").returncode == 0 and (
+    if sh("python3 -m pytest --version", env=safe_env).returncode == 0 and (
             os.path.isdir("tests") or py_changed):
-        r = sh("python3 -m pytest tests -x -q 2>/dev/null || python3 -m pytest -x -q")
+        r = sh("python3 -m pytest tests -x -q 2>/dev/null || python3 -m pytest -x -q", env=safe_env)
         print(r.stdout[-3000:], r.stderr[-500:])
         if r.returncode != 0:
             return False
@@ -245,10 +251,10 @@ def run_local_tests(changed_paths):
                if os.path.isfile(f"{d}/package.json")
                and any(p.startswith(d) for p in changed_paths)]
     for d in js_dirs:
-        if sh(f"cd {d} && npm test --if-present --silent").returncode != 0:
+        if sh(["npm", "test", "--if-present", "--silent"], cwd=d, env=safe_env).returncode != 0:
             return False
     for p in py_changed:  # хотя бы синтаксис
-        if sh(f"python3 -m py_compile {p}").returncode != 0:
+        if sh(["python3", "-m", "py_compile", p], env=safe_env).returncode != 0:
             return False
     return True
 
@@ -416,11 +422,20 @@ def main():
         print("::error::Локальные тесты после фикса упали — PR не открываю.")
         return
 
-    sh("git config user.name 'quasar-ai-fixer[bot]' && git config user.email 'ai-fixer@users.noreply.github.com'")
-    sh("git add -A")
+    sh(["git", "config", "user.name", "quasar-ai-fixer[bot]"])
+    sh(["git", "config", "user.email", "ai-fixer@users.noreply.github.com"])
+    sh(["git", "add", "-A"])
     it = iteration_of(fix_branch) + 1
-    sh(f'git commit -m "ai-fixer: автоматическое исправление [self-heal/{it}]"')  # noqa: E501
-    if sh(f"git push origin {fix_branch}").returncode != 0:
+    sh(["git", "-c", "core.hooksPath=/dev/null", "commit", "-m",
+        f"ai-fixer: автоматическое исправление [self-heal/{it}]"])
+    # Supply the token only to this final push subprocess, after all untrusted
+    # tests have finished; it is never written to .git/config.
+    push_env = os.environ.copy()
+    auth = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+    push_env["GIT_CONFIG_COUNT"] = "1"
+    push_env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+    push_env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {auth}"
+    if sh(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", fix_branch], env=push_env).returncode != 0:
         print("::error::push не удался")
         return
     print(f"✅ Fix-PR: {open_or_update_pr(fix_branch, it, 'исправление по логам CI')}")
