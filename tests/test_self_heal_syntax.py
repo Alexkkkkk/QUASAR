@@ -136,6 +136,7 @@ def test_llm_falls_back_from_groq_403_to_current_gemini(monkeypatch):
     import io
     import json
     import urllib.error
+    import urllib.parse
 
     monkeypatch.setenv("AI_PROVIDER", "groq")
     monkeypatch.delenv("AI_API_KEY", raising=False)
@@ -160,7 +161,7 @@ def test_llm_falls_back_from_groq_403_to_current_gemini(monkeypatch):
 
     def fake_urlopen(request, timeout):
         calls.append(request.full_url)
-        if "api.groq.com" in request.full_url:
+        if urllib.parse.urlparse(request.full_url).hostname == "api.groq.com":
             raise urllib.error.HTTPError(
                 request.full_url, 403, "forbidden", {}, io.BytesIO(b"do not print this")
             )
