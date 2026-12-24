@@ -119,3 +119,14 @@ def test_failing_run_discovery_ignores_dependabot_branches(monkeypatch):
 
     monkeypatch.setitem(self_heal["find_failing_runs"].__globals__, "api", fake_api)
     assert [run["id"] for run in self_heal["find_failing_runs"]()] == [2]
+
+
+def test_git_fetch_auth_is_ephemeral_and_scoped(monkeypatch):
+    self_heal, _ = _self_heal()
+    token = "quasar-test-github-token-123456"
+    monkeypatch.setenv("GH_TOKEN", token)
+    env = self_heal["git_auth_env"]()
+    assert env["GIT_CONFIG_KEY_0"] == "http.https://github.com/.extraheader"
+    assert token not in env["GIT_CONFIG_VALUE_0"]
+    assert env["GIT_CONFIG_VALUE_0"].startswith("AUTHORIZATION: basic ")
+    assert "credential.helper" not in env
