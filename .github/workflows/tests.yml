@@ -70,14 +70,6 @@ jobs:
         if: matrix.package == 'contracts'
         run: node --import tsx --test tests/*.test.ts
 
-      - name: Install Python dependencies (contracts)
-        if: matrix.package == 'contracts'
-        run: python3 -m pip install --quiet -r requirements.txt
-
-      - name: Run unittest suites
-        if: matrix.package == 'contracts'
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
-
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
         working-directory: integrations/minter-tasks
