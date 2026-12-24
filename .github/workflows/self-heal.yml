@@ -41,11 +41,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout failing state
+      - name: Check out trusted default-branch automation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Для workflow_run берём ветку, на которой упал CI, иначе — default branch.
-          ref: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.sha || github.event.repository.default_branch }}
+          # Never execute automation code from the untrusted PR branch. The fixer
+          # itself is loaded from the trusted default branch and treats target files as data.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
