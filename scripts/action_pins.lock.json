@@ -7,8 +7,8 @@
       "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"
     },
     "actions/setup-node": {
-      "tag": "v7.1.0",
-      "sha": "949feb2413d6458794dcd2491c4babbbce0c15c1"
+      "tag": "v7.2.0",
+      "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
     },
     "actions/upload-artifact": {
       "tag": "v7.0.2",
@@ -35,8 +35,8 @@
       "sha": "45bfe0192ca1faeb007ade9deae92b16b8254a0d"
     },
     "actions/upload-pages-artifact": {
-      "tag": "v5.0.0",
-      "sha": "fc324d3547104276b827a68afc52ff2a11cc49c9"
+      "tag": "v5.0.1",
+      "sha": "184611a949513b20f61dfa428290541c8711cfdf"
     },
     "actions/deploy-pages": {
       "tag": "v5.0.1",
@@ -55,12 +55,24 @@
       "sha": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
     },
     "peter-evans/create-pull-request": {
-      "tag": "v8.1.3",
-      "sha": "3ffccacd46053766916f087ce41d627c0b8cf2d1"
+      "tag": "v8.1.4",
+      "sha": "197560e40247a4a511e4a792e6dbcfbcabd37b03"
     },
     "google-github-actions/run-gemini-cli": {
       "tag": "v0.1.22",
       "sha": "f77273f4c914e4bf38440cf36a0369cb64a37489"
+    },
+    "docker/setup-buildx-action": {
+      "tag": "v4.4.1",
+      "sha": "f87e5991a6d7451dcb8d9637bfbc97413f497069"
+    },
+    "docker/login-action": {
+      "tag": "v4.8.0",
+      "sha": "8aa5831fb8d48d8f76594c7ddde61ae58019f550"
+    },
+    "docker/build-push-action": {
+      "tag": "v7.4.0",
+      "sha": "c3c9e263c25d99ce0380d002d59b67737d91b0dc"
     }
   }
 }
