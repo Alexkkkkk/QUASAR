@@ -17,6 +17,9 @@ on:
 if: ${{ github.event.workflow_run.conclusion == 'failure' }}
 
 engine: copilot
+model: router/balanced
+model-routing:
+  adaptive: true
 
 permissions:
   actions: read
