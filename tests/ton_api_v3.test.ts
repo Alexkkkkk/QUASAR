@@ -162,9 +162,7 @@ test("v3 adapter normalizes tuple and bytes stack entries", async () => {
   }));
   const client = new ToncenterV3Client({ fetchImpl });
 
-  const stack = await client.runGetMethod(MASTER, "get_wallet_address", [
-    addressSliceStack(OWNER),
-  ]);
+  const stack = await client.runGetMethod(MASTER, "get_wallet_address", [addressSliceStack(OWNER)]);
 
   const call = calls[0];
   assert.equal(call.url, "https://toncenter.com/api/v3/runGetMethod");
@@ -176,9 +174,7 @@ test("v3 adapter normalizes tuple and bytes stack entries", async () => {
   };
   assert.equal(body.address, MASTER.toString());
   assert.equal(body.method, "get_wallet_address");
-  assert.deepEqual(body.stack, [
-    { type: "slice", value: addressSliceStack(OWNER)[1].bytes },
-  ]);
+  assert.deepEqual(body.stack, [{ type: "slice", value: addressSliceStack(OWNER)[1].bytes }]);
   assert.equal(stack.length, 1);
 });
 
