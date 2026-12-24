@@ -439,8 +439,8 @@ def main():
             or branch.endswith(".") or "@{" in branch):
         print("::error::Недопустимое имя ветки; отказ от обработки.")
         return
-    if branch == PR_BASE or branch.startswith(FIX_PREFIX):
-        print(f"Ветка {branch} — базовая или уже фикс-ветка, пропуск.")
+    if branch == PR_BASE or branch.startswith(FIX_PREFIX) or branch.startswith("dependabot/"):
+        print(f"Ветка {branch} — базовая, Dependabot или уже фикс-ветка, пропуск.")
         return
 
     fix_branch = f"{FIX_PREFIX}{branch}"
@@ -603,7 +603,7 @@ def find_failing_runs():
         b = r.get("head_branch", "")
         head_repo = r.get("head_repository", {}) or {}
         if (head_repo.get("full_name") == REPO and b and b != "main"
-                and not b.startswith(FIX_PREFIX) and b not in seen):
+                and not b.startswith((FIX_PREFIX, "dependabot/")) and b not in seen):
             seen.add(b)
             out.append(r)
     return out
