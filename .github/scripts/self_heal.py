@@ -84,7 +84,10 @@ def iteration_of(branch):
     """
     if not branch:
         return 0
-    commits = api("GET", f"/commits/{urllib.parse.quote(branch, safe='')}?per_page=1")
+    commits = api(
+        "GET",
+        f"/commits?sha={urllib.parse.quote(branch, safe='')}&per_page=1",
+    )
     if not isinstance(commits, list) or not commits:
         return 0
     message = commits[0].get("commit", {}).get("message", "")
