@@ -1,5 +1,7 @@
 """Safety and syntax guards for the privileged Self-Heal automation."""
 
+from __future__ import annotations
+
 import importlib.util
 import os
 import tempfile
