@@ -190,3 +190,15 @@ test("CI deploy fails when Telegram rejects command registration", (t) => {
     /FAKE_BOT_TOKEN|FAKE_WEBHOOK_SECRET|FAKE_CF_TOKEN/,
   );
 });
+
+
+test("webhook setup preserves pending Telegram updates and publishes implemented AI commands", () => {
+  const ci = readFileSync(path.join(workerDir, "ci-deploy.sh"), "utf8");
+  const manual = readFileSync(path.join(workerDir, "configure-telegram.sh"), "utf8");
+  for (const [name, script] of [["CI", ci], ["manual", manual]]) {
+    assert.doesNotMatch(script, /drop_pending_updates\\s*=\\s*true/);
+    for (const command of ["ai", "image", "tts"]) {
+      assert.match(script, new RegExp('"command"\\s*:\\s*"' + command + '"'), `${name} command menu is missing /${command}`);
+    }
+  }
+});
