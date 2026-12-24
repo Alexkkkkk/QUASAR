@@ -80,7 +80,10 @@ jobs:
         run: |
           set -euo pipefail
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
-          ./actionlint -color .github/workflows/*.yml
+          # gh-aw generated *.lock.yml workflows use GitHub-specific runtime keys
+          # and are validated by the pinned gh-aw compiler, not generic actionlint.
+          find .github/workflows -maxdepth 1 -type f -name '*.yml' ! -name '*.lock.yml' -print0 \
+            | xargs -0 ./actionlint -color
 
       - name: Install ruff
         run: python3 -m pip install --quiet "ruff==${RUFF_VERSION}"
