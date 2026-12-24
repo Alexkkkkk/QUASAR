@@ -156,7 +156,7 @@ test("v3 adapter paginates jetton transfers by offset and stops on an incomplete
   assert.equal(query(calls[1]).get("offset"), "2");
 });
 
-test("v3 adapter converts legacy tuple and bytes stack entries to the documented API v3 shape", async () => {
+test("v3 adapter normalizes tuple and bytes stack entries", async () => {
   const { calls, fetchImpl } = recorder(() => ({
     stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
   }));
