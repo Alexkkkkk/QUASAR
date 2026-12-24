@@ -156,29 +156,44 @@ test("v3 adapter paginates jetton transfers by offset and stops on an incomplete
   assert.equal(query(calls[1]).get("offset"), "2");
 });
 
-test("v3 adapter posts runGetMethod with the documented body and returns the stack", async () => {
-  const { calls, fetchImpl } = recorder(() => ({ stack: [addressSliceStack(WALLET)] }));
+test("v3 adapter converts legacy tuple and bytes stack entries to the documented API v3 shape", async () => {
+  const { calls, fetchImpl } = recorder(() => ({
+    stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }],
+  }));
   const client = new ToncenterV3Client({ fetchImpl });
 
   const stack = await client.runGetMethod(MASTER, "get_wallet_address", [addressSliceStack(OWNER)]);
 
   const call = calls[0];
-  assert.equal(calls[0].url, "https://toncenter.com/api/v3/runGetMethod");
+  assert.equal(call.url, "https://toncenter.com/api/v3/runGetMethod");
   assert.equal(call.method, "POST");
   const body = JSON.parse(String(call.body)) as {
     address: string;
     method: string;
-    stack: unknown[];
+    stack: Array<{ type: string; value: string }>;
   };
   assert.equal(body.address, MASTER.toString());
   assert.equal(body.method, "get_wallet_address");
-  assert.deepEqual(body.stack[0], addressSliceStack(OWNER));
+  assert.deepEqual(body.stack, [
+    { type: "slice", value: addressSliceStack(OWNER)[1].bytes },
+  ]);
   assert.equal(stack.length, 1);
+});
+
+test("v3 adapter rejects unsupported getter stack types before making a request", async () => {
+  const { calls, fetchImpl } = recorder(() => ({ stack: [] }));
+  const client = new ToncenterV3Client({ fetchImpl });
+
+  await assert.rejects(
+    client.runGetMethod(MASTER, "get_wallet_address", [["tuple", "unsupported"]]),
+    /Unsupported TON API v3 getter stack type: tuple/,
+  );
+  assert.equal(calls.length, 0);
 });
 
 test("v3 adapter verifies a wallet against indexed state when the indexer confirms it", async () => {
   const { calls, fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [addressSliceStack(WALLET)] };
+    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
     return {
       jetton_wallets: [
         {
@@ -204,7 +219,7 @@ test("v3 adapter verifies a wallet against indexed state when the indexer confir
 
 test("v3 adapter rejects a wallet the indexer does not confirm", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [addressSliceStack(WALLET)] };
+    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
     return { jetton_wallets: [] };
   });
   const client = new ToncenterV3Client({ fetchImpl });
@@ -217,7 +232,7 @@ test("v3 adapter rejects a wallet the indexer does not confirm", async () => {
 
 test("v3 adapter rejects a record whose indexed owner is not the requested owner", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [addressSliceStack(WALLET)] };
+    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
     return {
       jetton_wallets: [
         {
@@ -246,7 +261,7 @@ test("v3 adapter rejects a wallet that is not derived by the allowlisted master"
 
 test("v3 adapter rejects a non-integer indexed balance instead of rounding it", async () => {
   const { fetchImpl } = recorder((call) => {
-    if (call.url.includes("/runGetMethod")) return { stack: [addressSliceStack(WALLET)] };
+    if (call.url.includes("/runGetMethod")) return { stack: [{ type: "slice", value: addressSliceStack(WALLET)[1].bytes }] };
     return {
       jetton_wallets: [
         {
