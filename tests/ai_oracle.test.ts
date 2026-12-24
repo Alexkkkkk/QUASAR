@@ -467,7 +467,6 @@ test("oracle CLI prints one decision as JSON with an injected provider", async (
   assert.equal(parsed.decision.action, "hold");
 });
 
-
 test("oracle signer rejects an unknown explicit key kind instead of silently using a seed", async () => {
   const out: string[] = [];
   const err: string[] = [];
