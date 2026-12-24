@@ -98,3 +98,27 @@ def test_branch_context_excludes_secret_files_and_symlinks(monkeypatch, tmp_path
         self_heal["branch_context_files"].__globals__, "sh", fake_sh
     )
     assert self_heal["branch_context_files"]("bugfix/example") == ["scripts/safe.py"]
+
+def test_failing_run_discovery_ignores_dependabot_branches(monkeypatch):
+    self_heal, _ = _self_heal()
+
+    def fake_api(method, path):
+        assert method == "GET"
+        assert path == "/actions/runs?per_page=20&status=failure"
+        return {
+            "workflow_runs": [
+                {
+                    "id": 1,
+                    "head_branch": "dependabot/npm_and_yarn/root-1",
+                    "head_repository": {"full_name": "Alexkkkkk/QUASAR"},
+                },
+                {
+                    "id": 2,
+                    "head_branch": "feature/fix-ui",
+                    "head_repository": {"full_name": "Alexkkkkk/QUASAR"},
+                },
+            ]
+        }
+
+    monkeypatch.setitem(self_heal["find_failing_runs"].__globals__, "api", fake_api)
+    assert [run["id"] for run in self_heal["find_failing_runs"]()] == [2]
