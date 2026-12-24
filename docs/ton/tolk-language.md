@@ -28,7 +28,7 @@ get fun currentCounter() {
 }
 ```
 
-Tolk is compatible with existing [TON standards](https://docs.ton.org/llms/from-ethereum/content.md).
+Tolk is compatible with existing [TON standards](https://docs.ton.org/llms/from-ethereum/content.md#standards).
 
 ## Key features [#key-features]
 
@@ -57,8 +57,8 @@ Follow the [quickstart page in the Acton documentation](https://ton-blockchain.g
 
 ## IDE support [#ide-support]
 
-1. [JetBrains IDEs plugin](https://docs.ton.org/llms/contracts/ide/jetbrains/content.md) provides syntax highlighting and code navigation.
-2. [VSCode extension](https://docs.ton.org/llms/contracts/ide/vscode/content.md) adds syntax highlighting, code navigation, and other language features for VS Code and VS Code-based editors such as VSCodium, Cursor, and Windsurf.
+1. [JetBrains IDEs plugin](https://docs.ton.org/llms/contracts/ide/jetbrains/content.md#tolk) provides syntax highlighting and code navigation.
+2. [VSCode extension](https://docs.ton.org/llms/contracts/ide/vscode/content.md#tolk) adds syntax highlighting, code navigation, and other language features for VS Code and VS Code-based editors such as VSCodium, Cursor, and Windsurf.
 3. [Language server](https://github.com/ton-blockchain/ton-language-server#other-editors) supports (Neo)Vim, Helix, and other editors with LSP support.
 
 ## Start with [#start-with]
