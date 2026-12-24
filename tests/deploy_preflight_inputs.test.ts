@@ -21,73 +21,32 @@ function dockerignorePatterns(): string[] {
 test("docker build context keeps the deployment preflight inputs", () => {
   const patterns = dockerignorePatterns();
   const excluded = patterns.filter((pattern) => !pattern.startsWith("!"));
-
   for (const required of ["!docs/abi/", "!docs/build-hashes.json"]) {
-    // Docker honors the LAST matching pattern, so the negated exceptions
-    // must also appear after the docs/* exclusion to take effect.
-    assert.ok(
-      patterns.includes(required),
-      `.dockerignore must keep ${required} in the build context`,
-    );
-    assert.ok(
-      patterns.indexOf(required) > patterns.indexOf("docs/*"),
-      `${required} must be negated after docs/* or it stays excluded`,
-    );
+    assert.ok(patterns.includes(required), `.dockerignore must keep ${required} in the build context`);
+    assert.ok(patterns.indexOf(required) > patterns.indexOf("docs/*"), `${required} must be negated after docs/* or it stays excluded`);
   }
-
-  assert.ok(
-    !excluded.some(
-      (pattern) =>
-        pattern === "website" || pattern === "website/" || pattern.startsWith("website/"),
-    ),
-    ".dockerignore must not exclude website/ — security:check, abi:dapp and deployment:check read it",
-  );
-
+  assert.ok(!excluded.some((pattern) => pattern === "website" || pattern === "website/" || pattern.startsWith("website/")), ".dockerignore must not exclude website/ — security:check, abi:dapp and deployment:check read it");
   for (const machineLocal of ["tolk/build", ".acton", "node_modules", ".git"]) {
-    assert.ok(
-      excluded.includes(machineLocal),
-      `.dockerignore must exclude machine-local state: ${machineLocal}`,
-    );
+    assert.ok(excluded.includes(machineLocal), `.dockerignore must exclude machine-local state: ${machineLocal}`);
   }
 });
 
 test("verification image runs the full preflight at build time, not only as CMD", () => {
   const dockerfile = readFileSync(join(root, "Dockerfile"), "utf8");
-
-  assert.match(
-    dockerfile,
-    /RUN [^#]*?npm run deployment:preflight/,
-    "Dockerfile must execute the full deployment preflight during image build",
-  );
-  assert.match(
-    dockerfile,
-    /CMD \["npm", "run", "deployment:preflight"\]/,
-    "image CMD must stay on the deployment preflight",
-  );
+  assert.match(dockerfile, /RUN [^#]*?npm run deployment:preflight/, "Dockerfile must execute the full deployment preflight during image build");
+  assert.match(dockerfile, /CMD \["npm", "run", "deployment:preflight"\]/, "image CMD must stay on the deployment preflight");
 });
 
 test("CI builds and explicitly runs the verification image", () => {
   const ci = readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8");
-  assert.match(ci, /docker build[^\n]*quasar-verification/, "CI must build the verification image");
-  assert.match(
-    ci,
-    /docker run --rm quasar-verification/,
-    "CI must explicitly run the verification image, not only build it",
-  );
+  assert.match(ci, /docker build(?:x build)?[^\n]*quasar-verification/, "CI must build the verification image with Docker or Buildx");
+  assert.match(ci, /docker run --rm quasar-verification/, "CI must explicitly run the verification image, not only build it");
 });
 
 test("release verifies reviewed hash/preflight parity before republishing hashes", () => {
   const release = readFileSync(join(root, ".github", "workflows", "release.yml"), "utf8");
-  assert.match(
-    release,
-    /npx tsx scripts\/deployment_preflight\.ts/,
-    "release must run the full preflight against the reviewed manifest before overwriting it",
-  );
-  assert.match(
-    release,
-    /reviewed-build-hashes/,
-    "release must compare regenerated hashes with the reviewed manifest",
-  );
+  assert.match(release, /npx tsx scripts\/deployment_preflight\.ts/, "release must run the full preflight against the reviewed manifest before overwriting it");
+  assert.match(release, /reviewed-build-hashes/, "release must compare regenerated hashes with the reviewed manifest");
 });
 
 test("Pages deploy verifies the tracked self-hosted asset graph before upload", () => {
@@ -95,14 +54,6 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
   const uploadIndex = pages.indexOf("actions/upload-pages-artifact");
   assert.ok(uploadIndex > 0, "pages workflow must upload a Pages artifact");
   const beforeUpload = pages.slice(0, uploadIndex);
-  assert.match(
-    beforeUpload,
-    /website_release_asset\.test\.ts/,
-    "pages workflow must verify the tracked self-hosted asset graph before upload",
-  );
-  assert.match(
-    beforeUpload,
-    /build-tonconnect-bundle\.sh --check/,
-    "pages workflow must verify self-hosted bundle provenance before upload",
-  );
+  assert.match(beforeUpload, /website_release_asset\.test\.ts/, "pages workflow must verify the tracked self-hosted asset graph before upload");
+  assert.match(beforeUpload, /build-tonconnect-bundle\.sh --check/, "pages workflow must verify self-hosted bundle provenance before upload");
 });
