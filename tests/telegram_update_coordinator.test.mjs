@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { TelegramUpdateCoordinator } from "../worker/entry.js";
+
+class MemoryStorage {
+  values = new Map();
+  tail = Promise.resolve();
+
+  async transaction(callback) {
+    const previous = this.tail;
+    let release;
+    this.tail = new Promise((resolve) => (release = resolve));
+    await previous;
+    try {
+      return await callback(this);
+    } finally {
+      release();
+    }
+  }
+
+  async get(key) {
+    return this.values.get(key);
+  }
+
+  async put(key, value) {
+    this.values.set(key, value);
+  }
+
+  async delete(key) {
+    this.values.delete(key);
+  }
+
+  async list({ prefix }) {
+    return new Map([...this.values].filter(([key]) => key.startsWith(prefix)));
+  }
+
+  async setAlarm() {}
+}
+
+function makeCoordinator() {
+  const storage = new MemoryStorage();
+  const state = { storage };
+  const env = { WEBHOOK_SECRET: "test-secret" };
+  return { coordinator: new TelegramUpdateCoordinator(state, env), storage };
+}
+
+function makeRequest(updateId = 123) {
+  return new Request("https://worker.test/", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-telegram-bot-api-secret-token": "test-secret" },
+    body: JSON.stringify({
+      update_id: updateId,
+      message: { chat: { id: 42 }, text: "/start" },
+    }),
+  });
+}
+
+test("Durable Object atomically rejects a concurrent duplicate and acknowledges a completed duplicate", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let releaseTelegram;
+  const telegramGate = new Promise((resolve) => (releaseTelegram = resolve));
+  globalThis.fetch = async () => {
+    calls++;
+    await telegramGate;
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 7 } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const first = coordinator.fetch(makeRequest());
+    await new Promise((resolve) => setImmediate(resolve));
+    const duplicateWhileRunning = await coordinator.fetch(makeRequest());
+    assert.equal(duplicateWhileRunning.status, 503);
+    releaseTelegram();
+    assert.equal((await first).status, 200);
+
+    const duplicateAfterCompletion = await coordinator.fetch(makeRequest());
+    assert.equal(duplicateAfterCompletion.status, 200);
+    assert.equal(calls, 1);
+    assert.equal((await storage.get("update:123")).status, "completed");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("failed processing releases its claim so Telegram retry can run", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls === 1) return new Response("temporary failure", { status: 502 });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 8 } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    assert.equal((await coordinator.fetch(makeRequest(124))).status, 500);
+    assert.equal(await storage.get("update:124"), undefined);
+    assert.equal((await coordinator.fetch(makeRequest(124))).status, 200);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("completed update receipts are pruned after the retention window", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  await storage.put("update:old", {
+    status: "completed",
+    completedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+  });
+  await storage.put("update:active", { status: "processing", startedAt: Date.now() });
+  await coordinator.alarm();
+  assert.equal(await storage.get("update:old"), undefined);
+  assert.equal((await storage.get("update:active")).status, "processing");
+});
