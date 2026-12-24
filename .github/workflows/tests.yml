@@ -124,7 +124,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pattern='(TONCENTER_API_KEY[[:space:]]*=[[:space:]]*["'"'][0-9a-fA-F]{32,}|X-API-Key["'"']?[[:space:]]*:[[:space:]]*["'"'][0-9a-fA-F]{32,})'
+          pattern="(TONCENTER_API_KEY[[:space:]]*=[[:space:]]*[\"'][0-9a-fA-F]{32,}|X-API-Key[\"']?[[:space:]]*:[[:space:]]*[\"'][0-9a-fA-F]{32,})"
           if files=$(grep -rIlE "$pattern" integrations/minter-tasks/src integrations/minter-tasks/config-overrides.js 2>/dev/null); then
             echo "::error title=Client secret detected::A hard-coded Toncenter key was found in the dApp source."
             printf '%s\n' "$files"
