@@ -145,7 +145,7 @@ echo "== setWebhook =="
 telegram_api setWebhook \
   --data-urlencode "url=${WEBHOOK_URL}" \
   --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
-  -d 'drop_pending_updates=true' -d 'max_connections=40' \
+  -d 'max_connections=40' \
   -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'
 echo "Telegram webhook: accepted"
 
@@ -162,7 +162,10 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"commands":[
   {"command":"stats","description":"Статистика бота"},
   {"command":"subscribe","description":"Подписка на дайджест"},
   {"command":"support","description":"Поддержать QUASAR Stars"},
-  {"command":"lang","description":"Язык: /lang ru или /lang en"}
+  {"command":"lang","description":"Язык: /lang ru или /lang en"},
+  {"command":"ai","description":"Задать вопрос AI"},
+  {"command":"image","description":"Сгенерировать изображение"},
+  {"command":"tts","description":"Озвучить текст (English)"}
 ]}'
 telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"language_code":"en","commands":[
   {"command":"start","description":"Welcome and command menu"},
@@ -176,7 +179,10 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"language_co
   {"command":"stats","description":"Bot statistics"},
   {"command":"subscribe","description":"Daily digest subscription"},
   {"command":"support","description":"Support QUASAR with Stars"},
-  {"command":"lang","description":"Language: /lang ru or /lang en"}
+  {"command":"lang","description":"Language: /lang ru or /lang en"},
+  {"command":"ai","description":"Ask the QUASAR AI assistant"},
+  {"command":"image","description":"Generate an image"},
+  {"command":"tts","description":"Speak text (English)"}
 ]}'
 echo "Telegram command menus: accepted"
 
