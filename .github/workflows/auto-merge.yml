@@ -36,10 +36,10 @@ jobs:
             --jq '[
               .[] |
               select((.labels | map(.name) | index("do-not-merge")) == null) |
+              select((.labels | map(.name) | index("automerge")) != null) |
               select(
                 .author.login == env.REPO_OWNER or
-                (.author.login == "dependabot[bot]" and
-                 (.labels | map(.name) | index("automerge")) != null)
+                .author.login == "dependabot[bot]"
               ) |
               .number
             ][]' > /tmp/open-prs.txt
@@ -57,6 +57,15 @@ jobs:
             # Re-check the safety label immediately before acting.
             if jq -e 'any(.labels[]?; .name == "do-not-merge")' <<<"${pr_json}" >/dev/null; then
               echo "blocked by do-not-merge label"
+              echo "::endgroup::"
+              continue
+            fi
+
+            # Explicit opt-in is required even for owner-authored PRs.
+            # This preserves Draft PRs intentionally held for external rollout,
+            # migration checks, or operational validation.
+            if ! jq -e 'any(.labels[]?; .name == "automerge")' <<<"${pr_json}" >/dev/null; then
+              echo "missing explicit automerge opt-in label"
               echo "::endgroup::"
               continue
             fi
