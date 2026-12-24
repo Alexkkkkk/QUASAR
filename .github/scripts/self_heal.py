@@ -121,13 +121,40 @@ def failing_jobs_logs(run_id):
     return "\n\n".join(parts)[:30000]
 
 
+def safe_context_path(path):
+    """Only read regular, allowlisted repository files; never follow symlinks."""
+    normalized = path.replace("\\", "/")
+    if (not normalized or normalized.startswith("/")
+            or any(part in ("", ".", "..") for part in normalized.split("/"))):
+        return False
+    low = normalized.lower()
+    if any(denied in low for denied in DENIED_PATHS):
+        return False
+    if not (normalized.startswith(ALLOWED_PATHS) or normalized.endswith(ALLOWED_EXTS)):
+        return False
+
+    root = os.path.realpath(os.getcwd())
+    candidate = root
+    for part in normalized.split("/"):
+        candidate = os.path.join(candidate, part)
+        if os.path.islink(candidate):
+            return False
+    resolved = os.path.realpath(candidate)
+    try:
+        if os.path.commonpath((root, resolved)) != root:
+            return False
+    except ValueError:
+        return False
+    return os.path.isfile(resolved)
+
+
 def branch_context_files(branch, limit=15):
-    """Файлы, меняющиеся в последних коммитах ветки — их отдаем LLM как контекст."""
+    """Collect only safe, allowlisted regular files from the target branch."""
     out = sh(["git", "log", f"origin/{branch}", "-3", "--name-only", "--format="]).stdout
     files = []
     for line in out.splitlines():
         line = line.strip()
-        if line and line not in files and os.path.exists(line):
+        if line and line not in files and safe_context_path(line):
             files.append(line)
         if len(files) >= limit:
             break
@@ -193,8 +220,15 @@ empty diff."""
 def redact_sensitive(value):
     """Remove known credentials and common token formats before sending context to an LLM."""
     text = value
-    for name in ("GH_TOKEN", "GITHUB_TOKEN", "AI_API_KEY", "GROQ_API_KEY",
-                 "GEMINI_API_KEY", "CLOUDFLARE_API_TOKEN", "TONCENTER_API_KEY"):
+    secret_names = {
+        name for name in os.environ
+        if re.search(r"(TOKEN|API_KEY|SECRET|PASSWORD|CREDENTIAL|PRIVATE_KEY)", name, re.I)
+    }
+    secret_names.update({
+        "GH_TOKEN", "GITHUB_TOKEN", "AI_API_KEY", "GROQ_API_KEY",
+        "GEMINI_API_KEY", "CLOUDFLARE_API_TOKEN", "TONCENTER_API_KEY",
+    })
+    for name in secret_names:
         secret = os.environ.get(name, "")
         if secret and len(secret) >= 6:
             text = text.replace(secret, "[REDACTED]")
