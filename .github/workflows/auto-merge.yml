@@ -29,7 +29,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           gh pr list --repo "${REPO}" --state open --limit 100 \
             --json number,isDraft,mergeStateStatus,labels \
             --jq '.[] | select(.isDraft == false) | select((.labels | map(.name) | index("do-not-merge")) == null) | "\(.number) \(.mergeStateStatus)"' \
