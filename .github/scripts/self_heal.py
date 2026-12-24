@@ -422,25 +422,65 @@ def main():
     subprocess.run("git apply -", shell=True, input=diff, check=True, text=True)
     changed = sorted(diff_paths(diff))
 
+    # Tests are untrusted code. Snapshot the exact intended patch and base
+    # before running them; never stage arbitrary files created or modified by tests.
+    expected_head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+    expected_branch = sh(["git", "branch", "--show-current"]).stdout.strip()
+    expected_diff = sh(["git", "diff", "--binary"]).stdout
+    if not expected_head or expected_branch != fix_branch or not expected_diff:
+        print("::error::Рабочее дерево не соответствует ожидаемой ветке/патчу.")
+        return
+
     if not run_local_tests(changed):
         print("::error::Локальные тесты после фикса упали — PR не открываю.")
         return
 
-    sh(["git", "config", "user.name", "quasar-ai-fixer[bot]"])
-    sh(["git", "config", "user.email", "ai-fixer@users.noreply.github.com"])
-    sh(["git", "add", "-A"])
+    current_head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+    current_branch = sh(["git", "branch", "--show-current"]).stdout.strip()
+    current_diff = sh(["git", "diff", "--binary"]).stdout
+    staged = sh(["git", "diff", "--cached", "--quiet"])
+    if (current_head != expected_head or current_branch != expected_branch
+            or current_diff != expected_diff or staged.returncode != 0):
+        print("::error::Тесты изменили Git-состояние или файлы; публикация отменена.")
+        return
+
+    # Stage only paths from the validated model diff, then verify the staged
+    # bytes are exactly the patch that passed the pre-test snapshot.
+    staged_add = sh(["git", "add", "--", *changed])
+    staged_diff = sh(["git", "diff", "--cached", "--binary"]).stdout
+    if staged_add.returncode != 0 or staged_diff != expected_diff:
+        print("::error::Staged diff отличается от проверенного патча; публикация отменена.")
+        return
+
+    # Do not trust repository-local identity or hooks after executing PR tests.
     it = iteration_of(fix_branch) + 1
-    sh(["git", "-c", "core.hooksPath=/dev/null", "commit", "-m",
-        f"ai-fixer: автоматическое исправление [self-heal/{it}]"])
-    # Supply the token only to this final push subprocess, after all untrusted
-    # tests have finished; it is never written to .git/config.
+    committed = sh(["git", "-c", "core.hooksPath=/dev/null",
+                     "-c", "user.name=quasar-ai-fixer[bot]",
+                     "-c", "user.email=ai-fixer@users.noreply.github.com",
+                     "commit", "-m", f"ai-fixer: автоматическое исправление [self-heal/{it}]"])
+    if committed.returncode != 0:
+        print(f"::error::commit не удался: {committed.stderr[-500:]}")
+        return
+    parent = sh(["git", "rev-parse", "HEAD^"]).stdout.strip()
+    if parent != expected_head:
+        print("::error::Неверный parent commit после тестов; публикация отменена.")
+        return
+
+    # Push to a fixed repository URL, never to a remote URL that test code could
+    # have changed in .git/config. Scope the temporary credential to this repo.
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", REPO):
+        print("::error::Недопустимый repository identifier; push отменён.")
+        return
     push_env = os.environ.copy()
     auth = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
     push_env["GIT_CONFIG_COUNT"] = "1"
-    push_env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+    push_env["GIT_CONFIG_KEY_0"] = f"http.https://github.com/{REPO}.git.extraheader"
     push_env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {auth}"
-    if sh(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", fix_branch], env=push_env).returncode != 0:
-        print("::error::push не удался")
+    push_url = f"https://github.com/{REPO}.git"
+    pushed = sh(["git", "-c", "core.hooksPath=/dev/null", "push",
+                 push_url, f"HEAD:refs/heads/{fix_branch}"], env=push_env)
+    if pushed.returncode != 0:
+        print(f"::error::push не удался: {pushed.stderr[-500:]}")
         return
     print(f"✅ Fix-PR: {open_or_update_pr(fix_branch, it, 'исправление по логам CI')}")
 
