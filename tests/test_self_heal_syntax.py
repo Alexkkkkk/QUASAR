@@ -66,6 +66,6 @@ def test_iteration_counter_reads_latest_branch_commit(monkeypatch):
         calls.append((method, path))
         return [{"commit": {"message": "fix: repair [self-heal/3]"}}]
 
-    monkeypatch.setitem(self_heal, "api", fake_api)
+    monkeypatch.setitem(self_heal["iteration_of"].__globals__, "api", fake_api)
     assert self_heal["iteration_of"]("bugfix/example") == 3
     assert calls == [("GET", "/commits?sha=bugfix%2Fexample&per_page=1")]
