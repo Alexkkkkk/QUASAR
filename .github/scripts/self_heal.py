@@ -273,7 +273,9 @@ def open_or_update_pr(fix_branch, iteration, analysis):
             return pr["html_url"]
     pr = api("POST", "/pulls", {
         "title": f"[ai-fixer] исправление CI (итерация {iteration})",
-        "head": fix_branch, "base": PR_BASE, "body": body})
+        "head": fix_branch, "base": PR_BASE, "body": body,
+        # Repository policy requires every automated repair to start as Draft.
+        "draft": True})
     return pr.get("html_url")
 
 
