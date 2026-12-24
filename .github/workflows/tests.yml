@@ -43,13 +43,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            integrations/minter-tasks/package-lock.json
+          cache-dependency-path: ${{ matrix.package == 'dapp' && 'integrations/minter-tasks/package-lock.json' || 'package-lock.json' }}
 
       - name: Install dependencies (contracts)
         if: matrix.package == 'contracts'
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Set up Acton (contracts)
         if: matrix.package == 'contracts'
@@ -83,7 +81,7 @@ jobs:
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
         working-directory: integrations/minter-tasks
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
 
       - name: Run dApp unit tests
         if: matrix.package == 'dapp'
