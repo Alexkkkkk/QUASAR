@@ -16,7 +16,8 @@
     "actions/dependency-review-action": "v5.0.0",
     "dependabot/fetch-metadata": "v3.1.0",
     "peter-evans/create-pull-request": "v8.1.4",
-    "google-github-actions/run-gemini-cli": "v0.1.22"
+    "google-github-actions/run-gemini-cli": "v0.1.22",
+    "docker/setup-buildx-action": "v4.4.1"
   },
   "workflowGlobs": [
     ".github/workflows/*.yml",
