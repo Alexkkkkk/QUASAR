@@ -28,10 +28,10 @@ safe-outputs:
       - invalid
       - security
       - ci
-      - docs
+      - documentation
       - regression
       - deployment
-      - tests
+      - test
     max: 3
   add-comment:
     max: 1
