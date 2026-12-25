@@ -49,7 +49,7 @@ jobs:
 
       - name: Local AI regression smoke tests
         working-directory: telegram-mini-app
-        run: npm run ai:smoke
+        run: npx --yes tsx@4.23.16 src/lib/ai/smoke.ts
 
       - name: Production build
         working-directory: telegram-mini-app
