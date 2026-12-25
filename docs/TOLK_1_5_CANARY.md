@@ -40,3 +40,25 @@ coverage report, gas snapshot, and traces before proposing a toolchain upgrade.
 The canary is intentionally read-only with respect to repository contents and
 does not access wallet credentials, broadcast transactions, deploy contracts,
 or perform mainnet actions.
+
+## Mutation testing
+
+The separate `.github/workflows/tolk-mutation.yml` workflow runs weekly and on
+manual dispatch against the stable pinned compiler. It targets
+`QuasarWallet` and `QuasarMasterCore` with Acton's `critical,major` mutation
+levels and two workers per job. This deliberately runs outside every pull
+request: mutation testing recompiles and re-runs the suite for each mutant and
+can be substantially more expensive than ordinary CI.
+
+Review the uploaded mutation-session logs for surviving mutants. Do not set a
+minimum mutation percentage until the baseline has been measured and surviving
+mutants have been triaged; a score gate without a verified baseline can hide
+weak tests or create noisy failures.
+
+## Fork-testing rollout
+
+Acton supports deterministic testnet/mainnet state forks. QUASAR should add
+fork-based integration tests only after the exact deployed contract addresses,
+network, and pinned fork block are verified from the project's deployment
+records. The canary does not guess addresses, query private endpoints, or
+submit transactions to a live network.
