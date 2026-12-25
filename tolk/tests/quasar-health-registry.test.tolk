@@ -331,27 +331,70 @@ get fun `test health registry: unsupported module IDs and statuses are rejected`
 
 get fun `test health registry: all five protocol module IDs accept isolated reports`() {
     val fixture = setupHealthRegistry();
-    val moduleIds: array<uint8> = [2, 3, 4, 5];
-    var i = 0;
-    while (i < 4) {
-        val moduleId = moduleIds[i];
-        val configured = net.send(
-            fixture.owner.address,
-            createMessage({
-                bounce: BounceMode.NoBounce,
-                value: grams("0.1"),
-                dest: fixture.registry.address,
-                body: SetHealthReporter {
-                    moduleId,
-                    reporter: fixture.reporter.address,
-                },
-            }),
-        );
-        expect(configured).toHaveSuccessfulTx<SetHealthReporter>({
-            to: fixture.registry.address,
-        });
-        i += 1;
-    }
+    val configure2 = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 2,
+                reporter: fixture.reporter.address,
+            },
+        }),
+    );
+    expect(configure2).toHaveSuccessfulTx<SetHealthReporter>({
+        to: fixture.registry.address,
+    });
+
+    val configure3 = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 3,
+                reporter: fixture.reporter.address,
+            },
+        }),
+    );
+    expect(configure3).toHaveSuccessfulTx<SetHealthReporter>({
+        to: fixture.registry.address,
+    });
+
+    val configure4 = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 4,
+                reporter: fixture.reporter.address,
+            },
+        }),
+    );
+    expect(configure4).toHaveSuccessfulTx<SetHealthReporter>({
+        to: fixture.registry.address,
+    });
+
+    val configure5 = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 5,
+                reporter: fixture.reporter.address,
+            },
+        }),
+    );
+    expect(configure5).toHaveSuccessfulTx<SetHealthReporter>({
+        to: fixture.registry.address,
+    });
+
 
     val master = net.send(
         fixture.reporter.address,
