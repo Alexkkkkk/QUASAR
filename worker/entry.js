@@ -27,6 +27,12 @@ export class TelegramUpdateCoordinator {
     const key = `update:${update.update_id}`;
     const claimId = crypto.randomUUID();
     const now = Date.now();
+
+    // Arm recovery before writing a processing claim. If the isolate is
+    // terminated immediately after the claim transaction, the alarm still
+    // exists and can reclaim the abandoned update after its lease expires.
+    await this.state.storage.setAlarm(now + UPDATE_LEASE_MS);
+
     const claim = await this.state.storage.transaction(async (tx) => {
       const current = await tx.get(key);
       if (current?.status === "completed") return "completed";
