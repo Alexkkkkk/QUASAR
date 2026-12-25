@@ -109,7 +109,7 @@ get fun `test health registry: only configured reporter can submit an attestatio
         to: fixture.registry.address,
     });
     val record = fixture.registry.getModuleHealth(1);
-    expect(record != null).toBeTrue();
+    assert (record != null) throw 2299;
     expect(record.nonce).toEqual(1);
     expect(record.status).toEqual(1);
     expect(record.invariantHash).toEqual(0x1234);
@@ -157,7 +157,9 @@ get fun `test health registry: repeated nonce is rejected`() {
         to: fixture.registry.address,
         exitCode: 2214,
     });
-    expect(fixture.registry.getModuleHealth(1).status).toEqual(1);
+    val current = fixture.registry.getModuleHealth(1);
+    assert (current != null) throw 2299;
+    expect(current.status).toEqual(1);
 }
 
 get fun `test health registry: expired and overlong reports are rejected`() {
@@ -279,8 +281,10 @@ get fun `test health registry: reporter rotation preserves nonce and revokes old
         }),
     );
     expect(newReport).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
-    expect(fixture.registry.getModuleHealth(1).nonce).toEqual(4);
-    expect(fixture.registry.getModuleHealth(1).status).toEqual(3);
+    val current = fixture.registry.getModuleHealth(1);
+    assert (current != null) throw 2299;
+    expect(current.nonce).toEqual(4);
+    expect(current.status).toEqual(3);
 }
 
 get fun `test health registry: unsupported module IDs and statuses are rejected`() {
