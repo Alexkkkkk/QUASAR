@@ -2,7 +2,6 @@ import bot from "./bot-worker.js";
 
 const UPDATE_LEASE_MS = 10 * 60 * 1000;
 const UPDATE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-const ALARM_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ALARM_RETRY_MS = 60 * 1000;
 
 // The Durable Object is the atomic receipt store for Telegram update_id.
@@ -32,7 +31,7 @@ export class TelegramUpdateCoordinator {
     // Arm recovery before writing a processing claim. If the isolate is
     // terminated immediately after the claim transaction, the alarm still
     // exists and can reclaim the abandoned update after its lease expires.
-    await this.state.storage.setAlarm(now + UPDATE_LEASE_MS);
+    await this.armRecoveryAlarm(now + UPDATE_LEASE_MS);
 
     const claim = await this.state.storage.transaction(async (tx) => {
       const current = await tx.get(key);
@@ -86,6 +85,13 @@ export class TelegramUpdateCoordinator {
       if (current?.claimId === claimId) await tx.delete(key);
     });
     await this.scheduleNextAlarm();
+  }
+
+  async armRecoveryAlarm(timestamp) {
+    const existingAlarm = await this.state.storage.getAlarm();
+    if (existingAlarm === null || existingAlarm > timestamp) {
+      await this.state.storage.setAlarm(timestamp);
+    }
   }
 
   async scheduleNextAlarm() {
