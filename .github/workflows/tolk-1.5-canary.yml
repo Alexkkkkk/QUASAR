@@ -61,9 +61,14 @@ jobs:
         working-directory: tolk
         run: acton wrapper --all --output-dir build/synchronized/wrappers
 
-      - name: Run contract transaction and fuzz tests
+      - name: Run contract tests with coverage, gas snapshot, and traces
         working-directory: tolk
-        run: acton test --fuzz-seed 20261024
+        run: |
+          acton test --fuzz-seed 20261024 \
+            --coverage --coverage-format lcov \
+            --coverage-file build/tolk-1.5-canary/coverage/lcov.info \
+            --snapshot build/tolk-1.5-canary/gas-snapshot.json \
+            --save-test-trace build/tolk-1.5-canary/traces
 
       - name: Run Acton static checks
         working-directory: tolk
