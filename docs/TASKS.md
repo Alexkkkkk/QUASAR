@@ -11,6 +11,26 @@
 
 ---
 
+## AI control plane — issue #545
+
+- [ ] **AI-01 Единая политика signed AI decision между oracle и Master.**
+  - Файлы: `scripts/ai_oracle.ts`, `tolk/contracts/QuasarMaster.tolk`,
+    `tolk/tests/quasar-master.test.tolk`, `tests/ai_oracle.test.ts`,
+    `docs/OFFCHAIN_INTEGRATIONS.md`, `docs/TON_CONFORMANCE_MATRIX.md`.
+  - Контракт принимает signed decision только при включённом AI-режиме,
+    настроенном Ed25519 public key, монотонном nonce и сроке действия
+    не более 600 секунд. Off-chain signer применяет тот же предел TTL.
+  - Подписанный action enum остаётся ограниченным heartbeat, burn-share
+    (0..100) и emergency pause; unpause требует owner-granted full autonomy.
+    Никаких arbitrary transfers, mint/supply, owner/guardian changes или
+    timelock bypass из AI.
+  - Приёмка: Acton 1.2.1 fmt/build/test; TypeScript oracle tests; ABI snapshots,
+    build hashes и полный CI. Любое изменение Tolk source меняет code hash и
+    адрес нового поколения; live upgrade/deploy не выполняется.
+  - Источники: [TON Tolk](https://docs.ton.org/tolk/overview),
+    [TON signing](https://docs.ton.org/contracts/techniques/signing),
+    [TON proofs](https://docs.ton.org/foundations/proofs/overview).
+
 ## Активные P0/P1 задачи — TON / полный Acton coverage, issue #300
 
 Ниже — findings, подтверждённые шестью проверками активных Tolk
