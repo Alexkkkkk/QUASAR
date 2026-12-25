@@ -33,6 +33,11 @@ display-name = "QUASAR Admin Timelock"
 src = "contracts/QuasarAdminTimelock.tolk"
 depends = []
 
+[contracts.QuasarAIOracle]
+display-name = "QUASAR AI Oracle Attestation Registry"
+src = "contracts/QuasarAIOracle.tolk"
+depends = []
+
 [contracts.QuasarStakingModule]
 display-name = "QUASAR Staking Module"
 src = "contracts/QuasarStakingModule.tolk"
