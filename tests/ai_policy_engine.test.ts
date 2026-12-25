@@ -3,6 +3,23 @@ import test from "node:test";
 import { AI_POLICY_VERSION, evaluateAiPolicy, type AiPolicyInput } from "../scripts/ai_policy_engine.js";
 
 const NOW = 1_800_000_000;
+function signal(riskScore: number, confidence = 1) {
+  return {
+    status: "ready",
+    sampleCount: 24,
+    latestTimestampMs: NOW * 1000 - 1_000,
+    priceVolatilityPct: 1,
+    maxPriceDrawdownPct: 1,
+    maxLiquidityDrawdownPct: 1,
+    outflowToLiquidityPct: 1,
+    anomalyCount: 0,
+    anomalyRatePct: 0,
+    riskScore,
+    confidence,
+    modelAllowed: riskScore < 70,
+    blockers: [],
+  } as never;
+}
 function makeInput(overrides: Partial<AiPolicyInput> = {}): AiPolicyInput {
   return {
     decision: { action: "hold", riskScore: 15, confidence: 0.91, rationale: "Signals are within configured bounds." },
@@ -25,7 +42,7 @@ test("authorizes a bounded signed heartbeat", () => {
 test("authorizes only a bounded rebalance when full autonomy is enabled", () => {
   const result = evaluateAiPolicy(makeInput({
     autonomyEnabled: true,
-    decision: { action: "rebalance", riskScore: 65, confidence: 0.95, rationale: "Elevated risk." },
+    decision: { action: "rebalance", riskScore: 65, confidence: 0.95, rationale: "Elevated risk.", signalAnalysis: signal(65, 0.95) },
   }));
   assert.equal(result.status, "authorized");
   if (result.status === "authorized") {
@@ -35,7 +52,7 @@ test("authorizes only a bounded rebalance when full autonomy is enabled", () => 
 });
 
 test("rejects rebalance when autonomy is disabled or snapshot is outside allowed bounds", () => {
-  const decision = { action: "rebalance" as const, riskScore: 65, confidence: 0.95, rationale: "Elevated risk." };
+  const decision = { action: "rebalance" as const, riskScore: 65, confidence: 0.95, rationale: "Elevated risk.", signalAnalysis: signal(65, 0.95) };
   const disabled = evaluateAiPolicy(makeInput({ decision }));
   assert.equal(disabled.status, "denied");
   if (disabled.status === "denied") assert.equal(disabled.code, "autonomy-disabled");
@@ -47,13 +64,21 @@ test("rejects rebalance when autonomy is disabled or snapshot is outside allowed
 });
 
 test("authorizes emergency pause only above risk and confidence thresholds", () => {
-  const ok = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 90, confidence: 0.95, rationale: "Critical risk." } }));
+  const ok = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 90, confidence: 0.95, rationale: "Critical risk.", signalAnalysis: signal(90, 0.95) } }));
   assert.equal(ok.status, "authorized");
   if (ok.status === "authorized") { assert.equal(ok.signedArgs.action, "pause"); assert.equal(ok.signedArgs.value, 1); }
-  const lowRisk = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 84, confidence: 0.99, rationale: "Not critical." } }));
+  const lowRisk = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 84, confidence: 0.99, rationale: "Not critical.", signalAnalysis: signal(84, 0.99) } }));
   assert.equal(lowRisk.status, "denied");
-  const lowConfidence = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 95, confidence: 0.89, rationale: "Uncertain." } }));
+  const lowConfidence = evaluateAiPolicy(makeInput({ decision: { action: "pause", riskScore: 95, confidence: 0.99, rationale: "Uncertain.", signalAnalysis: signal(95, 0.89) } }));
   assert.equal(lowConfidence.status, "denied");
+});
+
+test("model cannot request pause without deterministic critical telemetry", () => {
+  const result = evaluateAiPolicy(makeInput({
+    decision: { action: "pause", riskScore: 99, confidence: 0.99, rationale: "model-only signal" },
+  }));
+  assert.equal(result.status, "denied");
+  if (result.status === "denied") assert.equal(result.code, "risk-below-threshold");
 });
 
 test("buyback and distribution remain human-approved", () => {
