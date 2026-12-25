@@ -101,7 +101,7 @@ test("recovery alarm is armed before handler execution so an abandoned claim can
   };
 
   try {
-    assert.equal((await coordinator.fetch(makeRequest(125))).status, 502);
+    assert.equal((await coordinator.fetch(makeRequest(125))).status, 500);
     assert.equal(alarmWasArmedBeforeHandler, true);
     assert.equal(await storage.get("update:125"), undefined);
 
@@ -133,7 +133,7 @@ test("failed processing releases its claim so Telegram retry can run", async () 
   };
 
   try {
-    assert.equal((await coordinator.fetch(makeRequest(124))).status, 502);
+    assert.equal((await coordinator.fetch(makeRequest(124))).status, 500);
     assert.equal(await storage.get("update:124"), undefined);
     assert.equal((await coordinator.fetch(makeRequest(124))).status, 200);
     assert.equal(calls, 2);
