@@ -37,6 +37,7 @@ export class BalanceHub {
     this.upstream = null;
     this.upstreamConnecting = null;
     this.lastStreamError = null;
+    this.eventWriteQueue = Promise.resolve();
   }
 
   async fetch(request) {
@@ -220,12 +221,15 @@ export class BalanceHub {
     }
   }
 
-  async persistAndBroadcast(event) {
-    const current = await this.ctx.storage.get("events") || [];
-    if (current.some((item) => item.event_id === event.event_id)) return;
-    const next = [event, ...current].slice(0, MAX_EVENTS);
-    await this.ctx.storage.put("events", next);
-    this.broadcast({ type: "chain_event", event });
+  persistAndBroadcast(event) {
+    this.eventWriteQueue = this.eventWriteQueue.then(async () => {
+      const current = await this.ctx.storage.get("events") || [];
+      if (current.some((item) => item.event_id === event.event_id)) return;
+      const next = [event, ...current].slice(0, MAX_EVENTS);
+      await this.ctx.storage.put("events", next);
+      this.broadcast({ type: "chain_event", event });
+    });
+    return this.eventWriteQueue;
   }
 
   closeUpstream() {
