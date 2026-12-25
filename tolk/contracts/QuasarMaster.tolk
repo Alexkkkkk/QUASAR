@@ -3413,9 +3413,16 @@ fun onInternalMessage(in: InMessage) {
             if (msg.action == 0) {
                 s.ai.lastHeartbeat = blockchain.now();
             } else if (msg.action == 1) {
+                // Parameter automation is opt-in and bounded even for a valid signer.
+                // AI may only increase burn share by at most five points per action.
+                assert (s.ai.aiFullAutonomy) throw 1235;
                 requireAiCooldown(s);
-                assert (msg.value <= 100) throw 1232;
                 val old = s.core.feeBurnShare as int257;
+                assert (
+                    msg.value >= 10 && msg.value <= 90 &&
+                    (msg.value as int257) >= old &&
+                    (msg.value as int257) <= old + 5
+                ) throw 1232;
                 s.core.feeBurnShare = msg.value as uint8;
                 val id = logAiAction(
                     mutate s,
