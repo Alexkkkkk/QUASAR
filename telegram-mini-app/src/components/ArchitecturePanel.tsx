@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTonAddress, useTonWallet } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl } from '../data/contracts';
-import { useAddressBalances } from '../lib/balances';
+import { useAddressBalances, type ChainEvent } from '../lib/balances';
 import { BalanceValue } from './Balance';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -12,6 +12,38 @@ function shortAddress(address: string): string {
 
 function formatUpdatedAt(date: Date): string {
   return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function eventLabel(event: ChainEvent): string {
+  if (event.type === 'transactions') return 'Транзакции';
+  if (event.type === 'actions') return 'Действия контракта';
+  if (event.type === 'account_state_change') return 'Изменение баланса TON';
+  if (event.type === 'jettons_change') return 'Изменение баланса Jetton';
+  return 'Трасса отменена';
+}
+
+function eventHash(event: ChainEvent): string {
+  return event.trace_external_hash_norm || event.event_id;
+}
+
+function eventSummary(event: ChainEvent): string {
+  if (event.type === 'transactions') return `${event.transactions?.length ?? 0} транзакций в трассе`;
+  if (event.type === 'actions') {
+    const types = (event.actions || []).map((action) => typeof action.type === 'string' ? action.type : 'action');
+    return types.length ? types.join(' · ') : 'Действия получены';
+  }
+  if (event.type === 'account_state_change') return event.account || 'Аккаунт обновлён';
+  if (event.type === 'jettons_change') {
+    const jetton = event.jetton || {};
+    return typeof jetton.owner === 'string' ? `Владелец: ${shortAddress(jetton.owner)}` : 'Jetton wallet обновлён';
+  }
+  return 'Промежуточная трасса признана недействительной';
+}
+
+function eventTime(event: ChainEvent): string {
+  if (typeof event.received_at !== 'string') return 'Время неизвестно';
+  const date = new Date(event.received_at);
+  return Number.isNaN(date.getTime()) ? 'Время неизвестно' : formatUpdatedAt(date);
 }
 
 interface ArchNodeProps {
@@ -167,10 +199,55 @@ export function ArchitecturePanel() {
 
       <div className="arch-activity">
         <div className="arch-activity-head">
-          <div><span className="arch-activity-pulse" /><strong>Лента операций</strong></div>
-          <span className="arch-feed-state">ИСТОЧНИК НЕ ПОДКЛЮЧЁН</span>
+          <div><span className={`arch-activity-pulse arch-activity-${balances.feedStatus}`} /><strong>Лента операций TON</strong></div>
+          <span className={`arch-feed-state arch-feed-${balances.feedStatus}`}>
+            {balances.feedStatus === 'connected' ? 'ПОТОК ПОДКЛЮЧЁН'
+              : balances.feedStatus === 'connecting' ? 'ПОДКЛЮЧЕНИЕ'
+                : balances.feedStatus === 'reconnecting' ? 'ПЕРЕПОДКЛЮЧЕНИЕ'
+                  : balances.feedStatus === 'not_configured' ? 'НУЖЕН API KEY' : 'ОШИБКА ПОТОКА'}
+          </span>
         </div>
-        <p>Здесь будут отображаться отправитель, получатель, сумма, комиссия, хеш, доставка и bounce. Сейчас API предоставляет снимки балансов, но не поток транзакций — поэтому реальные переводы пока не показываются.</p>
+        {balances.feedError && <p className="arch-feed-error">{balances.feedError}</p>}
+        {balances.events.length === 0 ? (
+          <p>Ожидание событий TON testnet. События появятся после подключения Streaming API и поступления новых транзакций по отслеживаемым адресам.</p>
+        ) : (
+          <div className="arch-event-list" aria-live="polite">
+            {balances.events.map((event) => (
+              <details className="arch-event" key={event.event_id}>
+                <summary>
+                  <span className="arch-event-main">
+                    <strong>{eventLabel(event)}</strong>
+                    <span>{eventSummary(event)}</span>
+                  </span>
+                  <span className="arch-event-meta">
+                    <span className={`arch-finality arch-finality-${event.finality || 'confirmed'}`}>{event.finality || 'confirmed'}</span>
+                    <time>{eventTime(event)}</time>
+                  </span>
+                </summary>
+                <div className="arch-event-detail">
+                  <span>Trace / event ID</span><code>{eventHash(event)}</code>
+                  {event.transactions?.slice(0, 8).map((tx, index) => (
+                    <div className="arch-tx-row" key={String(tx.hash || tx.lt || index)}>
+                      <span>Transaction</span>
+                      <code>{typeof tx.hash === 'string' ? tx.hash : typeof tx.lt === 'string' ? `LT ${tx.lt}` : 'Hash отсутствует'}</code>
+                      {typeof tx.account === 'string' && <><span>Аккаунт</span><code>{tx.account}</code></>}
+                      {typeof tx.total_fees === 'string' && <><span>Комиссия (nanoton)</span><code>{tx.total_fees}</code></>}
+                    </div>
+                  ))}
+                  {event.actions?.slice(0, 8).map((action, index) => (
+                    <div className="arch-tx-row" key={String(action.action_id || index)}>
+                      <span>Action</span><strong>{typeof action.type === 'string' ? action.type : 'Unknown action'}</strong>
+                      <span>Результат</span><strong>{action.success === true ? 'Успешно' : action.success === false ? 'Ошибка' : 'Не определён'}</strong>
+                      {action.details && <pre>{JSON.stringify(action.details, null, 2)}</pre>}
+                    </div>
+                  ))}
+                  {event.type === 'jettons_change' && event.jetton && <pre>{JSON.stringify(event.jetton, null, 2)}</pre>}
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+        <p className="arch-activity-note">Поток отображает подтверждённые события. Для полной истории после разрыва соединения нужна сверка через TON API v3; анимация не означает успешное зачисление. Финальный результат определяется состоянием trace.</p>
       </div>
 
       {balances.error ? (
