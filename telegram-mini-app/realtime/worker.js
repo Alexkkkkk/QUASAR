@@ -176,7 +176,7 @@ export class BalanceHub {
                   finality: "finalized",
                   trace_external_hash_norm: row.trace_external_hash_norm,
                   transactions: [row],
-                  event_id: `backfill:tx:${address}:${hash}`,
+                  event_id: `transactions:${row.trace_external_hash_norm || hash}`,
                   source: "api_v3_backfill",
                   received_at: new Date().toISOString(),
                 }
@@ -185,7 +185,7 @@ export class BalanceHub {
                   finality: "finalized",
                   trace_external_hash_norm: row.trace_external_hash_norm || row.trace_id,
                   actions: [row],
-                  event_id: `backfill:action:${address}:${hash}`,
+                  event_id: `actions:${row.trace_external_hash_norm || row.trace_id || hash}`,
                   source: "api_v3_backfill",
                   received_at: new Date().toISOString(),
                 };
@@ -212,7 +212,7 @@ export class BalanceHub {
       const allowed = ["transactions", "actions", "account_state_change", "jettons_change", "trace_invalidated"];
       if (!allowed.includes(message?.type)) return;
       const eventId = message.trace_external_hash_norm
-        ? `${message.type}:${message.trace_external_hash_norm}:${message.finality || "invalidated"}`
+        ? `${message.type}:${message.trace_external_hash_norm}`
         : `${message.type}:${message.account || message.jetton?.address || ""}:${message.state?.hash || message.jetton?.last_transaction_lt || ""}`;
       const event = { ...message, event_id: eventId, received_at: new Date().toISOString() };
       this.persistAndBroadcast(event);
@@ -224,8 +224,10 @@ export class BalanceHub {
   persistAndBroadcast(event) {
     this.eventWriteQueue = this.eventWriteQueue.then(async () => {
       const current = await this.ctx.storage.get("events") || [];
-      if (current.some((item) => item.event_id === event.event_id)) return;
-      const next = [event, ...current].slice(0, MAX_EVENTS);
+      const withoutSuperseded = event.type === "trace_invalidated" && event.trace_external_hash_norm
+        ? current.filter((item) => item.trace_external_hash_norm !== event.trace_external_hash_norm)
+        : current.filter((item) => item.event_id !== event.event_id);
+      const next = [event, ...withoutSuperseded].slice(0, MAX_EVENTS);
       await this.ctx.storage.put("events", next);
       this.broadcast({ type: "chain_event", event });
     });
