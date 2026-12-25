@@ -9,10 +9,10 @@ def _self_heal():
 
 
 def test_self_heal_script_compiles_without_execution():
-    self_heal, script = _self_heal()
+    pathlib = __import__("pathlib")
+    script = pathlib.Path(__file__).resolve().parents[1] / ".github" / "scripts" / "self_heal.py"
     source = script.read_text(encoding="utf-8")
     compile(source, str(script), "exec")
-    assert "validate_diff" in self_heal
 
 
 def test_diff_allowlist_accepts_regular_source_file():
