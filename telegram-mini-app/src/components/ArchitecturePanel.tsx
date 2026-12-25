@@ -206,7 +206,7 @@ export function ArchitecturePanel() {
             </div>
           </ArchNode>
 
-          <div className="arch-edge arch-edge-dotted"><span>СИНХРОНИЗАЦИЯ АДРЕСА И СОСТОЯНИЯ</span></div>
+          <div className={`arch-edge arch-edge-dotted${balances.loading ? ' arch-edge-syncing' : ''}`}><span>СИНХРОНИЗАЦИЯ АДРЕСА И СОСТОЯНИЯ</span></div>
 
           <ArchNode
             title="Пользовательский wallet"
@@ -236,7 +236,7 @@ export function ArchitecturePanel() {
         </div>
       </div>
 
-      <div className="arch-activity">
+      <div className={`arch-activity arch-activity-live-${balances.feedStatus}`}>
         <div className="arch-activity-head">
           <div><span className={`arch-activity-pulse arch-activity-${balances.feedStatus}`} /><strong>Лента операций TON</strong></div>
           <span className={`arch-feed-state arch-feed-${balances.feedStatus}`}>
