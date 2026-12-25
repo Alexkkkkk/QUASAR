@@ -13,7 +13,7 @@ This record separates capabilities already present in QUASAR from upstream TON c
 
 - Canonical contracts are Tolk under `tolk/contracts/`.
 - `tolk/Acton.toml` pins Acton 1.2.1. Keep this pin until the repository's full lock/artifact/wrapper/ABI pipeline is verified against a newer stable release.
-- Fuzz testing is configured in `tolk/Acton.toml` (`runs = 64`); coverage is currently disabled.
+- Fuzz testing is configured in `tolk/Acton.toml` (`runs = 64`); coverage is enabled and writes an LCOV report under `build/synchronized/coverage/`.
 - `QuasarAIOracle` verifies Ed25519 attestations, domain-binds signatures to the oracle contract, checks monotonic nonce and expiry, and starts paused.
 - Signer rotation requires a 24-hour delay. The owner can now cancel a pending rotation before activation.
 - The AI oracle is not yet a protocol-wide controller. DeFi, Staking, Referral, Master and Timelock have not all been integrated with one canonical action envelope.
