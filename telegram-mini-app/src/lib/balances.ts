@@ -169,7 +169,7 @@ function connectRealtime(store: BalanceStore, walletAddress?: string): void {
     };
     socket.onmessage = (event) => {
       try {
-        const message = JSON.parse(String(event.data)) as { type?: string; data?: unknown; error?: string };
+        const message = JSON.parse(String(event.data)) as Record<string, unknown> & { type?: string; data?: unknown; error?: string };
         if (message.type === 'snapshot') {
           const data = parseBalancesPayload(message.data);
           if (data) publish(store, { ...store.state, data, loading: false, error: null });
@@ -192,7 +192,7 @@ function connectRealtime(store: BalanceStore, walletAddress?: string): void {
         } else if (message.type === 'feed_status') {
           const status = message.status;
           const allowed: FeedStatus[] = ['connecting', 'connected', 'reconnecting', 'not_configured', 'error'];
-          if (allowed.includes(status)) {
+          if (typeof status === 'string' && allowed.includes(status as FeedStatus)) {
             publish(store, {
               ...store.state,
               feedStatus: status,
@@ -234,9 +234,10 @@ async function refreshStore(store: BalanceStore, walletAddress?: string): Promis
   publish(store, { ...store.state, loading: store.state.data === null });
   try {
     const data = await fetchAddressBalances(walletAddress);
-    publish(store, { data, loading: false, error: null });
+    publish(store, { ...store.state, data, loading: false, error: null });
   } catch (reason) {
     publish(store, {
+      ...store.state,
       data: store.state.data,
       loading: false,
       error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
