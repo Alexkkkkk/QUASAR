@@ -18,7 +18,7 @@ function MiniApp() {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const [telegramContext, setTelegramContext] = useState(false);
   const [showArchitecture, setShowArchitecture] = useState(false);
-  const balances = useAddressBalances(!showArchitecture);
+  const balances = useAddressBalances(!showArchitecture, undefined, 30_000);
 
   useEffect(() => {
     const cleanup = initializeTelegramWebApp();
