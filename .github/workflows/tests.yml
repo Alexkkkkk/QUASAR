@@ -68,7 +68,7 @@ jobs:
 
       - name: Run node:test suites
         if: matrix.package == 'contracts'
-        run: node --import tsx --test tests/*.test.ts
+        run: node --import tsx --test tests/*.test.ts tests/*.test.mjs
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
