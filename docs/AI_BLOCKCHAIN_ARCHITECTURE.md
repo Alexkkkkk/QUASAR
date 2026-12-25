@@ -71,6 +71,12 @@ QuasarMaster remains the authoritative policy boundary:
   governance operation, regardless of the AI autonomy flag.
 - Unknown action identifiers fail closed.
 
+Legacy AI message handlers are now read-only/recommendation-only for price and
+anomaly inputs. Legacy direct rebalance, pause, minting, treasury, buyback and
+oracle-rotation messages fail closed; state-changing AI commands must use the
+signed decision path. This prevents old address-authenticated message formats
+from bypassing the central policy engine.
+
 The one-way pause guard does not add storage fields or alter message layouts.
 The contract remains a deterministic verifier; it does not call an LLM,
 download model weights, execute arbitrary agent tools, or hold model-provider
