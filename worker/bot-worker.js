@@ -159,6 +159,16 @@ async function handleUpdate(update, env) {
     }
     if (data === "subscribe") return toggleSubscription(chatId, env);
     if (data === "support") return support(chatId, env);
+    if (data === "ai-hint") {
+      await send(
+        env,
+        chatId,
+        lang === "en"
+          ? "🤖 Send your question in the next message and I will pass it to AI."
+          : "🤖 Напишите свой вопрос следующим сообщением — я передам его AI.",
+      );
+      return;
+    }
     const text = await render(data, chatId, lang, env);
     if (text) await editText(callback, text, inlineKeyboard(lang), env);
     return;
