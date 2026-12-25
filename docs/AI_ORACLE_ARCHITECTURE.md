@@ -21,7 +21,7 @@ The contract verifies the signature with TON's native Ed25519 verification primi
 - **Replay protection:** nonce must strictly increase; signatures are bound to this oracle's address.
 - **Short-lived decisions:** each attestation has an expiry bounded by the configured maximum validity window.
 - **Explicit model identity:** `modelHash` identifies the model/configuration that produced the result.
-- **Admin-controlled signer rotation:** only the configured owner can rotate the oracle public key.
+- **Delayed signer rotation:** only the owner can propose a new signer; activation is a separate owner action after a fixed 24-hour delay, with the pending key and activation time observable on-chain. This creates a review window before a new AI signer becomes authoritative.
 - **Emergency pause:** only the owner can pause or resume submissions.
 - **No autonomous asset authority:** an attestation is data, not permission to move funds. No wallet or DeFi action is triggered by this contract.
 
