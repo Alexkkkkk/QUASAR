@@ -59,7 +59,8 @@ export async function fetchAddressBalances(walletAddress?: string): Promise<Bala
         : `Ошибка сервера балансов: HTTP ${response.status}`;
       throw new Error(message);
     }
-    if (typeof payload?.fetchedAt !== 'string' || typeof payload?.balances !== 'object' || payload.balances === null) {
+    if (typeof payload?.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))
+      || typeof payload?.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) {
       throw new Error('Сервер вернул неполные данные балансов');
     }
     const balances: Record<string, AddressBalance> = {};
@@ -86,48 +87,97 @@ export interface AddressBalancesState {
   error: string | null;
 }
 
+type BalanceStore = {
+  state: AddressBalancesState;
+  listeners: Set<(state: AddressBalancesState) => void>;
+  subscribers: number;
+  inFlight: boolean;
+  timer?: number;
+};
+
+const stores = new Map<string, BalanceStore>();
+
+function storeFor(address?: string): BalanceStore {
+  const key = address || '__public__';
+  let store = stores.get(key);
+  if (!store) {
+    store = {
+      state: { data: null, loading: true, error: null },
+      listeners: new Set(),
+      subscribers: 0,
+      inFlight: false,
+    };
+    stores.set(key, store);
+  }
+  return store;
+}
+
+function publish(store: BalanceStore, state: AddressBalancesState): void {
+  store.state = state;
+  store.listeners.forEach((listener) => listener(state));
+}
+
+async function refreshStore(store: BalanceStore, walletAddress?: string): Promise<void> {
+  if (store.inFlight || document.visibilityState === 'hidden') return;
+  store.inFlight = true;
+  publish(store, { ...store.state, loading: store.state.data === null });
+  try {
+    const data = await fetchAddressBalances(walletAddress);
+    publish(store, { data, loading: false, error: null });
+  } catch (reason) {
+    publish(store, {
+      data: store.state.data,
+      loading: false,
+      error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
+    });
+  } finally {
+    store.inFlight = false;
+  }
+}
+
 export function useAddressBalances(
   enabled: boolean,
   walletAddress?: string,
   pollIntervalMs = 0,
   refreshKey = 0,
 ): AddressBalancesState {
-  const [state, setState] = useState<AddressBalancesState>({ data: null, loading: enabled, error: null });
+  const [state, setState] = useState<AddressBalancesState>(() => storeFor(walletAddress).state);
 
   useEffect(() => {
     if (!enabled) {
       setState({ data: null, loading: false, error: null });
       return;
     }
-    let cancelled = false;
-    const load = () => {
-      setState((previous) => ({ ...previous, loading: previous.data === null }));
-      fetchAddressBalances(walletAddress)
-        .then((payload) => {
-          if (!cancelled) setState({ data: payload, loading: false, error: null });
-        })
-        .catch((reason: unknown) => {
-          if (!cancelled) {
-            setState((previous) => ({
-              data: previous.data,
-              loading: false,
-              error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-            }));
-          }
-        });
-    };
-    load();
-    if (pollIntervalMs > 0) {
-      const timer = window.setInterval(() => {
-        if (document.visibilityState === 'visible') load();
+
+    const store = storeFor(walletAddress);
+    const listener = (next: AddressBalancesState) => setState(next);
+    store.listeners.add(listener);
+    store.subscribers += 1;
+    setState(store.state);
+
+    void refreshStore(store, walletAddress);
+    if (pollIntervalMs > 0 && store.timer === undefined) {
+      store.timer = window.setInterval(() => {
+        void refreshStore(store, walletAddress);
       }, pollIntervalMs);
-      return () => {
-        cancelled = true;
-        window.clearInterval(timer);
-      };
     }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshStore(store, walletAddress);
+    };
+    const onOnline = () => void refreshStore(store, walletAddress);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
+
     return () => {
-      cancelled = true;
+      store.listeners.delete(listener);
+      store.subscribers = Math.max(0, store.subscribers - 1);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
+      if (store.subscribers === 0 && store.timer !== undefined) {
+        window.clearInterval(store.timer);
+        store.timer = undefined;
+      }
     };
   }, [enabled, walletAddress, pollIntervalMs, refreshKey]);
 
