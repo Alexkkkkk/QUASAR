@@ -200,7 +200,7 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: 0,
+                signature: beginCell().storeUint(0, 512).endCell().beginParse() as bits512,
             },
         }),
     );
