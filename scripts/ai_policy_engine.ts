@@ -16,6 +16,7 @@ export const AI_POLICY_DEFAULTS = {
   minRebalanceConfidence: 0.85,
   minPauseConfidence: 0.9,
   maxEvidenceAgeMs: 5 * 60_000,
+  maxFutureClockSkewMs: 30_000,
   rebalanceRiskFloor: 50,
   pauseRiskFloor: 85,
   maxBurnShareStep: 5,
@@ -93,7 +94,7 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
   if (decision.signalAnalysis &&
       (decision.signalAnalysis.status !== "ready" ||
        decision.signalAnalysis.latestTimestampMs === null ||
-       decision.signalAnalysis.latestTimestampMs > input.nowUnixSeconds * 1000 ||
+       decision.signalAnalysis.latestTimestampMs > input.nowUnixSeconds * 1000 + AI_POLICY_DEFAULTS.maxFutureClockSkewMs ||
        input.nowUnixSeconds * 1000 - decision.signalAnalysis.latestTimestampMs > AI_POLICY_DEFAULTS.maxEvidenceAgeMs)) {
     return deny("stale-or-incomplete-evidence", "telemetry is stale or incomplete; no signed decision may be prepared");
   }
