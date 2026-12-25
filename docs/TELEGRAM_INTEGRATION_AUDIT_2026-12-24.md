@@ -1,58 +1,50 @@
-# Аудит Telegram-интеграции QUASAR — 2026-12-24
+# Аудит Telegram-интеграции QUASAR — 2026-12-25
 
 ## Краткий вывод
 
-В репозитории есть рабочая по структуре, покрытая тестами реализация Telegram-бота на Cloudflare Worker, Telegram Mini App на Cloudflare Pages и отдельный старый Telegram Serverless deployment path. Нельзя считать, что Telegram production runtime исправен только по наличию исходников: секреты и фактическое состояние webhook хранятся вне репозитория, поэтому этот аудит не выполнял live-запросы от имени бота и не подтверждает доступность @Quasar_2026_bot.
+В репозитории есть реализация Telegram-бота на Cloudflare Worker и Telegram Mini App на Cloudflare Pages. Старый Telegram Serverless deployment workflow удалён из основного дерева в PR #510; не следует описывать его как действующий конкурирующий deployment path. Наличие исходников и зелёного CI не подтверждает состояние production Worker или webhook: секреты и live-конфигурация находятся вне репозитория.
 
-## Найденные проблемы
+## Найденные проблемы и исправления
 
-### 1. Два конкурирующих deployment path для одного @Quasar_2026_bot
+### 1. Очередь Telegram updates при настройке webhook
 
-- Cloudflare: `.github/workflows/worker-deploy.yml` → `worker/ci-deploy.sh` → Wrangler deploy → Telegram `setWebhook` на Worker URL.
-- Telegram Serverless: `.github/workflows/bot-deploy.yml` → `npx tgcloud push` и `npx tgcloud migrate`; каталог `bot/tgcloud/handlers/message.js` содержит только `/start`, `/about` и echo для остальных сообщений.
-- Оба README описывают свои платформы как текущий runtime того же `@Quasar_2026_bot`.
+Ранее Cloudflare setup script передавал `drop_pending_updates=true` в `setWebhook`, что могло удалять ожидающие обновления при redeploy. В текущем PR параметр удалён из CI и ручного setup; обычная настройка больше не запрашивает очистку очереди.
 
-Это архитектурная неоднозначность и риск перезаписи/перехвата маршрутизации обновлений. Cloudflare path явно устанавливает webhook. Поведение `tgcloud push` и то, как он взаимодействует с webhook, нужно подтвердить у оператора/в документации платформы. До выбора единственного владельца runtime не запускать оба deployment workflow. Изменение workflow требует отдельного разрешения владельца по `AGENTS.md`.
+### 2. CI мог быть зелёным без работающего Telegram webhook
 
-### 2. Автоматический deploy удалял очередь Telegram updates
+Ранее `worker/ci-deploy.sh` мог завершаться успешно при отсутствии `CLOUDFLARE_API_TOKEN`, а при отсутствии `BOT_TOKEN` — пропускать настройку бота. Теперь скрипт завершается с ошибкой до сетевых действий, если отсутствует любой из обязательных секретов: `CLOUDFLARE_API_TOKEN`, `BOT_TOKEN`, `WEBHOOK_SECRET`.
 
-Оба Cloudflare setup script передавали `drop_pending_updates=true` в `setWebhook`. При обычном redeploy Telegram мог удалять ожидающие updates вместо их доставки боту. Исправление в этом PR: параметр удалён; поведение Telegram по умолчанию сохраняет очередь.
+### 3. Telegram command menu не показывал AI-команды
 
-### 3. CI мог быть зелёным без работающего Telegram webhook
+В меню Telegram не публиковались `/ai`, `/image`, `/tts`. Текущий PR добавляет русские и английские описания команд в CI и ручной setup. Это регистрация команд в меню, а не подтверждение live-доступности AI-функций.
 
-`worker/ci-deploy.sh` раньше завершался с кодом 0, если не было `CLOUDFLARE_API_TOKEN`; при отсутствии `BOT_TOKEN` мог задеплоить Worker, но пропустить Telegram setup. Теперь скрипт останавливается до сетевых действий, если отсутствует любой из трёх обязательных секретов: `CLOUDFLARE_API_TOKEN`, `BOT_TOKEN`, `WEBHOOK_SECRET`.
+### 4. Повторная доставка Telegram update и побочные эффекты
 
-### 4. Telegram command menu не показывал доступные AI-команды
+Webhook использует retryable HTTP 500 при ошибке обработчика. Без устойчивой дедупликации повторная доставка одного `update_id` могла повторить неидемпотентное действие: например, `/subscribe` мог изменить KV-подписку, затем не отправить ответ; Telegram повторил бы update, а повторный toggle мог отменить подписку.
 
-В help были заявлены `/ai`, `/image`, `/tts`, но команды не регистрировались через `setMyCommands`. Добавлены русские и английские описания в CI и ручной setup.
+Отдельный PR #512 предлагает Durable Object coordinator с атомарными receipts, обработкой конкурентных дублей и повтором после неуспешной обработки. Заявленная семантика — дедупликация завершённых update IDs с at-least-once retry, не exactly-once для внешних Telegram API effects. Сбой после успешного внешнего эффекта, но до записи completed receipt, может повторить эффект; lease в 10 минут также допускает повторное выполнение при длительном handler. Перед production rollout требуется проверка Durable Object binding и миграции в изолированной Cloudflare test environment.
 
-### 5. Legacy Serverless workflow маскирует ошибки миграции
+### 5. Legacy Serverless deployment
 
-В `.github/workflows/bot-deploy.yml` шаг `tgcloud migrate` имеет `continue-on-error: true`. Workflow может завершиться успешно, даже если миграция не применилась. Этот workflow не изменён: его назначение и статус нужно согласовать после выбора канонического runtime.
+PR #510 удалил legacy Telegram Serverless CI/CD workflow из основного дерева. Исторические исходники/документация Serverless могут оставаться в репозитории, но этот аудит не считает их активным deployment path и не предполагает, что они управляют live webhook.
 
-### 6. Повторная доставка Telegram update может повторить неидемпотентное действие
-
-Webhook намеренно возвращает HTTP 500, если обработка update выбрасывает ошибку, чтобы Telegram повторил доставку. При этом обработчик не использует `update_id` для дедупликации. Конкретный сценарий: `/subscribe` сначала меняет KV-подписку, затем отправляет ответ; если отправка ответа завершается ошибкой, Telegram получает 500 и повторяет update. Повторный вызов `toggleSubscription` отменяет только что созданную подписку. Аналогичный класс риска есть у других действий с побочными эффектами, хотя успешные Stars-платежи отдельно дедуплицируются по charge ID.
-
-Это подтверждённый дефект идемпотентности на уровне кода, но не live-инцидент. Простая отметка `update_id` в KV не гарантирует строгую атомарность при конкурентной доставке из-за eventual consistency KV. Исправление следует проектировать с явной семантикой повторов и тестами; не добавлять ложную гарантию exactly-once через обычный KV read/write.
-
-## Что проверено
+## Что проверено статически
 
 - Cloudflare Worker проверяет Telegram webhook secret header.
-- Mini App AI API валидирует Telegram `initData`, ограничивает частоту запросов и разрешает только заданный origin.
-- Mini App monitoring endpoint требует валидный `initData` и allowlist Telegram admin IDs; секреты Pages отдельно от Worker secrets.
-- Worker test suite подменяет Telegram API/KV и не требует production credentials.
-- Тесты Telegram setup теперь проверяют, что очередь updates не сбрасывается, команды `/ai`, `/image`, `/tts` опубликованы и обязательные secrets не дают ложный зелёный deploy.
-- В существующих worker tests есть тест retryable HTTP 500 и отдельная дедупликация Stars charge, но нет теста повторной доставки одного `update_id` для toggle-команд.
+- Mini App AI API валидирует Telegram `initData`, ограничивает частоту запросов и разрешает заданный origin.
+- Mini App monitoring endpoint требует валидный `initData` и allowlist Telegram admin IDs.
+- Worker tests используют заглушки Telegram API/KV и не требуют production credentials.
+- Тесты setup проверяют сохранение pending updates, публикацию команд `/ai`, `/image`, `/tts` и fail-closed preflight для обязательных secrets.
+- PR #512 содержит отдельные тесты coordinator для конкурентных/завершённых дублей, retry после неуспешной обработки, retention и раннего recovery alarm.
 
-## Что осталось подтвердить владельцу
+## Что остаётся подтвердить владельцу перед rollout
 
-1. Какой runtime является единственным каноническим для `@Quasar_2026_bot`: Cloudflare Worker или Telegram Serverless.
-2. Что в Cloudflare Worker и Pages настроены необходимые secrets, без передачи их агенту: `BOT_TOKEN`, `WEBHOOK_SECRET`, `CLOUDFLARE_API_TOKEN`, `BOT_STATUS_ADMIN_IDS`; при необходимости `TONCENTER_API_KEY` и `ADMIN_ID`.
-3. В Mini App открыть Monitoring в Telegram и проверить `getMe`, webhook host, pending update count, last webhook error и Worker health.
-4. В личном чате с ботом вручную проверить `/start`, `/help`, `/contracts`, `/pool`, `/farm`, `/ai`, `/image`, `/tts` (English), `/lang` и callback-кнопки.
-5. Не запускать повторный deploy и не менять webhook до подтверждения канонической платформы.
+1. Проверить, что Cloudflare Worker и Pages имеют необходимые secrets, не передавая их агенту: `BOT_TOKEN`, `WEBHOOK_SECRET`, `CLOUDFLARE_API_TOKEN`, `BOT_STATUS_ADMIN_IDS`; при необходимости `TONCENTER_API_KEY` и `ADMIN_ID`.
+2. В изолированной Cloudflare test environment проверить Durable Object SQLite migration и binding из PR #512.
+3. В Telegram Mini App Monitoring проверить `getMe`, webhook host, pending update count, last webhook error и Worker health.
+4. В личном чате вручную проверить `/start`, `/help`, `/contracts`, `/pool`, `/farm`, `/ai`, `/image`, `/tts` (English), `/lang` и callback-кнопки.
+5. Не запускать production deploy и не менять live webhook до явного разрешения владельца и подтверждения test-environment проверки.
 
 ## Границы
 
-Ни один токен/секрет не читался, Telegram API от имени бота не вызывался, deploy не запускался, webhook не менялся, сообщения не отправлялись. Mainnet и on-chain состояние не затрагивались.
+Этот аудит не читает секреты, не вызывает Telegram API от имени бота, не запускает deploy, не меняет webhook и не отправляет сообщения. Mainnet и on-chain состояние не затрагиваются.
