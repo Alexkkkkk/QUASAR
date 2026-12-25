@@ -35,6 +35,10 @@ class MemoryStorage {
     return new Map([...this.values].filter(([key]) => key.startsWith(prefix)));
   }
 
+  async getAlarm() {
+    return this.alarmAt;
+  }
+
   async setAlarm(timestamp) {
     this.alarmAt = timestamp;
   }
@@ -126,6 +130,22 @@ test("a duplicate delivery preserves the original active claim expiry", async ()
   const response = await coordinator.fetch(makeRequest(127));
   assert.equal(response.status, 503);
   assert.ok(storage.alarmAt <= originalStartedAt + 10 * 60 * 1000);
+});
+
+test("webhook retries never postpone an already earlier recovery alarm", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const originalStartedAt = Date.now() - 9 * 60 * 1000;
+  const earlierAlarm = Date.now() + 5 * 1000;
+  storage.alarmAt = earlierAlarm;
+  await storage.put("update:128", {
+    status: "processing",
+    startedAt: originalStartedAt,
+    claimId: "original-claim",
+  });
+
+  const response = await coordinator.fetch(makeRequest(128));
+  assert.equal(response.status, 503);
+  assert.equal(storage.alarmAt, earlierAlarm);
 });
 
 test("recovery alarm is armed before handler execution so an abandoned claim can be reclaimed", async () => {
