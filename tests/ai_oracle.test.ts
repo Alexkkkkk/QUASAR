@@ -349,7 +349,9 @@ test("oracle decision parser accepts a well-formed decision", () => {
 });
 
 test("oracle decision parser accepts the bounded rebalance recommendation", () => {
-  const decision = parseOracleDecision('{"action":"rebalance","riskScore":65,"confidence":0.9,"rationale":"measured risk increase"}');
+  const decision = parseOracleDecision(
+    '{"action":"rebalance","riskScore":65,"confidence":0.9,"rationale":"measured risk increase"}',
+  );
   assert.equal(decision.action, "rebalance");
 });
 
