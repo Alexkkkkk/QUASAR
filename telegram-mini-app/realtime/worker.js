@@ -132,6 +132,7 @@ export class BalanceHub {
             id: "quasar-mini-app",
           }));
           this.broadcast({ type: "feed_status", status: "connected", monitored: addresses.length });
+          void this.backfillHistory(addresses);
         });
         socket.addEventListener("message", (event) => this.handleUpstreamMessage(event.data));
         socket.addEventListener("close", () => {
@@ -151,6 +152,55 @@ export class BalanceHub {
       }
     })();
     await this.upstreamConnecting;
+  }
+
+  async backfillHistory(addresses) {
+    const headers = { Accept: "application/json", "X-API-Key": this.env.TONCENTER_API_KEY };
+    for (const address of addresses) {
+      for (const kind of ["transactions", "actions"]) {
+        try {
+          const url = new URL(`https://testnet.toncenter.com/api/v3/${kind}`);
+          url.searchParams.set("account", address);
+          url.searchParams.set("limit", "20");
+          url.searchParams.set("sort", "desc");
+          const response = await fetch(url, { headers, cf: { cacheTtl: 0, cacheEverything: false } });
+          if (!response.ok) throw new Error(`TON API v3 ${kind}: HTTP ${response.status}`);
+          const payload = await response.json();
+          const rows = payload?.[kind];
+          if (!Array.isArray(rows)) throw new Error(`TON API v3 ${kind}: invalid response`);
+          for (const row of rows) {
+            const hash = row?.hash || row?.transaction_hash || row?.action_id || row?.trace_id;
+            if (typeof hash !== "string") continue;
+            const event = kind === "transactions"
+              ? {
+                  type: "transactions",
+                  finality: "finalized",
+                  trace_external_hash_norm: row.trace_external_hash_norm,
+                  transactions: [row],
+                  event_id: `backfill:tx:${address}:${hash}`,
+                  source: "api_v3_backfill",
+                  received_at: new Date().toISOString(),
+                }
+              : {
+                  type: "actions",
+                  finality: "finalized",
+                  trace_external_hash_norm: row.trace_external_hash_norm || row.trace_id,
+                  actions: [row],
+                  event_id: `backfill:action:${address}:${hash}`,
+                  source: "api_v3_backfill",
+                  received_at: new Date().toISOString(),
+                };
+            await this.persistAndBroadcast(event);
+          }
+        } catch (error) {
+          this.broadcast({
+            type: "feed_status",
+            status: "connected",
+            warning: error instanceof Error ? error.message : `Unable to backfill ${kind}`,
+          });
+        }
+      }
+    }
   }
 
   handleUpstreamMessage(raw) {
