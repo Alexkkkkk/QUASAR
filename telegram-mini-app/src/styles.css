@@ -756,3 +756,8 @@ html { scroll-padding-top: 18px; }
 
 /* Keep topology arrows informational; only actual chain notifications animate in the feed. */
 .arch-edge:not(.arch-edge-dotted)::after { display: none; }
+
+
+.arch-tx-message { display: grid; gap: 5px; padding-top: 7px; border-top: 1px dashed rgba(151,177,232,.1); }
+.arch-tx-message > span { color: #7f91b2; font-size: 8px; }
+.arch-tx-message > code { overflow-wrap: anywhere; color: #b9c9e4; font: 8px var(--mono); }
