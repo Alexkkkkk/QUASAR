@@ -120,20 +120,18 @@ export class BalanceHub {
         const socket = response.webSocket;
         socket.accept();
         this.upstream = socket;
-        socket.addEventListener("open", () => {
-          const addresses = uniqueAddresses(address, this.env);
-          socket.send(JSON.stringify({
-            operation: "subscribe",
-            types: ["transactions", "actions", "account_state_change", "jettons_change", "trace_invalidated"],
-            addresses,
-            min_finality: "confirmed",
-            include_address_book: true,
-            include_metadata: true,
-            id: "quasar-mini-app",
-          }));
-          this.broadcast({ type: "feed_status", status: "connected", monitored: addresses.length });
-          void this.backfillHistory(addresses);
-        });
+        const addresses = uniqueAddresses(address, this.env);
+        socket.send(JSON.stringify({
+          operation: "subscribe",
+          types: ["transactions", "actions", "account_state_change", "jettons_change", "trace_invalidated"],
+          addresses,
+          min_finality: "confirmed",
+          include_address_book: true,
+          include_metadata: true,
+          id: "quasar-mini-app",
+        }));
+        this.broadcast({ type: "feed_status", status: "connected", monitored: addresses.length });
+        void this.backfillHistory(addresses);
         socket.addEventListener("message", (event) => this.handleUpstreamMessage(event.data));
         socket.addEventListener("close", () => {
           if (this.upstream === socket) this.upstream = null;
