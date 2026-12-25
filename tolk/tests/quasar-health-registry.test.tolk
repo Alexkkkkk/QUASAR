@@ -241,6 +241,10 @@ get fun `test health registry: reporter rotation preserves nonce and revokes old
         }),
     );
     expect(rotated).toHaveSuccessfulTx<SetHealthReporter>({ to: fixture.registry.address });
+    val invalidated = fixture.registry.getModuleHealth(1);
+    assert (invalidated != null) throw 2299;
+    expect(invalidated.status).toEqual(0);
+    expect(invalidated.validUntil).toEqual(0);
 
     val oldReporter = net.send(
         fixture.reporter.address,
