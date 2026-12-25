@@ -5,6 +5,7 @@ import { TelegramUpdateCoordinator } from "../worker/entry.js";
 class MemoryStorage {
   values = new Map();
   tail = Promise.resolve();
+  alarmAt = null;
 
   async transaction(callback) {
     const previous = this.tail;
@@ -34,7 +35,9 @@ class MemoryStorage {
     return new Map([...this.values].filter(([key]) => key.startsWith(prefix)));
   }
 
-  async setAlarm() {}
+  async setAlarm(timestamp) {
+    this.alarmAt = timestamp;
+  }
 }
 
 function makeCoordinator() {
@@ -82,6 +85,35 @@ test("Durable Object atomically rejects a concurrent duplicate and acknowledges 
     assert.equal(duplicateAfterCompletion.status, 200);
     assert.equal(calls, 1);
     assert.equal((await storage.get("update:123")).status, "completed");
+    assert.ok(storage.alarmAt > Date.now());
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("recovery alarm is armed before handler execution so an abandoned claim can be reclaimed", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const originalFetch = globalThis.fetch;
+  let alarmWasArmedBeforeHandler = false;
+  globalThis.fetch = async () => {
+    alarmWasArmedBeforeHandler = Number.isFinite(storage.alarmAt);
+    return new Response("temporary failure", { status: 502 });
+  };
+
+  try {
+    assert.equal((await coordinator.fetch(makeRequest(125))).status, 502);
+    assert.equal(alarmWasArmedBeforeHandler, true);
+    assert.equal(await storage.get("update:125"), undefined);
+
+    // Model a process termination after claim persistence: the alarm remains
+    // armed and its handler removes the stale processing receipt.
+    await storage.put("update:orphan", {
+      status: "processing",
+      startedAt: Date.now() - 11 * 60 * 1000,
+      claimId: "terminated-isolate",
+    });
+    await coordinator.alarm();
+    assert.equal(await storage.get("update:orphan"), undefined);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -101,7 +133,7 @@ test("failed processing releases its claim so Telegram retry can run", async () 
   };
 
   try {
-    assert.equal((await coordinator.fetch(makeRequest(124))).status, 500);
+    assert.equal((await coordinator.fetch(makeRequest(124))).status, 502);
     assert.equal(await storage.get("update:124"), undefined);
     assert.equal((await coordinator.fetch(makeRequest(124))).status, 200);
     assert.equal(calls, 2);
