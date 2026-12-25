@@ -243,10 +243,10 @@ export function ArchitecturePanel() {
                     <div className="arch-tx-row" key={String(action.action_id || index)}>
                       <span>Action</span><strong>{typeof action.type === 'string' ? action.type : 'Unknown action'}</strong>
                       <span>Результат</span><strong>{action.success === true ? 'Успешно' : action.success === false ? 'Ошибка' : 'Не определён'}</strong>
-                      {action.details && <pre>{JSON.stringify(action.details, null, 2)}</pre>}
+                      {action.details !== undefined && action.details !== null && <pre>{JSON.stringify(action.details, null, 2)}</pre>}
                     </div>
                   ))}
-                  {event.type === 'jettons_change' && event.jetton && <pre>{JSON.stringify(event.jetton, null, 2)}</pre>}
+                  {event.type === 'jettons_change' && event.jetton !== undefined && <pre>{JSON.stringify(event.jetton, null, 2)}</pre>}
                 </div>
               </details>
             ))}
