@@ -921,7 +921,11 @@ export async function runSignCommand(
   }
 
   try {
-    const kind = env.ORACLE_SIGNING_KEY_KIND === "secret" ? "secret" : "seed";
+    const configuredKind = env.ORACLE_SIGNING_KEY_KIND;
+    if (configuredKind !== undefined && configuredKind !== "seed" && configuredKind !== "secret") {
+      throw new OracleConfigError('ORACLE_SIGNING_KEY_KIND must be exactly "seed" or "secret"');
+    }
+    const kind = configuredKind ?? "seed";
     const keyPair = keyPairFromHex(keyHex, kind);
     const action = parseSignedActionArg(actionToken);
     const value = Number(argv[1] ?? "0");
