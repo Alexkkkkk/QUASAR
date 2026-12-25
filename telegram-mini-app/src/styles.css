@@ -752,3 +752,7 @@ html { scroll-padding-top: 18px; }
   overflow-wrap: anywhere;
 }
 .arch-activity .arch-activity-note { margin-top: 11px; color: #7788a7; font-size: 8px; }
+
+
+/* Keep topology arrows informational; only actual chain notifications animate in the feed. */
+.arch-edge:not(.arch-edge-dotted)::after { display: none; }
