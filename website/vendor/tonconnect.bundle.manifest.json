@@ -1,7 +1,7 @@
 {
   "bundle": {
     "path": "website/vendor/tonconnect.bundle.js",
-    "sha256": "fc3996d42912dbf8d16741ba3c9b2ee0736a961b1cd7e14a82b6123cd1d7266c"
+    "sha256": "3799738436bb076f2100990406ed88c30b0cad27051b28516cb77702f39aefff"
   },
   "dependencies": {
     "@ton/core": "0.63.1"
