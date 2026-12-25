@@ -1,12 +1,5 @@
 {
-  "name": "quasar-bot",
+  "name": "quasar-bot-archive",
   "private": true,
-  "devDependencies": {
-    "@tgcloud/cli": "^0.3.0"
-  },
-  "scripts": {
-    "deploy": "tgcloud push",
-    "status": "tgcloud status",
-    "run": "tgcloud run"
-  }
+  "description": "Archived Telegram Serverless prototype; the supported runtime is ../worker."
 }

@@ -1,65 +1,31 @@
-# QUASAR Bot — @Quasar_2026_bot
+# QUASAR Telegram bot — архив Telegram Serverless
 
-Телеграм-бот проекта [QUASAR](https://github.com/Alexkkkkk/QUASAR), работающий на
-**Telegram Serverless** — код исполняется на инфраструктуре Telegram, без своего
-сервера. Документация платформы: https://core.telegram.org/bots/serverless
+**УСТАРЕЛО · НЕ ИСПОЛЬЗОВАТЬ**
 
-## Структура
+**Единственный поддерживаемый runtime Telegram-бота QUASAR — Cloudflare Worker.**
+Актуальная реализация, настройка webhook, команды и CI/CD описаны в
+[worker/README.md](../worker/README.md).
 
-```
-tgcloud/
-├── schema.js            # схема БД (SQLite, встроенная в платформу)
-├── handlers/
-│   └── message.js       # обработчик сообщений (/start, /about, эхо)
-├── endpoints/           # HTTP-эндпоинты для Mini App (пусто)
-├── tasks/               # фоновые задачи (пусто)
-└── lib/                 # общие модули (пусто)
-```
+Этот каталог сохранён только как исторический исходный код прежнего эксперимента
+на Telegram Serverless. Он не является активной реализацией и не должен
+развёртываться: его обработчик — устаревший echo-пример, не эквивалентный
+Cloudflare Worker.
 
-## Запуск (на своей машине)
+## Что изменилось
 
-Требуется Node.js 18+. Токены **никогда не коммитятся** — только переменные окружения.
+- GitHub Actions workflow .github/workflows/bot-deploy.yml удалён.
+- Автоматический деплой tgcloud push и миграции tgcloud migrate отключены.
+- Секрет TGCLOUD_TOKEN больше не требуется для CI/CD QUASAR.
+- bot/tgcloud/** и конфигурация Serverless оставлены в репозитории как
+  архивный материал; они не запускаются автоматически.
 
-```bash
-cd bot
+## Важно перед эксплуатацией
 
-# 1. Установить зависимости (CLI ставится локально в проект)
-npm install
+Изменение репозитория не отключает уже существующее приложение Telegram
+Serverless, не удаляет его облачные данные и не меняет webhook бота.
+Если старый Serverless-проект был ранее опубликован, его удаление/отключение
+в панели Telegram выполняется отдельно владельцем после проверки, что
+Cloudflare Worker действительно обслуживает бота. Не удаляйте его облачную
+БД до отдельной проверки необходимости и сохранности данных.
 
-# 2. Создать проект tgcloud из этого каталога, если ещё не создан
-npx tgcloud init
-
-# 3. Войти в систему — при запросе вставьте CLI Access Token
-#    (BotFather → ваш бот → Serverless → CLI Access → Access token, формат app<id>:<secret>)
-npx tgcloud login
-
-# 4. Локальная проверка обработчика без деплоя
-npx tgcloud run handlers/message '{ chat: { id: 12345 }, text: "/start" }'
-
-# 5. Задеплоить код в облако Telegram
-npx tgcloud push
-
-# 6. Применить схему БД (создаст таблицу messages)
-npx tgcloud migrate
-```
-
-> `push` не трогает базу данных — миграции всегда отдельно через `migrate`.
-> Посмотреть план миграций без выполнения: `npx tgcloud migrate --dry-run`.
-
-## CI/CD (GitHub Actions)
-
-В CI вместо `login` используется переменная окружения `TGCLOUD_TOKEN`:
-
-1. BotFather → ваш бот → **Serverless** → **CLI Access** → скопируйте Access token.
-2. В настройках репозитория: **Settings → Secrets and variables → Actions → New repository secret**
-   — имя `TGCLOUD_TOKEN`, значение — CLI Access Token.
-3. Workflow `.github/workflows/bot-deploy.yml` (в корне репозитория) задеплоит бота
-   автоматически при изменении файлов в `bot/tgcloud/` на `main`.
-
-## Безопасность
-
-- В коде нет ни одного токена — всё через `TGCLOUD_TOKEN` / `npx tgcloud login`.
-- HTTP API-токен бота (формат `123456:AA...`) для Serverless не нужен и в этом
-  каталоге не используется.
-- Если токен случайно попал в открытый доступ — немедленно отзовите его
-  (`/revoke` в @BotFather) и выпустите новый CLI Access Token.
+Никакие токены или секреты для этой процедуры не нужны и не должны передаваться.
