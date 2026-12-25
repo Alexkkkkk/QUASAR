@@ -215,3 +215,34 @@ test("completed update receipts are pruned after the retention window", async ()
   assert.equal(await storage.get("update:stale"), undefined);
   assert.equal((await storage.get("update:active")).status, "processing");
 });
+
+test("alarm cleanup rechecks an expired snapshot before deleting a concurrently renewed claim", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const key = "update:renewed";
+  await storage.put(key, {
+    status: "processing",
+    startedAt: Date.now() - 11 * 60 * 1000,
+    claimId: "expired-claim",
+  });
+  const originalList = storage.list.bind(storage);
+  let raced = false;
+  storage.list = async (options) => {
+    const snapshot = await originalList(options);
+    if (!raced) {
+      raced = true;
+      await storage.transaction(async (tx) => {
+        await tx.put(key, {
+          status: "processing",
+          startedAt: Date.now(),
+          claimId: "new-claim",
+        });
+      });
+    }
+    return snapshot;
+  };
+
+  await coordinator.alarm();
+  const current = await storage.get(key);
+  assert.equal(current?.status, "processing");
+  assert.equal(current?.claimId, "new-claim");
+});
