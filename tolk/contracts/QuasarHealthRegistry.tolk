@@ -124,8 +124,10 @@ fun onInternalMessage(in: InMessage) {
             assert (isSupportedHealthModule(msg.moduleId)) throw 2201;
             val old = healthRecord(s.modules, msg.moduleId);
             if (old == null) {
-                s.modules.set(
-                    msg.moduleId as int257,
+                s
+                    .modules
+                    .set(
+                        msg.moduleId as int257,
                     ModuleHealthRecord {
                         reporter: msg.reporter,
                         nonce: 0,
@@ -137,8 +139,10 @@ fun onInternalMessage(in: InMessage) {
                     }.toCell(),
                 );
             } else {
-                s.modules.set(
-                    msg.moduleId as int257,
+                s
+                    .modules
+                    .set(
+                        msg.moduleId as int257,
                     ModuleHealthRecord {
                         reporter: msg.reporter,
                         nonce: old.nonce,
@@ -176,7 +180,9 @@ fun onInternalMessage(in: InMessage) {
                 msg.invariantHash,
                 in.senderAddress,
             );
-            s.modules.set(
+            s
+                    .modules
+                    .set(
                 msg.moduleId as int257,
                 ModuleHealthRecord {
                     reporter: in.senderAddress,
