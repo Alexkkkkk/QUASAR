@@ -81,11 +81,15 @@ struct (0x51414903) SetAiPaused {
 
 struct (0x51414904) ActivateAiSigner {}
 
+// Owner can revoke a proposed signer before its delayed activation.
+struct (0x51414905) CancelAiSignerRotation {}
+
 type AllowedMessageToQuasarAiOracle =
     | SubmitAiAssessment
     | SetAiSigner
     | SetAiPaused
     | ActivateAiSigner
+    | CancelAiSignerRotation
 
 contract QuasarAIOracle {
     author: "QUASAR"
@@ -113,6 +117,14 @@ fun onInternalMessage(in: InMessage) {
             assert (s.pendingSignerPublicKey != 0) throw 2104;
             assert (blockchain.now() >= s.signerActivationAt) throw 2105;
             s.signerPublicKey = s.pendingSignerPublicKey;
+            s.pendingSignerPublicKey = 0;
+            s.signerActivationAt = 0;
+            s.save();
+        }
+        CancelAiSignerRotation => {
+            var s = QuasarAIOracleStorage.load();
+            assert (in.senderAddress == s.owner) throw 2106;
+            assert (s.pendingSignerPublicKey != 0) throw 2107;
             s.pendingSignerPublicKey = 0;
             s.signerActivationAt = 0;
             s.save();
