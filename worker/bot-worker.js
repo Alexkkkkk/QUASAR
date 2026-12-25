@@ -128,6 +128,7 @@ export default {
 };
 
 async function handleUpdate(update, env) {
+  if (update.chat_member) return trackChatMember(update.chat_member, env);
   if (update.pre_checkout_query) {
     const query = update.pre_checkout_query;
     const valid = isValidStarsInvoice(query);
@@ -197,6 +198,23 @@ async function handleUpdate(update, env) {
   const command = rawCommand?.startsWith("/")
     ? rawCommand.slice(1).split("@")[0].toLowerCase()
     : "";
+  const isGroupChat = message.chat.type === "group" || message.chat.type === "supergroup";
+  if (isGroupChat && message.new_chat_members?.length) {
+    for (const member of message.new_chat_members) {
+      if (member?.id && !member.is_bot) {
+        await trackGroupJoin(env, chatId, member, null);
+        await welcomeGroupMember(env, chatId, member, lang);
+      }
+    }
+  }
+  if (["growth", "invite", "content", "question", "publish", "cancelcontent"].includes(command)) {
+    if (!isGroupChat) {
+      return send(env, chatId, lang === "en"
+        ? "Use this command inside your QUASAR group."
+        : "Используйте эту команду внутри группы QUASAR.");
+    }
+    return handleGroupCommand(env, message, command, args, lang);
+  }
   if (command === "lang") {
     const next = args[0] === "en" ? "en" : "ru";
     await env.CACHE?.put(`lang:${chatId}`, next);
@@ -231,7 +249,8 @@ async function handleUpdate(update, env) {
     return broadcast(env, chatId, announcement, lang);
   }
   if (command) return send(env, chatId, t(lang, "help"));
-  if (text) return aiChatCommand(env, chatId, text, lang);
+  // Never let ordinary group conversation trigger unsolicited AI replies.
+  if (text && !isGroupChat) return aiChatCommand(env, chatId, text, lang);
 }
 
 async function render(command, chatId, lang, env) {
@@ -425,8 +444,213 @@ async function monitor(env) {
     );
   }
 }
+
+const GROUP_MEMBER_STATUSES = new Set(["creator", "administrator", "member"]);
+function isGroupChat(chat) {
+  return chat?.type === "group" || chat?.type === "supergroup";
+}
+function isTelegramMember(member) {
+  return GROUP_MEMBER_STATUSES.has(member?.status) ||
+    (member?.status === "restricted" && member?.is_member === true);
+}
+async function trackGroupMessage(env, message) {
+  if (!env.CACHE) return;
+  const chatId = message.chat.id;
+  const now = Date.now();
+  const key = `group:${chatId}`;
+  const record = (await env.CACHE.get(key, "json")) || {};
+  await env.CACHE.put(key, JSON.stringify({
+    firstSeen: record.firstSeen || now,
+    lastActivityAt: now,
+    messages: (record.messages || 0) + 1,
+  }));
+  const sender = message.from;
+  if (sender?.id && !sender.is_bot) {
+    await env.CACHE.put(`gactivity:${chatId}:${sender.id}`, JSON.stringify({
+      userId: sender.id,
+      lastSeen: now,
+    }), { expirationTtl: 30 * 24 * 60 * 60 });
+  }
+}
+async function trackGroupJoin(env, chatId, member, inviteLink) {
+  if (!env.CACHE || !member?.id) return { joined: false };
+  const key = `gmember:${chatId}:${member.id}`;
+  const previous = await env.CACHE.get(key, "json");
+  const now = Date.now();
+  const active = isTelegramMember(member);
+  if (!active) {
+    if (previous?.active) {
+      await env.CACHE.put(key, JSON.stringify({ ...previous, active: false, leftAt: now }));
+      return { joined: false, left: true };
+    }
+    return { joined: false };
+  }
+  if (previous?.active) return { joined: false };
+  const rawSource = inviteLink?.name || "direct";
+  const source = String(rawSource).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32) || "direct";
+  await env.CACHE.put(key, JSON.stringify({
+    userId: member.id,
+    firstJoinAt: previous?.firstJoinAt || now,
+    lastJoinAt: now,
+    leftAt: null,
+    active: true,
+    joins: (previous?.joins || 0) + 1,
+    source,
+  }));
+  await increment(env, `group:${chatId}:joins:${new Date(now).toISOString().slice(0, 10)}`);
+  await increment(env, `group:${chatId}:source:${source}`);
+  return { joined: true, source };
+}
+async function welcomeGroupMember(env, chatId, member, lang = "ru") {
+  if (!env.CACHE || !member?.id) return;
+  const key = `gmember:${chatId}:${member.id}`;
+  const record = await env.CACHE.get(key, "json");
+  if (!record?.active || record.welcomeSentAt) return;
+  const name = esc(member.first_name || (lang === "en" ? "there" : "друг"));
+  const message = lang === "en"
+    ? `👋 Welcome, <b>${name}</b>! This is the QUASAR community. Explore /about, /contracts and /help. QUASAR is a pre-launch TON testnet prototype; never send real funds.`
+    : `👋 Добро пожаловать, <b>${name}</b>! Это сообщество QUASAR. Начните с /about, /contracts и /help. QUASAR — предзапусковой прототип TON в testnet; не отправляйте реальные средства.`;
+  await send(env, chatId, message);
+  await env.CACHE.put(key, JSON.stringify({ ...record, welcomeSentAt: Date.now() }));
+}
+async function trackChatMember(update, env) {
+  if (!isGroupChat(update.chat) || !update.new_chat_member?.user?.id) return;
+  const chatId = update.chat.id;
+  const member = update.new_chat_member;
+  const result = await trackGroupJoin(env, chatId, member, update.invite_link);
+  if (isTelegramMember(member)) {
+    const lang = await getLang(env, chatId);
+    await welcomeGroupMember(env, chatId, member.user, lang);
+  }
+  return result;
+}
+async function isGroupAdmin(env, chatId, userId) {
+  if (!userId) return false;
+  try {
+    const result = await telegram(env, "getChatMember", { chat_id: chatId, user_id: userId });
+    return ["creator", "administrator"].includes(result.result?.status);
+  } catch {
+    return false;
+  }
+}
+async function handleGroupCommand(env, message, command, args, lang) {
+  const chatId = message.chat.id;
+  const userId = message.from?.id;
+  if (!(await isGroupAdmin(env, chatId, userId))) {
+    return send(env, chatId, lang === "en" ? "Only group admins can use this command." : "Эта команда доступна только администраторам группы.");
+  }
+  if (command === "growth") return groupGrowthReport(env, chatId, lang);
+  if (command === "invite") return createGroupInvite(env, chatId, args.join("-"), lang);
+  if (command === "content" || command === "question") {
+    return createGroupDraft(env, chatId, userId, args.join(" "), command, lang);
+  }
+  if (command === "publish") return publishGroupDraft(env, chatId, lang);
+  if (command === "cancelcontent") {
+    await env.CACHE?.delete(`group:draft:${chatId}`);
+    return send(env, chatId, lang === "en" ? "Pending draft deleted." : "Черновик удалён.");
+  }
+}
+async function createGroupInvite(env, chatId, campaign, lang) {
+  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
+  const name = String(campaign || `organic-${new Date().toISOString().slice(0, 10)}`)
+    .toLowerCase().replace(/[^a-z0-9_-]/g, "-").replace(/-+/g, "-").slice(0, 32);
+  try {
+    const result = await telegram(env, "createChatInviteLink", {
+      chat_id: chatId,
+      name,
+      expire_date: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      member_limit: 100,
+    });
+    const link = result.result?.invite_link;
+    if (!link) throw new Error("Telegram returned no invite link");
+    await env.CACHE.put(`ginvite:${chatId}:${encodeURIComponent(link)}`, JSON.stringify({
+      name, link, createdAt: Date.now(),
+    }), { expirationTtl: 31 * 24 * 60 * 60 });
+    return send(env, chatId, lang === "en"
+      ? `🔗 Campaign invite (<b>${esc(name)}</b>, up to 100 joins):\n<code>${esc(link)}</code>\nSource attribution is tracked when Telegram sends membership updates.`
+      : `🔗 Приглашение кампании (<b>${esc(name)}</b>, до 100 вступлений):\n<code>${esc(link)}</code>\nИсточник будет учитываться по событиям вступления Telegram.`);
+  } catch (error) {
+    console.error("group invite creation failed", error?.message || "unknown error");
+    return send(env, chatId, lang === "en" ? "Could not create an invite link. Check that the bot is an admin." : "Не удалось создать ссылку. Проверьте, что бот назначен администратором группы.");
+  }
+}
+async function groupGrowthReport(env, chatId, lang) {
+  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
+  let members = "n/a";
+  try {
+    const result = await telegram(env, "getChatMemberCount", { chat_id: chatId });
+    if (Number.isFinite(Number(result.result))) members = String(Number(result.result));
+  } catch {
+    // Keep the report useful when Telegram temporarily rejects the count request.
+  }
+  const memberKeys = await listAllKeys(env, `gmember:${chatId}:`);
+  let joins = 0;
+  let activeTracked = 0;
+  const sources = new Map();
+  for (const item of memberKeys) {
+    const record = await env.CACHE.get(item.name, "json");
+    joins += Number(record?.joins) || 0;
+    if (record?.active) activeTracked++;
+    if (record?.source) sources.set(record.source, (sources.get(record.source) || 0) + 1);
+  }
+  const activityKeys = await listAllKeys(env, `gactivity:${chatId}:`);
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  let active7d = 0;
+  for (const item of activityKeys) {
+    const record = await env.CACHE.get(item.name, "json");
+    if (record?.lastSeen >= cutoff) active7d++;
+  }
+  const group = (await env.CACHE.get(`group:${chatId}`, "json")) || {};
+  const topSources = [...sources.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const sourceText = topSources.length
+    ? topSources.map(([source, count]) => `• ${esc(source)}: ${count}`).join("\n")
+    : (lang === "en" ? "No attributed joins yet." : "Пока нет переходов с метками.");
+  return send(env, chatId, lang === "en"
+    ? `📈 <b>QUASAR group growth</b>\nMembers now: <b>${members}</b>\nTracked active members: <b>${activeTracked}</b>\nTracked joins: <b>${joins}</b>\nActive authors (7d): <b>${active7d}</b>\nMessages tracked: <b>${Number(group.messages) || 0}</b>\n\n<b>Invite sources</b>\n${sourceText}`
+    : `📈 <b>Рост группы QUASAR</b>\nУчастников сейчас: <b>${members}</b>\nОтслеживаемых активных: <b>${activeTracked}</b>\nВступлений учтено: <b>${joins}</b>\nАктивных авторов (7 дней): <b>${active7d}</b>\nСообщений учтено: <b>${Number(group.messages) || 0}</b>\n\n<b>Источники приглашений</b>\n${sourceText}`);
+}
+async function createGroupDraft(env, chatId, userId, topic, kind, lang) {
+  if (!env.AI || !env.CACHE) return send(env, chatId, lang === "en" ? "AI or storage is unavailable." : "AI или хранилище недоступны.");
+  if (!(await enforceBotAiLimit(env, chatId, lang, "group-content", 3))) return;
+  const subject = String(topic || (kind === "question" ? "TON, QUASAR и разработка сообщества" : "обновление проекта QUASAR"))
+    .trim().slice(0, 300);
+  const system = lang === "en"
+    ? "You are the QUASAR community editor. Write accurate, engaging Telegram community content. QUASAR is a pre-launch TON Jetton/DeFi prototype on testnet, not production, and unaudited. Never promise returns, imply an investment opportunity, invent metrics, claim mainnet launch, or ask for funds/seed phrases. Use plain text, concise paragraphs, and a friendly tone."
+    : "Ты редактор сообщества QUASAR. Пиши точные и интересные публикации для Telegram. QUASAR — предзапусковой прототип TON Jetton/DeFi в testnet, не production и без независимого аудита. Не обещай доходность, не называй проект инвестицией, не выдумывай метрики, не утверждай, что mainnet запущен, не проси деньги, seed-фразы или приватные ключи. Пиши простым текстом, короткими абзацами, дружелюбно.";
+  const instruction = kind === "question"
+    ? (lang === "en" ? `Create one thoughtful discussion question for the group about: ${subject}. Add one short context sentence. Maximum 500 characters.` : `Создай один содержательный вопрос для обсуждения в группе на тему: ${subject}. Добавь одно короткое пояснение. До 500 символов.`)
+    : (lang === "en" ? `Draft a useful Telegram post about: ${subject}. Include a clear hook and one question inviting genuine replies. Maximum 1200 characters.` : `Подготовь полезный пост для Telegram на тему: ${subject}. Добавь сильное начало и один вопрос, приглашающий к реальному обсуждению. До 1200 символов.`);
+  try {
+    const generated = await llm(env, [
+      { role: "system", content: system },
+      { role: "user", content: instruction },
+    ]);
+    const draft = String(generated || "").trim().slice(0, 2500);
+    if (!draft) throw new Error("AI returned an empty draft");
+    await env.CACHE.put(`group:draft:${chatId}`, JSON.stringify({
+      text: draft, kind, topic: subject, createdAt: Date.now(), createdBy: userId,
+    }), { expirationTtl: 24 * 60 * 60 });
+    return send(env, chatId, lang === "en"
+      ? `📝 <b>Unpublished draft</b> — ${kind === "question" ? "discussion prompt" : "post"}\n\n${esc(draft)}\n\nReview it, then send /publish to post or /cancelcontent to discard. Draft expires in 24 hours.`
+      : `📝 <b>Черновик, ещё не опубликован</b> — ${kind === "question" ? "вопрос для обсуждения" : "пост"}\n\n${esc(draft)}\n\nПроверьте текст, затем отправьте /publish для публикации или /cancelcontent для отмены. Черновик хранится 24 часа.`);
+  } catch (error) {
+    console.error("group content generation failed", error?.message || "unknown error");
+    return send(env, chatId, lang === "en" ? "Could not generate a draft. Try again later." : "Не удалось создать черновик. Попробуйте позже.");
+  }
+}
+async function publishGroupDraft(env, chatId, lang) {
+  const draft = await env.CACHE?.get(`group:draft:${chatId}`, "json");
+  if (!draft?.text) return send(env, chatId, lang === "en" ? "There is no pending draft." : "Нет ожидающего черновика.");
+  await send(env, chatId, esc(draft.text));
+  await env.CACHE.delete(`group:draft:${chatId}`);
+  return send(env, chatId, lang === "en" ? "✅ Draft published." : "✅ Черновик опубликован.");
+}
+
 async function track(env, message) {
   if (!env.CACHE) return;
+  if (message.chat.type === "group" || message.chat.type === "supergroup") {
+    return trackGroupMessage(env, message);
+  }
   const chatId = message.chat.id;
   const key = `user:${chatId}`;
   const now = Date.now();
