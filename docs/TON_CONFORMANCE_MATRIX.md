@@ -272,3 +272,25 @@ trace does not block principal settlement in the tested build, but fee revenue
 must not be assumed from this evidence. Any compatible future fee generation
 needs separate addresses and migration/release review. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
 [TON message handling](https://docs.ton.org/tolk/features/message-handling).
+
+
+## On-chain module health attestations — PR #544
+
+`QuasarHealthRegistry` is a separate append-by-nonce report registry for the
+five protocol module IDs: Master (1), DeFi (2), Staking (3), Referral (4), and
+AdminTimelock (5). The owner configures one reporter address per module. Reports
+are accepted only from that exact sender and only when the nonce increases, the
+status is 1 (healthy), 2 (degraded), or 3 (failed), and the check/expiry window
+is bounded by the configured maximum validity. The stored report hash is
+domain-separated and binds the registry address, module, reporter, nonce,
+timestamps, status, and invariant digest.
+
+The contract is a provenance/recency registry, **not** an on-chain test runner
+or an independent proof that the submitted invariant digest is true. Test
+execution remains in Acton emulation; a trusted reporter must derive its report
+from actual test/monitor evidence. Module-native reporter adapters and automatic
+cross-contract reporting are not implemented in this increment. No automatic
+pause or financial recovery is triggered by a failed report. Acton emulator
+tests cover reporter authorization, replay, expiry, rotation, unsupported
+module IDs, and status bounds. Build, ABI/wrapper synchronization, and generated
+hash verification remain CI acceptance gates. See `docs/TASKS.md` T-41.
