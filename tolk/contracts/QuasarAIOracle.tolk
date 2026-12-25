@@ -6,7 +6,7 @@ const QAI_DOMAIN: uint32 = 0x51534149 // "QSAI"
 const QAI_MAX_SCORE: uint16 = 10000
 const QAI_SIGNER_ROTATION_DELAY: uint32 = 86400 // 24-hour owner-controlled rotation delay
 
-struct AIOracleAssessment {
+struct AiOracleAssessment {
     nonce: uint64
     validUntil: uint32
     actionHash: uint256
@@ -16,7 +16,7 @@ struct AIOracleAssessment {
 }
 
 @overflow1023_policy("suppress")
-struct QuasarAIOracleStorage {
+struct QuasarAiOracleStorage {
     owner: address
     signerPublicKey: uint256
     pendingSignerPublicKey: uint256
@@ -25,22 +25,22 @@ struct QuasarAIOracleStorage {
     paused: bool
     lastNonce: uint64
     hasAssessment: bool
-    latest: AIOracleAssessment
+    latest: AiOracleAssessment
 }
 
-fun QuasarAIOracleStorage.load(): QuasarAIOracleStorage {
-    return QuasarAIOracleStorage.fromCell(contract.getData());
+fun QuasarAiOracleStorage.load(): QuasarAiOracleStorage {
+    return QuasarAiOracleStorage.fromCell(contract.getData());
 }
 
-fun QuasarAIOracleStorage.save(self) {
+fun QuasarAiOracleStorage.save(self) {
     contract.setData(self.toCell());
 }
 
-fun newQuasarAIOracleStorage(
+fun newQuasarAiOracleStorage(
     owner: address,
     signerPublicKey: uint256,
     maxValiditySeconds: uint32,
-): QuasarAIOracleStorage {
+): QuasarAiOracleStorage {
     return {
         owner,
         signerPublicKey,
@@ -95,7 +95,7 @@ contract QuasarAIOracle {
     author: "QUASAR"
     version: "1.0.0-ai-attestation"
     description: "QUASAR signed AI risk attestation registry"
-    storage: QuasarAIOracleStorage
+    storage: QuasarAiOracleStorage
     incomingMessages: AllowedMessageToQuasarAiOracle
 }
 
@@ -103,7 +103,7 @@ fun onInternalMessage(in: InMessage) {
     val msg = lazy AllowedMessageToQuasarAiOracle.fromSlice(in.body);
     match (msg) {
         SetAiSigner => {
-            var s = QuasarAIOracleStorage.load();
+            var s = QuasarAiOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2100;
             assert (msg.publicKey != 0) throw 2101;
             assert (msg.publicKey != s.signerPublicKey) throw 2102;
@@ -112,7 +112,7 @@ fun onInternalMessage(in: InMessage) {
             s.save();
         }
         ActivateAiSigner => {
-            var s = QuasarAIOracleStorage.load();
+            var s = QuasarAiOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2103;
             assert (s.pendingSignerPublicKey != 0) throw 2104;
             assert (blockchain.now() >= s.signerActivationAt) throw 2105;
@@ -122,7 +122,7 @@ fun onInternalMessage(in: InMessage) {
             s.save();
         }
         CancelAiSignerRotation => {
-            var s = QuasarAIOracleStorage.load();
+            var s = QuasarAiOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2106;
             assert (s.pendingSignerPublicKey != 0) throw 2107;
             s.pendingSignerPublicKey = 0;
@@ -130,13 +130,13 @@ fun onInternalMessage(in: InMessage) {
             s.save();
         }
         SetAiPaused => {
-            var s = QuasarAIOracleStorage.load();
+            var s = QuasarAiOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2110;
             s.paused = msg.paused;
             s.save();
         }
         SubmitAiAssessment => {
-            var s = QuasarAIOracleStorage.load();
+            var s = QuasarAiOracleStorage.load();
             assert (!s.paused) throw 2120;
             assert (s.signerPublicKey != 0) throw 2121;
             assert (msg.nonce > s.lastNonce) throw 2122;
@@ -180,17 +180,17 @@ fun onInternalMessage(in: InMessage) {
     }
 }
 
-get fun getLatestAIAssessment(): (bool, AIOracleAssessment) {
-    val s = QuasarAIOracleStorage.load();
+get fun getLatestAIAssessment(): (bool, AiOracleAssessment) {
+    val s = QuasarAiOracleStorage.load();
     return (s.hasAssessment, s.latest);
 }
 
 get fun getAIOracleConfig(): (address, uint256, uint32, bool, uint64) {
-    val s = QuasarAIOracleStorage.load();
+    val s = QuasarAiOracleStorage.load();
     return (s.owner, s.signerPublicKey, s.maxValiditySeconds, s.paused, s.lastNonce);
 }
 
 get fun getPendingAISigner(): (uint256, uint32, uint32) {
-    val s = QuasarAIOracleStorage.load();
+    val s = QuasarAiOracleStorage.load();
     return (s.pendingSignerPublicKey, s.signerActivationAt, QAI_SIGNER_ROTATION_DELAY);
 }
