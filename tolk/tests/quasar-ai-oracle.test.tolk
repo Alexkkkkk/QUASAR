@@ -1,12 +1,242 @@
+import "@acton/emulation/network"
+import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAIOracle"
+import "@wrappers/QuasarAIOracle.gen"
 
-fun aiOracleTestOwner(): address {
-    return address("0:1111111111111111111111111111111111111111111111111111111111111111");
+fun setupAiOracle(): (QuasarAIOracle, Treasury, Treasury) {
+    val owner = testing.treasury("ai-oracle-owner");
+    val outsider = testing.treasury("ai-oracle-outsider");
+    val oracle = QuasarAIOracle.fromStorage(
+        newQuasarAiOracleStorage(owner.address, 123456789, 300),
+    );
+
+    // Initialize the contract with an owner-authenticated message. The oracle
+    // intentionally has no asset-moving deploy path or implicit AI authority.
+    val initialized = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: { workchain: oracle.address.getWorkchain(), stateInit: oracle.stateInit! },
+            body: SetAiPaused { paused: true },
+        }),
+    );
+    expect(initialized).toHaveSuccessfulTx<SetAiPaused>({
+        from: owner.address,
+        to: oracle.address,
+    });
+
+    return (oracle, owner, outsider);
+}
+
+fun sendAiOracleMessage<TMessage>(
+    sender: address,
+    oracle: QuasarAIOracle,
+    body: TMessage,
+) {
+    net.send(
+        sender,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body,
+        }),
+    );
+}
+
+get fun `test AI oracle: only owner can propose a signer rotation`() {
+    val (oracle, owner, outsider) = setupAiOracle();
+    val forged = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiSigner { publicKey: 987654321 },
+        }),
+    );
+    expect(forged).toHaveFailedTx<SetAiSigner>({
+        from: outsider.address,
+        to: oracle.address,
+        exitCode: 2100,
+    });
+
+    val proposal = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiSigner { publicKey: 987654321 },
+        }),
+    );
+    expect(proposal).toHaveSuccessfulTx<SetAiSigner>({
+        from: owner.address,
+        to: oracle.address,
+    });
+}
+
+get fun `test AI oracle: signer activation is delayed and owner controlled`() {
+    testing.setNow(1000);
+    val (oracle, owner, outsider) = setupAiOracle();
+
+    val proposal = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiSigner { publicKey: 987654321 },
+        }),
+    );
+    expect(proposal).toHaveSuccessfulTx<SetAiSigner>({ to: oracle.address });
+
+    val earlyActivation = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: ActivateAiSigner {},
+        }),
+    );
+    expect(earlyActivation).toHaveFailedTx<ActivateAiSigner>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2105,
+    });
+
+    val forgedActivation = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: ActivateAiSigner {},
+        }),
+    );
+    expect(forgedActivation).toHaveFailedTx<ActivateAiSigner>({
+        from: outsider.address,
+        to: oracle.address,
+        exitCode: 2103,
+    });
+
+    testing.setNow(87400);
+    val activation = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: ActivateAiSigner {},
+        }),
+    );
+    expect(activation).toHaveSuccessfulTx<ActivateAiSigner>({
+        from: owner.address,
+        to: oracle.address,
+    });
+
+    val duplicate = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiSigner { publicKey: 987654321 },
+        }),
+    );
+    expect(duplicate).toHaveFailedTx<SetAiSigner>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2102,
+    });
+}
+
+get fun `test AI oracle: owner can cancel pending signer rotation and outsider cannot`() {
+    val (oracle, owner, outsider) = setupAiOracle();
+
+    val proposal = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiSigner { publicKey: 987654321 },
+        }),
+    );
+    expect(proposal).toHaveSuccessfulTx<SetAiSigner>({ to: oracle.address });
+
+    val forgedCancellation = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: CancelAiSignerRotation {},
+        }),
+    );
+    expect(forgedCancellation).toHaveFailedTx<CancelAiSignerRotation>({
+        from: outsider.address,
+        to: oracle.address,
+        exitCode: 2106,
+    });
+
+    val cancellation = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: CancelAiSignerRotation {},
+        }),
+    );
+    expect(cancellation).toHaveSuccessfulTx<CancelAiSignerRotation>({
+        from: owner.address,
+        to: oracle.address,
+    });
+
+    val activationAfterCancellation = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: ActivateAiSigner {},
+        }),
+    );
+    expect(activationAfterCancellation).toHaveFailedTx<ActivateAiSigner>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2104,
+    });
+}
+
+get fun `test AI oracle: cancellation without a pending signer is rejected`() {
+    val (oracle, owner, _) = setupAiOracle();
+    val cancellation = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: CancelAiSignerRotation {},
+        }),
+    );
+    expect(cancellation).toHaveFailedTx<CancelAiSignerRotation>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2107,
+    });
 }
 
 get fun `test AI oracle: new storage starts paused with no pending signer`() {
-    val storage = newQuasarAiOracleStorage(aiOracleTestOwner(), 123456789, 300);
+    val storage = newQuasarAiOracleStorage(
+        address("0:1111111111111111111111111111111111111111111111111111111111111111"),
+        123456789,
+        300,
+    );
     expect(storage.paused).toEqual(true);
     expect(storage.signerPublicKey).toEqual(123456789);
     expect(storage.pendingSignerPublicKey).toEqual(0);
@@ -23,9 +253,9 @@ get fun `test AI oracle: new storage starts paused with no pending signer`() {
 get fun `test AI oracle: signer proposal and activation have distinct stable opcodes`() {
     val proposal = SetAiSigner { publicKey: 0x123456789abcdef };
     val activation = ActivateAiSigner {};
+    val cancellation = CancelAiSignerRotation {};
     var proposalWire = proposal.toCell().beginParse();
     var activationWire = activation.toCell().beginParse();
-    val cancellation = CancelAiSignerRotation {};
     var cancellationWire = cancellation.toCell().beginParse();
 
     expect(proposalWire.loadUint(32)).toEqual(0x51414902);
