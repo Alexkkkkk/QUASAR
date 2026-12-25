@@ -195,7 +195,7 @@ function connectRealtime(store: BalanceStore, walletAddress?: string): void {
           if (typeof status === 'string' && allowed.includes(status as FeedStatus)) {
             publish(store, {
               ...store.state,
-              feedStatus: status,
+              feedStatus: status as FeedStatus,
               feedError: typeof message.error === 'string' ? message.error : null,
             });
           }
