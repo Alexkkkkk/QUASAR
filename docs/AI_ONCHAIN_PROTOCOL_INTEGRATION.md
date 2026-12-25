@@ -100,6 +100,6 @@ Every consumer recomputes the payload hash and validates its own limits. The con
 
 ## Current status
 
-- Implemented: isolated signed-attestation registry and delayed owner-controlled signer rotation in PR #544.
-- Not yet implemented: protocol-wide controller, module adapters, off-chain quorum signer, deployment, and end-to-end testnet verification.
+- Implemented in PR #544: isolated signed AI attestation registry, delayed owner-controlled signer rotation, and a separate owner-configured on-chain module health attestation registry with replay/expiry checks.
+- Not yet implemented: protocol-wide AI controller, AI module adapters, automatic health reporter adapters in the five modules, off-chain quorum signer, deployment, and end-to-end testnet verification.
 - Do not merge or deploy the architecture as complete until all acceptance gates above pass.
