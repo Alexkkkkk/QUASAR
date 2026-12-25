@@ -106,11 +106,11 @@ export function useAddressBalances(
         })
         .catch((reason: unknown) => {
           if (!cancelled) {
-            setState({
-              data: null,
+            setState((previous) => ({
+              data: previous.data,
               loading: false,
               error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-            });
+            }));
           }
         });
     };
