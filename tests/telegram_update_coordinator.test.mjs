@@ -91,6 +91,30 @@ test("Durable Object atomically rejects a concurrent duplicate and acknowledges 
   }
 });
 
+test("completing one update does not postpone another active update's recovery alarm", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const originalFetch = globalThis.fetch;
+  const activeStartedAt = Date.now();
+  await storage.put("update:active", {
+    status: "processing",
+    startedAt: activeStartedAt,
+    claimId: "still-running",
+  });
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+
+  try {
+    assert.equal((await coordinator.fetch(makeRequest(126))).status, 200);
+    assert.ok(storage.alarmAt <= activeStartedAt + 10 * 60 * 1000);
+    assert.ok(storage.alarmAt < Date.now() + 24 * 60 * 60 * 1000);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("recovery alarm is armed before handler execution so an abandoned claim can be reclaimed", async () => {
   const { coordinator, storage } = makeCoordinator();
   const originalFetch = globalThis.fetch;
