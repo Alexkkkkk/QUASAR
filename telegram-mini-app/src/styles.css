@@ -423,3 +423,7 @@ html { scroll-padding-top: 18px; }
 @media (min-width: 760px) { .mobile-dock { bottom: 18px; } }
 @media (max-width: 560px) { .app-shell { padding-bottom: 100px; } }
 @media (prefers-reduced-motion: reduce) { .mobile-dock a { transition: none; } }
+
+.balance-value.balance-warning { color: var(--gold); }
+.mobile-dock a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.mobile-dock a:focus-visible small { color: var(--cyan); }
