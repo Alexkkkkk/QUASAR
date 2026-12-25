@@ -97,7 +97,8 @@ export class TelegramUpdateCoordinator {
   async scheduleNextAlarm() {
     const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
-    let nextAlarmAt = Infinity;
+    const existingAlarm = await this.state.storage.getAlarm();
+    let nextAlarmAt = existingAlarm ?? Infinity;
     for (const value of records.values()) {
       if (value?.status === "processing" && Number.isFinite(value.startedAt)) {
         nextAlarmAt = Math.min(nextAlarmAt, value.startedAt + UPDATE_LEASE_MS);
