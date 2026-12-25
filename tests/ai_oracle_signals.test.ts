@@ -57,7 +57,7 @@ test("risk telemetry is included as deterministic context and cannot be understa
   assert.ok(result.confidence <= result.signalAnalysis.confidence);
 });
 
-test("critical high-risk telemetry requests a one-way pause without calling the model", async () => {
+test("critical telemetry requests a signed pause without model inference", async () => {
   const { provider, requests } = fakeProvider();
   const result = await requestOracleDecision(provider, "review risk", {
     observations: observations({ drawdown: true }),
