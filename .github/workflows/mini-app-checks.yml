@@ -1,0 +1,76 @@
+name: Telegram Mini App checks
+
+on:
+  pull_request:
+    paths:
+      - 'telegram-mini-app/**'
+      - '.github/workflows/mini-app-checks.yml'
+      - '.github/workflows/mini-app-deploy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'telegram-mini-app/**'
+      - '.github/workflows/mini-app-checks.yml'
+      - '.github/workflows/mini-app-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mini-app-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke:
+    name: Build, typecheck and AI smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: telegram-mini-app/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: telegram-mini-app
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        working-directory: telegram-mini-app
+        run: npm run typecheck
+
+      - name: Local AI regression smoke tests
+        working-directory: telegram-mini-app
+        run: npm run ai:smoke
+
+      - name: Production build
+        working-directory: telegram-mini-app
+        run: npm run build
+
+      - name: Verify deployable output
+        working-directory: telegram-mini-app
+        run: |
+          test -s dist/index.html
+          test -s dist/tonconnect-manifest.json
+          test -s dist/quasar-icon.png
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const manifest = JSON.parse(fs.readFileSync('dist/tonconnect-manifest.json', 'utf8'));
+          if (manifest.url !== 'https://quasar-mini-app.pages.dev') {
+            throw new Error(`Unexpected TON Connect origin: ${manifest.url}`);
+          }
+          if (manifest.iconUrl !== 'https://quasar-mini-app.pages.dev/quasar-icon.png') {
+            throw new Error(`Unexpected TON Connect icon URL: ${manifest.iconUrl}`);
+          }
+          const html = fs.readFileSync('dist/index.html', 'utf8');
+          if (!html.includes('<div id="root">')) throw new Error('React root element is missing');
+          console.log('Mini App output and TON Connect manifest are valid');
+          NODE
