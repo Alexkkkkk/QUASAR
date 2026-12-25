@@ -107,8 +107,8 @@ fun onInternalMessage(in: InMessage) {
             assert (msg.nonce > s.lastNonce) throw 2122;
             assert (msg.riskScore <= QAI_MAX_SCORE) throw 2123;
             assert (msg.confidence <= QAI_MAX_SCORE) throw 2124;
-            assert (msg.validUntil >= now()) throw 2125;
-            assert (msg.validUntil <= now() + s.maxValiditySeconds) throw 2126;
+            assert (msg.validUntil >= blockchain.now()) throw 2125;
+            assert (msg.validUntil <= blockchain.now() + s.maxValiditySeconds) throw 2126;
 
             // Bind the signature to this contract, protocol domain, exact action,
             // model version, score, confidence, nonce and expiry. This prevents
