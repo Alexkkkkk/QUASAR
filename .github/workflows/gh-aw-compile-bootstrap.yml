@@ -3,7 +3,7 @@ name: QUASAR Agentic workflow compiler bootstrap
 on:
   push:
     branches:
-      - fix/gh-aw-automation-main
+      - main
     paths:
       - ".github/workflows/quasar-ci-doctor.md"
       - ".github/workflows/quasar-issue-triage.md"
@@ -12,14 +12,13 @@ on:
 permissions:
   contents: read
 
- # Recompile after source and lockfile updates on this branch.
 concurrency:
   group: quasar-gh-aw-compile-bootstrap
   cancel-in-progress: false
 
 jobs:
   compile:
-    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/fix/gh-aw-automation-main'
+    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
