@@ -183,7 +183,7 @@ function connectRealtime(store: BalanceStore, walletAddress?: string): void {
           if (next.type === 'trace_invalidated' && next.trace_external_hash_norm) {
             publish(store, {
               ...store.state,
-              events: store.state.events.filter((item) => item.trace_external_hash_norm !== next.trace_external_hash_norm),
+              events: [next, ...store.state.events.filter((item) => item.trace_external_hash_norm !== next.trace_external_hash_norm)].slice(0, 60),
             });
           } else if (typeof next.event_id === 'string') {
             const events = [next, ...store.state.events.filter((item) => item.event_id !== next.event_id)].slice(0, 60);
