@@ -23,6 +23,7 @@ import {
   requestOracleDecision,
   runKeygenCommand,
   runSignCommand,
+  validateSignedDecisionTtl,
   resolveGrokApiKey,
   type FetchLike,
   type OracleProvider,
@@ -495,4 +496,15 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
   const signed = JSON.parse(out.join("\n")) as { nonce: string; signature: string };
   assert.equal(signed.nonce, "2");
   assert.match(signed.signature, /^[0-9a-f]{128}$/);
+});
+
+
+test("signed AI decision TTL is bounded to the on-chain 15-minute window", () => {
+  assert.doesNotThrow(() => validateSignedDecisionTtl(1));
+  assert.doesNotThrow(() => validateSignedDecisionTtl(600));
+  assert.doesNotThrow(() => validateSignedDecisionTtl(900));
+  assert.throws(() => validateSignedDecisionTtl(0), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(-1), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(901), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(1.5), /TTL must be an integer/);
 });
