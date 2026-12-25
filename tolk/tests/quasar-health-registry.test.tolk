@@ -1,0 +1,325 @@
+import "@acton/emulation/network"
+import "@acton/emulation/testing"
+import "@acton/testing/expect"
+import "@contracts/QuasarHealthRegistry"
+import "@wrappers/QuasarHealthRegistry.gen"
+
+struct HealthRegistryFixture {
+    registry: QuasarHealthRegistry
+    owner: Treasury
+    reporter: Treasury
+    outsider: Treasury
+}
+
+fun setupHealthRegistry(): HealthRegistryFixture {
+    testing.setNow(1000);
+    val owner = testing.treasury("health-registry-owner");
+    val reporter = testing.treasury("health-registry-master-reporter");
+    val outsider = testing.treasury("health-registry-outsider");
+    val registry = QuasarHealthRegistry.fromStorage(
+        newQuasarHealthRegistryStorage(owner.address, 300),
+    );
+    val initialized = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: { workchain: registry.address.getWorkchain(), stateInit: registry.stateInit! },
+            body: SetHealthReporter {
+                moduleId: 1,
+                reporter: reporter.address,
+            },
+        }),
+    );
+    expect(initialized).toHaveSuccessfulTx<SetHealthReporter>({
+        from: owner.address,
+        to: registry.address,
+    });
+    return {
+        registry,
+        owner,
+        reporter,
+        outsider,
+    };
+}
+
+get fun `test health registry: only owner can configure module reporters`() {
+    val fixture = setupHealthRegistry();
+    val forged = net.send(
+        fixture.outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 2,
+                reporter: fixture.outsider.address,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<SetHealthReporter>({
+        from: fixture.outsider.address,
+        to: fixture.registry.address,
+        exitCode: 2200,
+    });
+}
+
+get fun `test health registry: only configured reporter can submit an attestation`() {
+    val fixture = setupHealthRegistry();
+    val forged = net.send(
+        fixture.outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x1234,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<SubmitModuleHealth>({
+        from: fixture.outsider.address,
+        to: fixture.registry.address,
+        exitCode: 2213,
+    });
+
+    val accepted = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x1234,
+            },
+        }),
+    );
+    expect(accepted).toHaveSuccessfulTx<SubmitModuleHealth>({
+        from: fixture.reporter.address,
+        to: fixture.registry.address,
+    });
+    val record = fixture.registry.getModuleHealth(1);
+    expect(record != null).toBeTrue();
+    expect(record.nonce).toEqual(1);
+    expect(record.status).toEqual(1);
+    expect(record.invariantHash).toEqual(0x1234);
+    expect(record.reportHash != 0).toBeTrue();
+}
+
+get fun `test health registry: repeated nonce is rejected`() {
+    val fixture = setupHealthRegistry();
+    val first = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 7,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x11,
+            },
+        }),
+    );
+    expect(first).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val replay = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 7,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 3,
+                invariantHash: 0x22,
+            },
+        }),
+    );
+    expect(replay).toHaveFailedTx<SubmitModuleHealth>({
+        from: fixture.reporter.address,
+        to: fixture.registry.address,
+        exitCode: 2214,
+    });
+    expect(fixture.registry.getModuleHealth(1).status).toEqual(1);
+}
+
+get fun `test health registry: expired and overlong reports are rejected`() {
+    val fixture = setupHealthRegistry();
+    val expired = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 700,
+                validUntil: 999,
+                status: 1,
+                invariantHash: 0x11,
+            },
+        }),
+    );
+    expect(expired).toHaveFailedTx<SubmitModuleHealth>({
+        to: fixture.registry.address,
+        exitCode: 2217,
+    });
+
+    val overlong = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1400,
+                status: 1,
+                invariantHash: 0x11,
+            },
+        }),
+    );
+    expect(overlong).toHaveFailedTx<SubmitModuleHealth>({
+        to: fixture.registry.address,
+        exitCode: 2219,
+    });
+}
+
+get fun `test health registry: reporter rotation preserves nonce and revokes old reporter`() {
+    val fixture = setupHealthRegistry();
+    val first = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 3,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x11,
+            },
+        }),
+    );
+    expect(first).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val nextReporter = testing.treasury("health-registry-next-reporter");
+    val rotated = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 1,
+                reporter: nextReporter.address,
+            },
+        }),
+    );
+    expect(rotated).toHaveSuccessfulTx<SetHealthReporter>({ to: fixture.registry.address });
+
+    val oldReporter = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 4,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 3,
+                invariantHash: 0x22,
+            },
+        }),
+    );
+    expect(oldReporter).toHaveFailedTx<SubmitModuleHealth>({
+        from: fixture.reporter.address,
+        to: fixture.registry.address,
+        exitCode: 2213,
+    });
+
+    val newReport = net.send(
+        nextReporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 4,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 3,
+                invariantHash: 0x22,
+            },
+        }),
+    );
+    expect(newReport).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+    expect(fixture.registry.getModuleHealth(1).nonce).toEqual(4);
+    expect(fixture.registry.getModuleHealth(1).status).toEqual(3);
+}
+
+get fun `test health registry: unsupported module IDs and statuses are rejected`() {
+    val fixture = setupHealthRegistry();
+    val unsupported = net.send(
+        fixture.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SetHealthReporter {
+                moduleId: 6,
+                reporter: fixture.reporter.address,
+            },
+        }),
+    );
+    expect(unsupported).toHaveFailedTx<SetHealthReporter>({
+        to: fixture.registry.address,
+        exitCode: 2201,
+    });
+
+    val invalidStatus = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 0,
+                invariantHash: 0x11,
+            },
+        }),
+    );
+    expect(invalidStatus).toHaveFailedTx<SubmitModuleHealth>({
+        to: fixture.registry.address,
+        exitCode: 2215,
+    });
+}
