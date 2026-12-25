@@ -98,7 +98,10 @@ export class TelegramUpdateCoordinator {
     const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
     const existingAlarm = await this.state.storage.getAlarm();
-    let nextAlarmAt = existingAlarm ?? Infinity;
+    // An alarm that has already fired must not be promoted to a fresh
+    // near-immediate alarm when there are no remaining receipts.
+    let nextAlarmAt =
+      Number.isFinite(existingAlarm) && existingAlarm > now ? existingAlarm : Infinity;
     for (const value of records.values()) {
       if (value?.status === "processing" && Number.isFinite(value.startedAt)) {
         nextAlarmAt = Math.min(nextAlarmAt, value.startedAt + UPDATE_LEASE_MS);
