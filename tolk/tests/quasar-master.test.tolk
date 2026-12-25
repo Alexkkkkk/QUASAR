@@ -172,6 +172,47 @@ get fun `test quasar master: signed AI authority begins disabled and uninitializ
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
 }
 
+get fun `test quasar master: signed AI decisions reject validity windows longer than 15 minutes`() {
+    testing.setNow(1000);
+    val (master, owner) = setupMaster();
+    val relayer = testing.treasury("quasar-master-ai-ttl-relayer");
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: 1 },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    val tooFar = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1901,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: 0,
+            },
+        }),
+    );
+    expect(tooFar).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+    expect(master.getAiNonce()).toEqual(0);
+    expect(master.getAiSignedDecisionCount()).toEqual(0);
+}
+
 get fun `test quasar master TEP-89: addr_none owner receives addr_none wallet response`() {
     val (master, _) = setupMaster();
     val requester = testing.treasury("quasar-master-discovery-requester");
