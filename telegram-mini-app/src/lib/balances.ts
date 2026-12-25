@@ -24,8 +24,10 @@ type BalancesPayloadInput = {
 function isAddressBalance(value: unknown): value is AddressBalance {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Record<string, unknown>;
-  return (candidate.ton === null || typeof candidate.ton === 'string')
-    && (candidate.qsr === null || typeof candidate.qsr === 'string');
+  const validAmount = (amount: unknown) => amount === null
+    || (typeof amount === 'string' && /^\d+$/.test(amount));
+  return validAmount(candidate.ton) && validAmount(candidate.qsr)
+    && (candidate.error === undefined || typeof candidate.error === 'string');
 }
 
 export async function fetchAddressBalances(walletAddress?: string): Promise<BalancesPayload> {
@@ -106,11 +108,11 @@ export function useAddressBalances(
         })
         .catch((reason: unknown) => {
           if (!cancelled) {
-            setState({
-              data: null,
+            setState((previous) => ({
+              data: previous.data,
               loading: false,
               error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-            });
+            }));
           }
         });
     };

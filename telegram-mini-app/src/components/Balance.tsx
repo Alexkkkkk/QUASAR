@@ -9,15 +9,29 @@ interface BalanceValueProps {
 }
 
 export function BalanceValue({ ton, qsr = null, loading, error, showQsr = false }: BalanceValueProps) {
-  if (loading) {
-    return <span className="balance-value balance-pending">загружаю…</span>;
-  }
   if (ton === null) {
-    return <span className="balance-value balance-error" title={error ?? 'Баланс недоступен'}>н/д</span>;
+    if (loading) return <span className="balance-value balance-pending" role="status">загружаю…</span>;
+    return (
+      <span className="balance-value balance-error" role="status" title={error ?? 'Баланс недоступен'}>
+        {error ? 'н/д · ошибка RPC' : 'н/д'}
+      </span>
+    );
   }
-  const parts = [`${formatTonAmount(ton)} TON`];
-  if (showQsr && qsr !== null) parts.push(`${formatTonAmount(qsr)} QSR`);
-  return <span className="balance-value">{parts.join(' · ')}</span>;
+
+  let parts: string[];
+  try {
+    parts = [`${formatTonAmount(ton)} TON`];
+    if (showQsr && qsr !== null) parts.push(`${formatTonAmount(qsr)} QSR`);
+  } catch {
+    return <span className="balance-value balance-error" role="status" title="Сервер вернул некорректное значение баланса">ошибка данных</span>;
+  }
+
+  return (
+    <span className={`balance-value${error ? ' balance-warning' : ''}`} role="status"
+      title={error ? `Показан последний успешный баланс. ${error}` : loading ? 'Показан последний баланс; выполняется обновление' : 'Последний успешно полученный баланс'}>
+      {parts.join(' · ')}{loading ? ' · обновление…' : error ? ' · кэш' : ''}
+    </span>
+  );
 }
 
 interface BalanceChipProps extends BalanceValueProps {

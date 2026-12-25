@@ -379,3 +379,51 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .insight-tone-warn { color: var(--gold, #ffc987); }
 .insight-tone-alert { color: var(--danger, #ffb084); }
 .insight-tone-idle { color: inherit; opacity: .6; }
+
+
+/* Mobile-first navigation dock for Telegram Mini App */
+html { scroll-padding-top: 18px; }
+#wallet, #protocol, #ai, #monitoring { scroll-margin-top: 18px; }
+.mobile-dock {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  width: min(calc(100vw - 24px), 520px);
+  padding: 7px;
+  border: 1px solid rgba(151, 177, 232, .2);
+  border-radius: 18px;
+  background: rgba(9, 15, 29, .88);
+  box-shadow: 0 12px 44px rgba(0, 0, 0, .42), inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.mobile-dock a {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 46px;
+  border-radius: 12px;
+  color: #8f9bb7;
+  transition: color .18s ease, background .18s ease;
+}
+.mobile-dock a:active, .mobile-dock a:hover {
+  color: var(--cyan);
+  background: rgba(119, 228, 241, .1);
+}
+.mobile-dock a span { font-size: 17px; line-height: 1; }
+.mobile-dock a small { font: 8px var(--mono); letter-spacing: .02em; }
+@media (min-width: 760px) { .mobile-dock { bottom: 18px; } }
+@media (max-width: 560px) { .app-shell { padding-bottom: 100px; } }
+@media (prefers-reduced-motion: reduce) { .mobile-dock a { transition: none; } }
+
+.balance-value.balance-warning { color: var(--gold); }
+.mobile-dock a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.mobile-dock a:focus-visible small { color: var(--cyan); }

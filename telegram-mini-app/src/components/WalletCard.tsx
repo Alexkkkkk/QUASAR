@@ -25,9 +25,10 @@ export function WalletCard() {
   const restored = useIsConnectionRestored();
   const [tonConnectUI] = useTonConnectUI();
   const [message, setMessage] = useState('');
+  const [balanceRefreshKey, setBalanceRefreshKey] = useState(0);
   const chain = wallet?.account.chain;
   const isTestnet = chain === '-3';
-  const balances = useAddressBalances(Boolean(address), address || undefined);
+  const balances = useAddressBalances(Boolean(address), address || undefined, 60_000, balanceRefreshKey);
   const walletBalance = address ? balances.data?.balances[address] : undefined;
 
   const copyAddress = async () => {
@@ -92,9 +93,19 @@ export function WalletCard() {
           </div>
           {!isTestnet && <p className="network-warning">QUASAR работает в testnet. Сеть кошелька не совпадает; доступных транзакций в приложении нет.</p>}
           <div className="wallet-actions">
-            <button type="button" className="disconnect-button" onClick={() => void disconnect()}>Отключить кошелёк</button>
-            <span className="wallet-safety">Ключи остаются в вашем кошельке</span>
+            <button
+              type="button"
+              className="refresh-button"
+              onClick={() => setBalanceRefreshKey((value) => value + 1)}
+              disabled={balances.loading}
+            >
+              {balances.loading ? 'Обновляю…' : '↻ Обновить баланс'}
+            </button>
+            <button type="button" className="disconnect-button" onClick={() => void disconnect()}>Отключить</button>
           </div>
+          {balances.error && walletBalance && (
+            <span className="wallet-safety" role="status">Показан последний полученный баланс. Обновление не удалось: {balances.error}</span>
+          )}
           {message && <span className="inline-message" role="status">{message}</span>}
         </div>
       ) : (
