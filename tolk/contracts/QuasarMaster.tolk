@@ -3388,8 +3388,7 @@ fun onInternalMessage(in: InMessage) {
             var s = QuasarMasterStorage.load();
             val now = blockchain.now();
             assert (
-                s.ai.aiEnabled && s.ai.aiOraclePubKey != 0 &&
-                msg.validUntil >= now &&
+                s.ai.aiEnabled && s.ai.aiOraclePubKey != 0 && msg.validUntil >= now &&
                 msg.validUntil <= now + MAX_AI_DECISION_TTL_SECONDS &&
                 msg.nonce > s.ai.aiNonce
             ) throw 1230;
