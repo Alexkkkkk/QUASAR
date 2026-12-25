@@ -860,3 +860,28 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     требуют скачанного toolchain.
   - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
     на pinned Acton 1.2.1.
+
+
+- [~] **T-41 On-chain health attestation registry для пяти модулей.**
+  - Добавлен `tolk/contracts/QuasarHealthRegistry.tolk` и регистрация в
+    `tolk/Acton.toml`. Реестр принимает отчёты только от owner-configured
+    reporter адресов для Master, DeFi, Staking, Referral и AdminTimelock;
+    проверяет module ID, sender, возрастающий nonce, status и ограниченное
+    окно checkedAt/validUntil; сохраняет invariantHash и domain-separated
+    reportHash. Reporter rotation сохраняет nonce и немедленно отзывает старый
+    адрес. Никаких переводов, mint/burn или управляющих команд у реестра нет.
+  - Транзакционные регрессии: owner-only reporter configuration, spoofed
+    reporter, accepted report, nonce replay, expiry/overlong report,
+    reporter rotation, unsupported module и invalid status в
+    `tolk/tests/quasar-health-registry.test.tolk`.
+  - Граница доверия: Acton выполняет реальные тестовые сценарии off-chain;
+    on-chain реестр хранит ограниченные attestations о результате. Он не
+    исполняет тестовый код и не может независимо доказать корректность
+    произвольного invariantHash. Автоматические reporter adapters в пяти
+    модулях, независимый монитор и deployment не входят в этот increment.
+  - Приёмка: Acton 1.2.1 build/test, ABI/wrapper snapshot и build-hash
+    synchronization должны пройти на CI; до этого implementation считается
+    предварительной. Изменение добавляет новый контракт и меняет артефакты
+    сборки; адреса нового поколения должны вычисляться только из проверенных
+    артефактов. Источники: [Tolk message handling](https://docs.ton.org/tolk/features/message-handling),
+    [TON internal messages](https://docs.ton.org/foundations/messages/internal).
