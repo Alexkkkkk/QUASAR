@@ -22,6 +22,7 @@ import {
   parseOracleDecision,
   requestOracleDecision,
   runKeygenCommand,
+  runSignCommand,
   resolveGrokApiKey,
   type FetchLike,
   type OracleProvider,
@@ -464,4 +465,34 @@ test("oracle CLI prints one decision as JSON with an injected provider", async (
   const parsed = JSON.parse(out.join("\n")) as { model: string; decision: { action: string } };
   assert.equal(parsed.model, "grok-4.7");
   assert.equal(parsed.decision.action, "hold");
+});
+
+test("oracle signer rejects an unknown explicit key kind instead of silently using a seed", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0"], {
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_SIGNING_KEY_KIND: "secrett",
+    },
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 1);
+  assert.equal(out.length, 0);
+  assert.match(err.join("\n"), /ORACLE_SIGNING_KEY_KIND must be exactly/);
+});
+
+test("oracle signer keeps seed as the documented default when key kind is omitted", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0", "2"], {
+    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 0, err.join("\n"));
+  const signed = JSON.parse(out.join("\n")) as { nonce: string; signature: string };
+  assert.equal(signed.nonce, "2");
+  assert.match(signed.signature, /^[0-9a-f]{128}$/);
 });
