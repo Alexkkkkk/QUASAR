@@ -21,18 +21,13 @@ json_true() {
 
 # ---------- 0. Проверка наличия секретов ----------
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-  notice "CLOUDFLARE_API_TOKEN не задан в GitHub Secrets — деплой пропущен. Добавьте токен и запустите workflow заново."
-  exit 0
+  fail "CLOUDFLARE_API_TOKEN не задан в GitHub Secrets; деплой не запускался."
 fi
-
 if [ -z "${BOT_TOKEN:-}" ]; then
-  notice "BOT_TOKEN не задан — воркер будет задеплоен без настройки бота."
+  fail "BOT_TOKEN не задан в GitHub Secrets; нельзя подтвердить и настроить Telegram-бота."
 fi
 if [ -z "${WEBHOOK_SECRET:-}" ]; then
-  if [ -n "${BOT_TOKEN:-}" ]; then
-    fail "WEBHOOK_SECRET обязателен при наличии BOT_TOKEN; деплой остановлен."
-  fi
-  notice "WEBHOOK_SECRET не задан — webhook secret не установлен."
+  fail "WEBHOOK_SECRET не задан в GitHub Secrets; безопасная настройка webhook невозможна."
 fi
 
 CF_API="https://api.cloudflare.com/client/v4"
@@ -145,7 +140,7 @@ echo "== setWebhook =="
 telegram_api setWebhook \
   --data-urlencode "url=${WEBHOOK_URL}" \
   --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
-  -d 'drop_pending_updates=true' -d 'max_connections=40' \
+  -d 'max_connections=40' \
   -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'
 echo "Telegram webhook: accepted"
 
@@ -162,7 +157,10 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"commands":[
   {"command":"stats","description":"Статистика бота"},
   {"command":"subscribe","description":"Подписка на дайджест"},
   {"command":"support","description":"Поддержать QUASAR Stars"},
-  {"command":"lang","description":"Язык: /lang ru или /lang en"}
+  {"command":"lang","description":"Язык: /lang ru или /lang en"},
+  {"command":"ai","description":"Задать вопрос AI"},
+  {"command":"image","description":"Сгенерировать изображение"},
+  {"command":"tts","description":"Озвучить текст (English)"}
 ]}'
 telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"language_code":"en","commands":[
   {"command":"start","description":"Welcome and command menu"},
@@ -176,7 +174,10 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"language_co
   {"command":"stats","description":"Bot statistics"},
   {"command":"subscribe","description":"Daily digest subscription"},
   {"command":"support","description":"Support QUASAR with Stars"},
-  {"command":"lang","description":"Language: /lang ru or /lang en"}
+  {"command":"lang","description":"Language: /lang ru or /lang en"},
+  {"command":"ai","description":"Ask the QUASAR AI assistant"},
+  {"command":"image","description":"Generate an image"},
+  {"command":"tts","description":"Speak text (English)"}
 ]}'
 echo "Telegram command menus: accepted"
 

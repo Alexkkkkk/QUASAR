@@ -5,12 +5,12 @@ Worker для `@Quasar_2026_bot`. Исходники не содержат bot/A
 ## Что поддерживается
 
 - `/start` с inline-меню; кнопки вызывают callback queries.
-- `/about`, `/help`, `/status` (и `/id`), `/contracts`, `/pool`, `/farm`, `/stats`, `/broadcast`, `/subscribe`, `/support`, `/lang ru|en`.
+- `/about`, `/help`, `/status` (и `/id`), `/contracts`, `/pool`, `/farm`, `/stats`, `/broadcast`, `/subscribe`, `/support`, `/lang ru|en`, `/ai`, `/image`, `/tts` (English). Команды AI публикуются в подсказках Telegram.
 - `/pool` и `/farm` вызывают `poolInfo` и `farmInfo` контракта QUASAR DeFi в TON testnet через документированный `POST /api/v2/runGetMethod`; результаты кэшируются в KV на 60 секунд. Порядок полей следует ABI: `poolInfo` = LP supply, TON reserve, QSR reserve; `farmInfo` = stake, reward rate, timestamps, accumulated reward per LP. `/contracts` выводит четыре адреса из констант `CONTRACTS` в `bot-worker.js` и ссылки TonScan; бот не читает `website/deployment.json`.
 - KV-реестр пользователей, подсчёт сообщений/донатов, подписки на дайджесты и ограниченная по `ADMIN_ID` рассылка.
 - Ежедневный дайджест в 06:00 UTC и почасовая проверка getter-ов (Cloudflare Cron Triggers).
 - Донаты Telegram Stars через invoice на 50 Stars с проверкой payload/currency/amount и дедупликацией charge ID; BotFather inline mode для поиска адресов контрактов; RU/EN, включая подсказки команд и inline-ответы.
-- При временной ошибке обработки webhook возвращается HTTP 500, чтобы Telegram повторил доставку обновления; успешная обработка отвечает HTTP 200.
+- При временной ошибке обработки webhook возвращается HTTP 500, чтобы Telegram повторил доставку обновления; успешная обработка отвечает HTTP 200. Обычный deploy/configure не включает `drop_pending_updates`, поэтому ожидающие обновления Telegram не удаляются при ротации Worker.
 
 QUASAR — предзапусковой прототип. Актуальные контракты не прошли независимый аудит, официальных mainnet deployment addresses нет. Worker использует только testnet адреса и не совершает транзакции.
 
