@@ -21,8 +21,8 @@ get fun `test AI oracle: new storage starts paused with no pending signer`() {
 }
 
 get fun `test AI oracle: signer proposal and activation have distinct stable opcodes`() {
-    val proposal = SetAISigner { publicKey: 0x123456789abcdef };
-    val activation = ActivateAISigner {};
+    val proposal = SetAiSigner { publicKey: 0x123456789abcdef };
+    val activation = ActivateAiSigner {};
     var proposalWire = proposal.toCell().beginParse();
     var activationWire = activation.toCell().beginParse();
 
