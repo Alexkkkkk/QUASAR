@@ -156,6 +156,10 @@ export class BalanceHub {
   async backfillHistory(addresses) {
     const headers = { Accept: "application/json", "X-API-Key": this.env.TONCENTER_API_KEY };
     for (const address of addresses) {
+      const backfillKey = `backfill:${address}`;
+      const lastBackfill = await this.ctx.storage.get(backfillKey);
+      if (typeof lastBackfill === "number" && Date.now() - lastBackfill < 60_000) continue;
+
       for (const kind of ["transactions", "actions"]) {
         try {
           const url = new URL(`https://testnet.toncenter.com/api/v3/${kind}`);
@@ -167,30 +171,33 @@ export class BalanceHub {
           const payload = await response.json();
           const rows = payload?.[kind];
           if (!Array.isArray(rows)) throw new Error(`TON API v3 ${kind}: invalid response`);
+
+          const grouped = new Map();
           for (const row of rows) {
             const hash = row?.hash || row?.transaction_hash || row?.action_id || row?.trace_id;
             if (typeof hash !== "string") continue;
-            const event = kind === "transactions"
-              ? {
-                  type: "transactions",
-                  finality: "finalized",
-                  trace_external_hash_norm: row.trace_external_hash_norm,
-                  transactions: [row],
-                  event_id: `transactions:${row.trace_external_hash_norm || hash}`,
-                  source: "api_v3_backfill",
-                  received_at: new Date().toISOString(),
-                }
-              : {
-                  type: "actions",
-                  finality: "finalized",
-                  trace_external_hash_norm: row.trace_external_hash_norm || row.trace_id,
-                  actions: [row],
-                  event_id: `actions:${row.trace_external_hash_norm || row.trace_id || hash}`,
-                  source: "api_v3_backfill",
-                  received_at: new Date().toISOString(),
-                };
-            await this.persistAndBroadcast(event);
+            const traceKey = row.trace_external_hash_norm || row.trace_id || hash;
+            let event = grouped.get(traceKey);
+            if (!event) {
+              event = kind === "transactions"
+                ? {
+                    type: "transactions", finality: "finalized",
+                    trace_external_hash_norm: row.trace_external_hash_norm,
+                    transactions: [], event_id: `transactions:${traceKey}`,
+                    source: "api_v3_backfill", received_at: new Date().toISOString(),
+                  }
+                : {
+                    type: "actions", finality: "finalized",
+                    trace_external_hash_norm: row.trace_external_hash_norm || row.trace_id,
+                    actions: [], event_id: `actions:${traceKey}`,
+                    source: "api_v3_backfill", received_at: new Date().toISOString(),
+                  };
+              grouped.set(traceKey, event);
+            }
+            if (kind === "transactions") event.transactions.push(row);
+            else event.actions.push(row);
           }
+          for (const event of grouped.values()) await this.persistAndBroadcast(event);
         } catch (error) {
           this.broadcast({
             type: "feed_status",
@@ -199,6 +206,7 @@ export class BalanceHub {
           });
         }
       }
+      await this.ctx.storage.put(backfillKey, Date.now());
     }
   }
 
