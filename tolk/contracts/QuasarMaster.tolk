@@ -3388,8 +3388,8 @@ fun onInternalMessage(in: InMessage) {
         AiSignedDecision => {
             var s = QuasarMasterStorage.load();
             assert (
-                s.ai.aiOraclePubKey != 0 && msg.validUntil as int257 >= blockchain.now() &&
-                msg.validUntil as int257 <= blockchain.now() + AI_MAX_SIGNED_DECISION_TTL &&
+                s.ai.aiOraclePubKey != 0 && (msg.validUntil as int257) >= blockchain.now() &&
+                (msg.validUntil as int257) <= blockchain.now() + AI_MAX_SIGNED_DECISION_TTL &&
                 msg.nonce > s.ai.aiNonce
             ) throw 1230;
             val signed = beginCell()
