@@ -1,0 +1,76 @@
+name: QUASAR Tolk 1.5 compatibility canary
+
+# Non-blocking compiler upgrade rehearsal. The stable toolchain remains pinned
+# in tolk/Acton.toml until this canary and the release gates are reviewed.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tolk-1.5-canary-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tolk-next:
+    name: Tolk 1.5.0 compatibility
+    if: github.repository == 'Alexkkkkk/QUASAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Acton trunk (bundles Tolk 1.5.0)
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          version: trunk
+          working-directory: tolk
+          save-cache: false
+
+      - name: Report compiler versions
+        working-directory: tolk
+        run: |
+          set -euo pipefail
+          acton --version
+          acton doctor
+
+      - name: Initialize the isolated Acton standard library
+        working-directory: tolk
+        run: acton init --stdlib-only
+
+      - name: Verify formatting with the next compiler
+        working-directory: tolk
+        run: acton fmt --check
+
+      - name: Compile all canonical QUASAR contracts
+        working-directory: tolk
+        run: acton build
+
+      - name: Run contract transaction and fuzz tests
+        working-directory: tolk
+        run: acton test --fuzz-seed 20261024
+
+      - name: Run Acton static checks
+        working-directory: tolk
+        run: acton check --output-format github
+
+      - name: Generate wrappers as an ABI compatibility smoke test
+        working-directory: tolk
+        run: acton wrapper --all --output-dir build/tolk-1.5-canary/wrappers
+
+      - name: Upload Tolk 1.5 canary build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-tolk-1.5-canary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tolk/build/synchronized/
+            tolk/build/tolk-1.5-canary/
+          if-no-files-found: warn
+          retention-days: 14
