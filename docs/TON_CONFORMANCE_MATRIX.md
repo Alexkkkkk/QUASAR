@@ -272,3 +272,16 @@ trace does not block principal settlement in the tested build, but fee revenue
 must not be assumed from this evidence. Any compatible future fee generation
 needs separate addresses and migration/release review. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
 [TON message handling](https://docs.ton.org/tolk/features/message-handling).
+
+
+## AI signed-decision policy boundary
+
+| Requirement | On-chain enforcement | Off-chain enforcement | Verification |
+| --- | --- | --- | --- |
+| Signed decision authenticity | Ed25519 over domain-separated cell; owner-managed public key | Ed25519 signer creates exact wire cell; relayer has no authority | `QuasarMaster` signed-decision handler; `scripts/ai_oracle.ts` |
+| Replay and expiry | Strictly increasing nonce; `validUntil >= now` | Signer requires explicit/current nonce and bounded TTL | `get_ai_nonce`; `validateSignedDecisionTtl`; Acton and oracle tests |
+| AI decision lifetime | `validUntil <= now + 900 seconds` | CLI accepts TTL 1–900 seconds; default 600 seconds | T-29; full CI required |
+| Execution authority | Fixed on-chain action IDs only; no model-driven arbitrary calls | Model returns bounded schema; deterministic preflight can force `hold` | `docs/OFFCHAIN_INTEGRATIONS.md`; oracle regression suite |
+
+The model remains off-chain. TON contracts verify signatures, expiry, nonce and
+bounded action semantics; they do not execute model code or call an inference API.
