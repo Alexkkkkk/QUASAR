@@ -33,6 +33,10 @@ canary passes. A compiler upgrade requires:
 - regenerated artifacts and hashes from the candidate toolchain;
 - full required CI, testnet rehearsal, and explicit release approval.
 
+The coverage and gas outputs are diagnostic baselines only; they do not impose a
+new threshold or silently bless a compiler-induced behavior change. Review the
+coverage report, gas snapshot, and traces before proposing a toolchain upgrade.
+
 The canary is intentionally read-only with respect to repository contents and
 does not access wallet credentials, broadcast transactions, deploy contracts,
 or perform mainnet actions.
