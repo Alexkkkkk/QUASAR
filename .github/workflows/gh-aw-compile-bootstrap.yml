@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
 
+ # Recompile after source and lockfile updates on this branch.
 concurrency:
   group: quasar-gh-aw-compile-bootstrap
   cancel-in-progress: false
