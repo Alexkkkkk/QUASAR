@@ -137,9 +137,10 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
       telemetry.status !== "ready" ||
       !Number.isInteger(telemetry.sampleCount) ||
       telemetry.sampleCount < 1 ||
+      telemetry.latestTimestampMs === null ||
       !Number.isFinite(telemetry.latestTimestampMs) ||
-      !Number.isFinite(telemetry.riskScore) ||
       telemetry.riskScore === null ||
+      !Number.isFinite(telemetry.riskScore) ||
       telemetry.riskScore < 0 ||
       telemetry.riskScore > 100 ||
       !Number.isFinite(telemetry.confidence) ||
