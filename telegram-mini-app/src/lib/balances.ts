@@ -25,7 +25,7 @@ function isAddressBalance(value: unknown): value is AddressBalance {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Record<string, unknown>;
   const validAmount = (amount: unknown) => amount === null
-    || (typeof amount === 'string' && /^\\d+$/.test(amount));
+    || (typeof amount === 'string' && /^\d+$/.test(amount));
   return validAmount(candidate.ton) && validAmount(candidate.qsr)
     && (candidate.error === undefined || typeof candidate.error === 'string');
 }
