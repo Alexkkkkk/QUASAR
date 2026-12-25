@@ -246,3 +246,13 @@ test("alarm cleanup rechecks an expired snapshot before deleting a concurrently 
   assert.equal(current?.status, "processing");
   assert.equal(current?.claimId, "new-claim");
 });
+
+test("alarm scheduling does not resurrect an already-fired alarm when no receipts remain", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  const firedAlarm = Date.now() - 1000;
+  storage.alarmAt = firedAlarm;
+
+  await coordinator.scheduleNextAlarm();
+
+  assert.equal(storage.alarmAt, firedAlarm);
+});
