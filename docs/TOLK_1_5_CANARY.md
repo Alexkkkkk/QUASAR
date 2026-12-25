@@ -17,8 +17,8 @@ Acton `trunk` release with cache disabled and runs:
 4. Acton static checks;
 5. wrapper generation as a public ABI smoke test.
 
-It runs weekly and can be started manually. Its result does not replace required
-stable CI and does not authorize deployment.
+It runs for its dedicated upgrade PR, weekly, and on manual dispatch. Its result
+does not replace required stable CI and does not authorize deployment.
 
 ## Upgrade policy
 
