@@ -527,13 +527,21 @@ function decisionBlockedBySignals(signalAnalysis: OracleSignalAnalysis): OracleD
     signalAnalysis.blockers.length > 0
       ? signalAnalysis.blockers.join("; ")
       : `signal status is ${signalAnalysis.status}`;
+  const criticalRisk =
+    signalAnalysis.status === "ready" &&
+    signalAnalysis.riskScore !== null &&
+    signalAnalysis.riskScore >= 85 &&
+    signalAnalysis.confidence >= 0.9;
   return {
-    action: "hold",
-    // Unknown/incomplete telemetry is represented conservatively as the
-    // maximum score; signalAnalysis.riskScore remains null when unmeasurable.
+    // A severe, fresh, high-confidence deterministic signal can request a
+    // one-way pause without waiting for model inference. Unknown/stale data
+    // still fails closed as hold.
+    action: criticalRisk ? "pause" : "hold",
     riskScore: signalAnalysis.riskScore ?? 100,
-    confidence: 0,
-    rationale: `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
+    confidence: criticalRisk ? signalAnalysis.confidence : 0,
+    rationale: criticalRisk
+      ? `Deterministic critical-risk gate authorized an emergency pause: ${reasons}.`
+      : `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
     signalAnalysis,
   };
 }
