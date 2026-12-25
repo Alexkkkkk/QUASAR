@@ -3,6 +3,7 @@ import bot from "./bot-worker.js";
 const UPDATE_LEASE_MS = 10 * 60 * 1000;
 const UPDATE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const ALARM_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const ALARM_RETRY_MS = 60 * 1000;
 
 // The Durable Object is the atomic receipt store for Telegram update_id.
 // It intentionally provides deduplication + at-least-once processing, not
@@ -69,7 +70,7 @@ export class TelegramUpdateCoordinator {
           });
         }
       });
-      await this.state.storage.setAlarm(Date.now() + ALARM_INTERVAL_MS);
+      await this.scheduleNextAlarm();
       return response;
     } catch (error) {
       await this.releaseClaim(key, claimId);
@@ -83,27 +84,39 @@ export class TelegramUpdateCoordinator {
       const current = await tx.get(key);
       if (current?.claimId === claimId) await tx.delete(key);
     });
+    await this.scheduleNextAlarm();
+  }
+
+  async scheduleNextAlarm() {
+    const now = Date.now();
+    const records = await this.state.storage.list({ prefix: "update:" });
+    let nextAlarmAt = Infinity;
+    for (const value of records.values()) {
+      if (value?.status === "processing" && Number.isFinite(value.startedAt)) {
+        nextAlarmAt = Math.min(nextAlarmAt, value.startedAt + UPDATE_LEASE_MS);
+      } else if (value?.status === "completed" && Number.isFinite(value.completedAt)) {
+        nextAlarmAt = Math.min(nextAlarmAt, value.completedAt + UPDATE_RETENTION_MS);
+      }
+    }
+    // list() is bounded. Recheck frequently if a full page may hide earlier work.
+    if (records.size >= 1000) nextAlarmAt = Math.min(nextAlarmAt, now + ALARM_RETRY_MS);
+    if (Number.isFinite(nextAlarmAt)) {
+      await this.state.storage.setAlarm(Math.max(now + 1000, nextAlarmAt));
+    }
   }
 
   async alarm() {
-    const cutoff = Date.now() - UPDATE_RETENTION_MS;
+    const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
-    let remaining = false;
-    const staleProcessingCutoff = Date.now() - UPDATE_LEASE_MS;
     for (const [key, value] of records) {
       if (
-        (value?.status === "completed" && value.completedAt < cutoff) ||
-        (value?.status === "processing" && value.startedAt < staleProcessingCutoff)
+        (value?.status === "completed" && value.completedAt < now - UPDATE_RETENTION_MS) ||
+        (value?.status === "processing" && value.startedAt < now - UPDATE_LEASE_MS)
       ) {
         await this.state.storage.delete(key);
-      } else {
-        remaining = true;
       }
     }
-    // Durable Object list() is bounded; keep pruning in batches when full.
-    if (remaining || records.size >= 1000) {
-      await this.state.storage.setAlarm(Date.now() + ALARM_INTERVAL_MS);
-    }
+    await this.scheduleNextAlarm();
   }
 }
 
