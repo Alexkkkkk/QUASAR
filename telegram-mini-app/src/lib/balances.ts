@@ -82,10 +82,28 @@ export function formatTonAmount(raw: string): string {
   return fractional ? `${formattedWhole},${fractional}` : formattedWhole;
 }
 
+export interface ChainEvent {
+  event_id: string;
+  type: 'transactions' | 'actions' | 'account_state_change' | 'jettons_change' | 'trace_invalidated';
+  finality?: 'pending' | 'confirmed' | 'finalized';
+  trace_external_hash_norm?: string;
+  transactions?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  account?: string;
+  jetton?: Record<string, unknown>;
+  received_at?: string;
+  [key: string]: unknown;
+}
+
+export type FeedStatus = 'connecting' | 'connected' | 'reconnecting' | 'not_configured' | 'error';
+
 export interface AddressBalancesState {
   data: BalancesPayload | null;
   loading: boolean;
   error: string | null;
+  events: ChainEvent[];
+  feedStatus: FeedStatus;
+  feedError: string | null;
 }
 
 function parseBalancesPayload(value: unknown): BalancesPayload | null {
@@ -109,6 +127,9 @@ type BalanceStore = {
   socket?: WebSocket;
   reconnectTimer?: number;
   reconnectAttempt: number;
+  events: ChainEvent[];
+  feedStatus: FeedStatus;
+  feedError: string | null;
 };
 
 const stores = new Map<string, BalanceStore>();
@@ -118,11 +139,17 @@ function storeFor(address?: string): BalanceStore {
   let store = stores.get(key);
   if (!store) {
     store = {
-      state: { data: null, loading: true, error: null },
+      state: {
+        data: null, loading: true, error: null, events: [],
+        feedStatus: REALTIME_WS_URL ? 'connecting' : 'not_configured', feedError: null,
+      },
       listeners: new Set(),
       subscribers: 0,
       inFlight: false,
       reconnectAttempt: 0,
+      events: [],
+      feedStatus: REALTIME_WS_URL ? 'connecting' : 'not_configured',
+      feedError: null,
     };
     stores.set(key, store);
   }
@@ -136,23 +163,53 @@ function connectRealtime(store: BalanceStore, walletAddress?: string): void {
     if (walletAddress) url.searchParams.set('address', walletAddress);
     const socket = new WebSocket(url);
     store.socket = socket;
-    socket.onopen = () => { store.reconnectAttempt = 0; };
+    socket.onopen = () => {
+      store.reconnectAttempt = 0;
+      publish(store, { ...store.state, feedStatus: 'connected', feedError: null });
+    };
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as { type?: string; data?: unknown; error?: string };
         if (message.type === 'snapshot') {
           const data = parseBalancesPayload(message.data);
-          if (data) publish(store, { data, loading: false, error: null });
+          if (data) publish(store, { ...store.state, data, loading: false, error: null });
+        } else if (message.type === 'event_snapshot' && Array.isArray(message.events)) {
+          const events = message.events.filter((item: unknown): item is ChainEvent =>
+            typeof item === 'object' && item !== null && typeof (item as ChainEvent).event_id === 'string'
+          ).slice(0, 60);
+          publish(store, { ...store.state, events });
+        } else if (message.type === 'chain_event' && typeof message.event === 'object' && message.event !== null) {
+          const next = message.event as ChainEvent;
+          if (next.type === 'trace_invalidated' && next.trace_external_hash_norm) {
+            publish(store, {
+              ...store.state,
+              events: store.state.events.filter((item) => item.trace_external_hash_norm !== next.trace_external_hash_norm),
+            });
+          } else if (typeof next.event_id === 'string') {
+            const events = [next, ...store.state.events.filter((item) => item.event_id !== next.event_id)].slice(0, 60);
+            publish(store, { ...store.state, events });
+          }
+        } else if (message.type === 'feed_status') {
+          const status = message.status;
+          const allowed: FeedStatus[] = ['connecting', 'connected', 'reconnecting', 'not_configured', 'error'];
+          if (allowed.includes(status)) {
+            publish(store, {
+              ...store.state,
+              feedStatus: status,
+              feedError: typeof message.error === 'string' ? message.error : null,
+            });
+          }
         } else if (message.type === 'error' && typeof message.error === 'string') {
           publish(store, { ...store.state, loading: false, error: message.error });
         }
       } catch {
-        publish(store, { ...store.state, loading: false, error: 'Получено некорректное realtime-сообщение' });
+        publish(store, { ...store.state, loading: false, feedStatus: 'error', feedError: 'Получено некорректное realtime-сообщение' });
       }
     };
     socket.onclose = () => {
       if (store.socket === socket) store.socket = undefined;
       if (store.subscribers === 0 || store.reconnectTimer !== undefined) return;
+      publish(store, { ...store.state, feedStatus: 'reconnecting' });
       const delay = Math.min(1_000 * (2 ** store.reconnectAttempt), 30_000);
       store.reconnectAttempt += 1;
       store.reconnectTimer = window.setTimeout(() => {
@@ -199,7 +256,10 @@ export function useAddressBalances(
 
   useEffect(() => {
     if (!enabled) {
-      setState({ data: null, loading: false, error: null });
+      setState({
+        data: null, loading: false, error: null, events: [],
+        feedStatus: 'not_configured', feedError: null,
+      });
       return;
     }
 
