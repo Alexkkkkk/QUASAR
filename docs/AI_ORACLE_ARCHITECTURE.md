@@ -43,3 +43,14 @@ This first increment is deliberately an isolated attestation registry. Existing 
 ## Toolchain
 
 The new contract is registered in `tolk/Acton.toml` and uses the repository's pinned Acton 1.2.1 production toolchain. The separate Tolk 1.5 canary remains non-production. No mainnet deployment, key material, or transaction is included.
+
+
+## Protocol health reporting
+
+The separate `QuasarHealthRegistry` records short-lived health attestations
+for Master, DeFi, Staking, Referral, and AdminTimelock. Each module ID has an
+owner-configured reporter address; reports are sender-authenticated, nonce
+monotonic, time-bounded, and include a hash of the check evidence. The registry
+does not run tests inside TVM and does not independently verify the truth of
+an invariant digest. Acton remains the test executor. No module reporter
+adapter, automatic pause, asset action, or production deployment is included.
