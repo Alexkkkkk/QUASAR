@@ -3,7 +3,7 @@ name: QUASAR Agentic workflow compiler bootstrap
 on:
   push:
     branches:
-      - ai/gh-aw-agentic-automation
+      - fix/gh-aw-automation-clean
     paths:
       - ".github/workflows/quasar-ci-doctor.md"
       - ".github/workflows/quasar-issue-triage.md"
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   compile:
-    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/ai/gh-aw-agentic-automation'
+    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/fix/gh-aw-automation-clean'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
