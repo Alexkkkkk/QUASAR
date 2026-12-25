@@ -88,12 +88,27 @@ export interface AddressBalancesState {
   error: string | null;
 }
 
-function parseBalancesPayload(value: unknown): BalancesPayload | null {\n  if (typeof value !== 'object' || value === null) return null;\n  const payload = value as BalancesPayloadInput;\n  if (typeof payload.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))\n    || typeof payload.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) return null;\n  const balances: Record<string, AddressBalance> = {};\n  for (const [address, entry] of Object.entries(payload.balances)) {\n    if (isAddressBalance(entry)) balances[address] = entry;\n  }\n  return { balances, fetchedAt: payload.fetchedAt, stale: payload.stale === true };\n}\n\ntype BalanceStore = {
+function parseBalancesPayload(value: unknown): BalancesPayload | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const payload = value as BalancesPayloadInput;
+  if (typeof payload.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))
+    || typeof payload.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) return null;
+  const balances: Record<string, AddressBalance> = {};
+  for (const [address, entry] of Object.entries(payload.balances)) {
+    if (isAddressBalance(entry)) balances[address] = entry;
+  }
+  return { balances, fetchedAt: payload.fetchedAt, stale: payload.stale === true };
+}
+
+type BalanceStore = {
   state: AddressBalancesState;
   listeners: Set<(state: AddressBalancesState) => void>;
   subscribers: number;
   inFlight: boolean;
   timer?: number;
+  socket?: WebSocket;
+  reconnectTimer?: number;
+  reconnectAttempt: number;
 };
 
 const stores = new Map<string, BalanceStore>();
@@ -107,6 +122,7 @@ function storeFor(address?: string): BalanceStore {
       listeners: new Set(),
       subscribers: 0,
       inFlight: false,
+      reconnectAttempt: 0,
     };
     stores.set(key, store);
   }
@@ -194,6 +210,7 @@ export function useAddressBalances(
     setState(store.state);
 
     void refreshStore(store, walletAddress);
+    connectRealtime(store, walletAddress);
     if (pollIntervalMs > 0 && store.timer === undefined) {
       store.timer = window.setInterval(() => {
         void refreshStore(store, walletAddress);
@@ -212,9 +229,17 @@ export function useAddressBalances(
       store.subscribers = Math.max(0, store.subscribers - 1);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('online', onOnline);
-      if (store.subscribers === 0 && store.timer !== undefined) {
-        window.clearInterval(store.timer);
-        store.timer = undefined;
+      if (store.subscribers === 0) {
+        if (store.timer !== undefined) {
+          window.clearInterval(store.timer);
+          store.timer = undefined;
+        }
+        if (store.reconnectTimer !== undefined) {
+          window.clearTimeout(store.reconnectTimer);
+          store.reconnectTimer = undefined;
+        }
+        store.socket?.close();
+        store.socket = undefined;
       }
     };
   }, [enabled, walletAddress, pollIntervalMs, refreshKey]);
