@@ -30,6 +30,7 @@ const CONTRACTS = [
 const TEXT = {
   ru: {
     menu: "⚡️ <b>QUASAR</b> — тестнет-бот",
+    help: "Команды: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <кампания>, /content <тема>, /question <тема>, /publish, /cancelcontent, /ai <вопрос>, /image <описание>, /tts <text>, /lang ru|en. Инструменты роста доступны администраторам группы.",
     about:
       "QUASAR — предзапусковой прототип Jetton и DeFi для TON. Проект не запущен в production, актуальная версия контрактов не проходила независимый аудит. Не отправляйте реальные средства.",
     help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <вопрос>, /image <описание>, /tts <text> (English, /lang en), /lang ru|en, /status. Голосовые — распознаю, фото — опишу. Данные блокчейна — только testnet.",
@@ -48,6 +49,7 @@ const TEXT = {
   },
   en: {
     menu: "⚡️ <b>QUASAR</b> — testnet bot",
+    help: "Commands: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <campaign>, /content <topic>, /question <topic>, /publish, /cancelcontent, /ai <question>, /image <prompt>, /tts <text>, /lang ru|en. Growth tools are available to group admins.",
     about:
       "QUASAR is a pre-launch TON Jetton and DeFi prototype. It is not in production and the current contracts have not received an independent audit. Do not send real funds.",
     help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <question>, /image <prompt>, /tts <text> (English only), /lang ru|en, /status. Voice notes get transcribed, photos get described. Blockchain data is testnet-only.",
@@ -202,7 +204,7 @@ async function handleUpdate(update, env) {
   if (isGroupChat && message.new_chat_members?.length) {
     for (const member of message.new_chat_members) {
       if (member?.id && !member.is_bot) {
-        await trackGroupJoin(env, chatId, member, null);
+        await trackGroupJoin(env, chatId, { status: "member", user: member }, null);
         await welcomeGroupMember(env, chatId, member, lang);
       }
     }
@@ -473,11 +475,12 @@ async function trackGroupMessage(env, message) {
   }
 }
 async function trackGroupJoin(env, chatId, member, inviteLink) {
-  if (!env.CACHE || !member?.id) return { joined: false };
-  const key = `gmember:${chatId}:${member.id}`;
+  const user = member?.user || member;
+  if (!env.CACHE || !user?.id) return { joined: false };
+  const key = `gmember:${chatId}:${user.id}`;
   const previous = await env.CACHE.get(key, "json");
   const now = Date.now();
-  const active = isTelegramMember(member);
+  const active = member?.status ? isTelegramMember(member) : true;
   if (!active) {
     if (previous?.active) {
       await env.CACHE.put(key, JSON.stringify({ ...previous, active: false, leftAt: now }));
@@ -489,7 +492,7 @@ async function trackGroupJoin(env, chatId, member, inviteLink) {
   const rawSource = inviteLink?.name || "direct";
   const source = String(rawSource).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32) || "direct";
   await env.CACHE.put(key, JSON.stringify({
-    userId: member.id,
+    userId: user.id,
     firstJoinAt: previous?.firstJoinAt || now,
     lastJoinAt: now,
     leftAt: null,
