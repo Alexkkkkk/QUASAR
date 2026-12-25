@@ -109,7 +109,10 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
     input.previousNonce > U64_MAX ||
     input.nonce <= input.previousNonce
   ) {
-    return deny("invalid-nonce", "nonce must fit uint64 and be strictly greater than previousNonce");
+    return deny(
+      "invalid-nonce",
+      "nonce must fit uint64 and be strictly greater than previousNonce",
+    );
   }
 
   const decision = input.decision;
@@ -152,7 +155,8 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
   ) {
     return deny(
       "risk-below-threshold",
-      "emergency pause requires fresh deterministic telemetry with risk >= 85 and confidence >= 0.9",
+      "emergency pause requires fresh deterministic telemetry with risk >= 85 " +
+        "and confidence >= 0.9",
     );
   }
 
