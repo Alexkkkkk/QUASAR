@@ -28,7 +28,7 @@ export function WalletCard() {
   const [balanceRefreshKey, setBalanceRefreshKey] = useState(0);
   const chain = wallet?.account.chain;
   const isTestnet = chain === '-3';
-  const balances = useAddressBalances(Boolean(address), address || undefined, 60_000, balanceRefreshKey);
+  const balances = useAddressBalances(Boolean(address), address || undefined, 30_000, balanceRefreshKey);
   const walletBalance = address ? balances.data?.balances[address] : undefined;
 
   const copyAddress = async () => {
