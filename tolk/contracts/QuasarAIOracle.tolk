@@ -61,7 +61,7 @@ fun newQuasarAIOracleStorage(
     };
 }
 
-struct (0x51414901) SubmitAIAssessment {
+struct (0x51414901) SubmitAiAssessment {
     nonce: uint64
     validUntil: uint32
     actionHash: uint256
@@ -71,34 +71,34 @@ struct (0x51414901) SubmitAIAssessment {
     signature: cell
 }
 
-struct (0x51414902) SetAISigner {
+struct (0x51414902) SetAiSigner {
     publicKey: uint256
 }
 
-struct (0x51414903) SetAIPaused {
+struct (0x51414903) SetAiPaused {
     paused: bool
 }
 
-struct (0x51414904) ActivateAISigner {}
+struct (0x51414904) ActivateAiSigner {}
 
-type AllowedMessageToQuasarAIOracle =
-    | SubmitAIAssessment
-    | SetAISigner
-    | SetAIPaused
-    | ActivateAISigner
+type AllowedMessageToQuasarAiOracle =
+    | SubmitAiAssessment
+    | SetAiSigner
+    | SetAiPaused
+    | ActivateAiSigner
 
 contract QuasarAIOracle {
     author: "QUASAR"
     version: "1.0.0-ai-attestation"
     description: "QUASAR signed AI risk attestation registry"
     storage: QuasarAIOracleStorage
-    incomingMessages: AllowedMessageToQuasarAIOracle
+    incomingMessages: AllowedMessageToQuasarAiOracle
 }
 
 fun onInternalMessage(in: InMessage) {
-    val msg = lazy AllowedMessageToQuasarAIOracle.fromSlice(in.body);
+    val msg = lazy AllowedMessageToQuasarAiOracle.fromSlice(in.body);
     match (msg) {
-        SetAISigner => {
+        SetAiSigner => {
             var s = QuasarAIOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2100;
             assert (msg.publicKey != 0) throw 2101;
@@ -107,7 +107,7 @@ fun onInternalMessage(in: InMessage) {
             s.signerActivationAt = (blockchain.now() + QAI_SIGNER_ROTATION_DELAY) as uint32;
             s.save();
         }
-        ActivateAISigner => {
+        ActivateAiSigner => {
             var s = QuasarAIOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2103;
             assert (s.pendingSignerPublicKey != 0) throw 2104;
@@ -117,13 +117,13 @@ fun onInternalMessage(in: InMessage) {
             s.signerActivationAt = 0;
             s.save();
         }
-        SetAIPaused => {
+        SetAiPaused => {
             var s = QuasarAIOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2110;
             s.paused = msg.paused;
             s.save();
         }
-        SubmitAIAssessment => {
+        SubmitAiAssessment => {
             var s = QuasarAIOracleStorage.load();
             assert (!s.paused) throw 2120;
             assert (s.signerPublicKey != 0) throw 2121;
