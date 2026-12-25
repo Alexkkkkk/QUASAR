@@ -486,9 +486,22 @@ async function trackGroupJoin(env, chatId, member, inviteLink) {
     }
     return { joined: false };
   }
-  if (previous?.active) return { joined: false };
   const rawSource = inviteLink?.name || "direct";
   const source = String(rawSource).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32) || "direct";
+  // Telegram may deliver the service message and chat_member update in either
+  // order. If the service message created a "direct" record first, enrich it
+  // with the campaign attribution when the authoritative chat_member arrives.
+  if (previous?.active) {
+    if (source !== "direct" && previous.source === "direct") {
+      await env.CACHE.put(
+        key,
+        JSON.stringify({ ...previous, source }),
+        { expirationTtl: 90 * 24 * 60 * 60 },
+      );
+      return { joined: false, attributed: true, source };
+    }
+    return { joined: false };
+  }
   await env.CACHE.put(key, JSON.stringify({
     userId: user.id,
     firstJoinAt: previous?.firstJoinAt || now,
