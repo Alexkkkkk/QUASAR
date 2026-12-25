@@ -237,7 +237,8 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
       AI_POLICY_DEFAULTS.maxBurnShare,
     );
     explanation =
-      "One bounded risk-reducing adjustment authorized: burn share increases by at most 5 points and never exceeds 90%.";
+      "One bounded risk-reducing adjustment authorized: burn share increases by at most 5 " +
+      "points and never exceeds 90%.";
   } else {
     return deny(
       "human-review-required",
