@@ -365,7 +365,7 @@ export function createGrokProvider(
  * The bounded vocabulary the on-chain risk controls understand. A model may
  * only ever produce one of these; anything else is a malformed decision.
  */
-export const ORACLE_ACTIONS = ["hold", "buyback", "distribute", "pause"] as const;
+export const ORACLE_ACTIONS = ["hold", "rebalance", "buyback", "distribute", "pause"] as const;
 export type OracleAction = (typeof ORACLE_ACTIONS)[number];
 
 export type OracleDecision = {
@@ -392,6 +392,7 @@ export function oracleDecisionSystemPrompt(): string {
     '  "confidence": number 0-1',
     `  "rationale": string, at most ${MAX_RATIONALE_LENGTH} characters`,
     "When deterministic signal analysis is supplied, do not understate its risk score.",
+    'Use "rebalance" only to recommend a measured, bounded increase in burn share; do not provide numeric targets.',
     'If the data is insufficient, use action "hold", a low confidence, and say what is missing.',
   ].join("\n");
 }
