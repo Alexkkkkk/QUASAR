@@ -194,7 +194,8 @@ get fun `test quasar master: signed AI decisions require enabled AI and expire w
         .storeUint(0, 8)
         .storeUint(0, 16)
         .storeUint(0, 256)
-        .storeUint(0, 512)
+        .storeUint(0, 256)
+        .storeUint(0, 256)
         .endCell();
     val disabled = net.send(
         owner.address,
@@ -222,7 +223,8 @@ get fun `test quasar master: signed AI decisions require enabled AI and expire w
         .storeUint(0, 8)
         .storeUint(0, 16)
         .storeUint(0, 256)
-        .storeUint(0, 512)
+        .storeUint(0, 256)
+        .storeUint(0, 256)
         .endCell();
     val tooLong = net.send(
         owner.address,
@@ -243,7 +245,8 @@ get fun `test quasar master: signed AI decisions require enabled AI and expire w
         .storeUint(0, 8)
         .storeUint(0, 16)
         .storeUint(0, 256)
-        .storeUint(0, 512)
+        .storeUint(0, 256)
+        .storeUint(0, 256)
         .endCell();
     val withinWindow = net.send(
         owner.address,
