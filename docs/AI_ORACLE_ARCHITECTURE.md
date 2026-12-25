@@ -36,6 +36,14 @@ The signer key should be held by an independently operated threshold/MPC signing
 5. Add adversarial tests: forged signature, wrong contract/domain, altered action hash, expired/far-future expiry, duplicate/out-of-order nonce, paused state, signer rotation, and maximum-score boundaries.
 6. Only after audit and testnet rehearsal consider production deployment. This PR does not change existing deployed addresses or authorize a deployment.
 
+## Master emergency-action policy
+
+The Master AI command surface is fail-safe for emergency pauses: an authorized
+AI oracle may pause trading, but it cannot unpause trading, even when the
+owner has enabled the legacy full-autonomy flag. Severity scores do not mutate
+fee or burn parameters. Recovery remains a separate owner/guardian operation.
+This avoids turning a risk alert into an unreviewed economic parameter change.
+
 ## Current limitation
 
 This first increment is deliberately an isolated attestation registry. Existing Master, Wallet, DeFi, Staking, Referral, and Timelock contracts are not yet wired to consume its data. A contract cannot synchronously call another contract's getter on TON; consumers need an explicit message-driven integration and must independently enforce their own policy. Until that follow-up exists, the registry is an auditable on-chain record, not a live protocol-wide AI guard.
