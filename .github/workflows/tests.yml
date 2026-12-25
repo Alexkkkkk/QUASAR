@@ -83,7 +83,7 @@ jobs:
       - name: Audit dApp dependencies
         if: matrix.package == 'dapp'
         working-directory: integrations/minter-tasks
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Run dApp unit tests
         if: matrix.package == 'dapp'
