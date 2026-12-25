@@ -30,10 +30,9 @@ const CONTRACTS = [
 const TEXT = {
   ru: {
     menu: "⚡️ <b>QUASAR</b> — тестнет-бот",
-    help: "Команды: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <кампания>, /content <тема>, /question <тема>, /publish, /cancelcontent, /ai <вопрос>, /image <описание>, /tts <text>, /lang ru|en. Инструменты роста доступны администраторам группы.",
     about:
       "QUASAR — предзапусковой прототип Jetton и DeFi для TON. Проект не запущен в production, актуальная версия контрактов не проходила независимый аудит. Не отправляйте реальные средства.",
-    help: "Команды: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <вопрос>, /image <описание>, /tts <text> (English, /lang en), /lang ru|en, /status. Голосовые — распознаю, фото — опишу. Данные блокчейна — только testnet.",
+    help: "Команды: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <кампания>, /content <тема>, /question <тема>, /publish, /cancelcontent, /ai <вопрос>, /image <описание>, /tts <text>, /lang ru|en. Инструменты роста доступны администраторам группы. Голосовые — распознаю, фото — опишу. Данные блокчейна — только testnet.",
     unavailable: "⚠️ Не удалось получить данные TON testnet. Попробуйте позже.",
     subscribed: "Вы подписаны на ежедневный дайджест. /subscribe ещё раз — отписаться.",
     unsubscribed: "Подписка на дайджест отключена.",
@@ -49,10 +48,9 @@ const TEXT = {
   },
   en: {
     menu: "⚡️ <b>QUASAR</b> — testnet bot",
-    help: "Commands: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <campaign>, /content <topic>, /question <topic>, /publish, /cancelcontent, /ai <question>, /image <prompt>, /tts <text>, /lang ru|en. Growth tools are available to group admins.",
     about:
       "QUASAR is a pre-launch TON Jetton and DeFi prototype. It is not in production and the current contracts have not received an independent audit. Do not send real funds.",
-    help: "Commands: /start, /about, /contracts, /pool, /farm, /stats, /subscribe, /support, /ai <question>, /image <prompt>, /tts <text> (English only), /lang ru|en, /status. Voice notes get transcribed, photos get described. Blockchain data is testnet-only.",
+    help: "Commands: /start, /about, /help, /status, /contracts, /pool, /farm, /stats, /subscribe, /support, /growth, /invite <campaign>, /content <topic>, /question <topic>, /publish, /cancelcontent, /ai <question>, /image <prompt>, /tts <text>, /lang ru|en. Growth tools are available to group admins. Voice notes get transcribed, photos get described. Blockchain data is testnet-only.",
     unavailable: "⚠️ Could not retrieve TON testnet data. Please try again later.",
     subscribed: "Daily digest subscription enabled. Send /subscribe again to unsubscribe.",
     unsubscribed: "Daily digest subscription disabled.",
