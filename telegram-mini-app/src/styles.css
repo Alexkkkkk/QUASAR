@@ -565,3 +565,133 @@ html { scroll-padding-top: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .arch-flow .arch-node { transition: none; }
 }
+
+
+/* Expandable topology, activity feed and live sync accents */
+.arch-sync-label {
+  display: inline-flex;
+  margin-left: 9px;
+  padding: 3px 7px;
+  border: 1px solid rgba(119, 228, 241, .2);
+  border-radius: 999px;
+  color: #8ddce8;
+  font: 7px var(--mono);
+  letter-spacing: .08em;
+  vertical-align: middle;
+}
+.arch-flow .arch-node-details { display: block; overflow: hidden; }
+.arch-node-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 43px;
+  cursor: pointer;
+  list-style: none;
+}
+.arch-node-summary::-webkit-details-marker { display: none; }
+.arch-node-summary-copy { display: grid; gap: 5px; min-width: 0; }
+.arch-node-summary-copy strong { color: #edf3ff; font-size: 12px; }
+.arch-node-summary-meta { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.arch-expand-label { color: #8ea3c7; font-size: 8px; }
+.arch-chevron {
+  width: 14px;
+  height: 14px;
+  color: #93a9cd;
+  transition: transform .2s ease;
+}
+.arch-node-details[open] .arch-chevron { transform: rotate(180deg); }
+.arch-node-details-body {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(151, 177, 232, .13);
+  animation: arch-details-in .2s ease-out;
+}
+.arch-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(88px, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 9px 12px;
+  color: #d9e4f7;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.arch-detail-grid > span:nth-child(odd) { color: #8294b5; font-size: 9px; }
+.arch-detail-grid .balance-value,
+.arch-detail-grid .arch-node-link { min-width: 0; }
+.arch-flow .arch-node-ok .arch-dot { animation: arch-heartbeat 2.4s ease-in-out infinite; }
+.arch-edge:not(.arch-edge-dotted) {
+  position: relative;
+  overflow: hidden;
+}
+.arch-edge:not(.arch-edge-dotted)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a4f0f4;
+  box-shadow: 0 0 9px 3px rgba(119, 228, 241, .4);
+  animation: arch-sync-travel 1.8s linear infinite;
+}
+.arch-activity {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid rgba(151, 177, 232, .14);
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(21, 31, 52, .8), rgba(11, 18, 33, .76));
+}
+.arch-activity-head,
+.arch-activity-head > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.arch-activity-head > div { justify-content: flex-start; }
+.arch-activity-head strong { color: #e5edfc; font-size: 11px; }
+.arch-activity-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8ea0bf;
+  box-shadow: 0 0 0 4px rgba(142, 160, 191, .1);
+}
+.arch-feed-state {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 190, 129, .09);
+  color: #e7b98d;
+  font: 7px var(--mono);
+  letter-spacing: .04em;
+}
+.arch-activity p {
+  margin: 10px 0 0;
+  color: #96a5c1;
+  font-size: 9px;
+  line-height: 1.6;
+}
+@keyframes arch-heartbeat {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(109, 224, 181, .0); }
+  50% { box-shadow: 0 0 0 5px rgba(109, 224, 181, .08); }
+}
+@keyframes arch-sync-travel {
+  0% { transform: translate(-50%, -4px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(-50%, 24px); opacity: 0; }
+}
+@keyframes arch-details-in {
+  from { opacity: .4; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 560px) {
+  .arch-sync-label { margin: 7px 0 0; }
+  .arch-detail-grid { grid-template-columns: 1fr; gap: 5px; }
+  .arch-detail-grid > span:nth-child(odd) { margin-top: 5px; }
+  .arch-node-summary { gap: 7px; }
+  .arch-expand-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-flow .arch-node-ok .arch-dot,
+  .arch-edge:not(.arch-edge-dotted)::after,
+  .arch-node-details-body { animation: none; }
+  .arch-chevron { transition: none; }
+}
