@@ -9,6 +9,7 @@ const BUYBACK_CALLBACK_TIMEOUT = 3600
 const MASTER_TRANSFER_QUERY_PREFIX: uint64 = 9223372036854775808
 const MINT_QUERY_ID: uint64 = 18446744073709551615
 const AI_DECISION_DOMAIN: uint32 = 0x51a5c3d2
+const AI_MAX_SIGNED_DECISION_TTL: int257 = 900
 const QUASAR_AI_PRICE_HISTORY_CAP = 2048
 const QUASAR_AI_ANOMALY_CAP = 1024
 const DAY_YEAR = 31536000
@@ -3387,7 +3388,8 @@ fun onInternalMessage(in: InMessage) {
         AiSignedDecision => {
             var s = QuasarMasterStorage.load();
             assert (
-                s.ai.aiOraclePubKey != 0 && msg.validUntil >= blockchain.now() &&
+                s.ai.aiOraclePubKey != 0 && msg.validUntil as int257 >= blockchain.now() &&
+                msg.validUntil as int257 <= blockchain.now() + AI_MAX_SIGNED_DECISION_TTL &&
                 msg.nonce > s.ai.aiNonce
             ) throw 1230;
             val signed = beginCell()
