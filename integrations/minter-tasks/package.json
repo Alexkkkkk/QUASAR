@@ -4,7 +4,7 @@
   "private": true,
   "homepage": "https://minter.ton.org/",
   "dependencies": {
-    "@aws-crypto/sha256-js": "^2.0.2",
+    "@aws-crypto/sha256-js": "^6.0.0",
     "@emotion/react": "^11.9.0",
     "@emotion/styled": "^11.8.1",
     "@mui/icons-material": "^5.8.2",
@@ -58,7 +58,7 @@
   },
   "overrides": {
     "@tootallnate/once": "^2.0.1",
-    "axios": "^0.34.0",
+    "axios": "^0.36.0",
     "bn.js": "^5.2.5",
     "braces": "^3.0.3",
     "decode-uri-component": "^0.5.0",
