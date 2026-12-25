@@ -2940,14 +2940,10 @@ fun onInternalMessage(in: InMessage) {
             if (msg.pause) {
                 s.ai.emergencyPause = true;
                 s.core.tradingEnabled = false;
-                if (msg.severity == 3) {
-                    s.core.feeBps = 100;
-                    s.core.feeBurnShare = 90;
-                }
             } else {
-                assert (s.ai.aiFullAutonomy) throw 1189;
-                s.ai.emergencyPause = false;
-                s.core.tradingEnabled = true;
+                // AI may fail-safe pause, but it can never restore trading.
+                // Unpause remains an explicit owner/guardian operation.
+                throw 1189;
             }
             val id = logAiAction(
                 mutate s,
@@ -3434,9 +3430,8 @@ fun onInternalMessage(in: InMessage) {
                     s.ai.emergencyPause = true;
                     s.core.tradingEnabled = false;
                 } else {
-                    assert (s.ai.aiFullAutonomy) throw 1233;
-                    s.ai.emergencyPause = false;
-                    s.core.tradingEnabled = true;
+                    // Signed AI decisions are fail-safe only; they cannot unpause.
+                    throw 1233;
                 }
                 val id = logAiAction(
                     mutate s,
