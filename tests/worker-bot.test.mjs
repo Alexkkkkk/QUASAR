@@ -142,6 +142,59 @@ test("/start sends HTML menu with inline keyboard and tracks user", async (t) =>
   assert.equal(await environment.CACHE.get("messages:total"), "1");
 });
 
+test('Ask AI button sends a separate prompt instead of only editing the menu', async (t) => {
+  const calls = telegramStub(t);
+  const response = await post(
+    {
+      callback_query: {
+        id: "ai-button-1",
+        data: "ai-hint",
+        message: { message_id: 77, chat: { id: 44 } },
+      },
+    },
+    env(),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].method, "answerCallbackQuery");
+  assert.equal(calls[1].method, "sendMessage");
+  assert.match(calls[1].body.text, /Напишите свой вопрос следующим сообщением/);
+  assert.equal(calls.some((call) => call.method === "editMessageText"), false);
+});
+
+test("plain text sent after Ask AI button is forwarded to Workers AI", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  let receivedMessages;
+  environment.AI = {
+    run: async (_model, request) => {
+      receivedMessages = request.messages;
+      return { response: "AI ответил." };
+    },
+  };
+
+  await post(
+    {
+      callback_query: {
+        id: "ai-button-followup",
+        data: "ai-hint",
+        message: { message_id: 78, chat: { id: 45 } },
+      },
+    },
+    environment,
+  );
+  const response = await post(
+    { message: { chat: { id: 45 }, text: "Что умеет QUASAR?" } },
+    environment,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(receivedMessages.at(-1).role, "user");
+  assert.equal(receivedMessages.at(-1).content, "Что умеет QUASAR?");
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 2);
+  assert.match(calls.at(-1).body.text, /AI ответил/);
+});
+
 test("/contracts lists the four recorded active testnet contract addresses", async (t) => {
   const calls = telegramStub(t);
   await post({ message: { chat: { id: 43 }, text: "/contracts" } }, env());
