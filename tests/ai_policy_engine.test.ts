@@ -237,3 +237,28 @@ test("rejects stale or incomplete telemetry", () => {
     assert.equal(result.code, "stale-or-incomplete-evidence");
   }
 });
+
+test("rejects non-finite telemetry fields before signing", () => {
+  const malformedSignals = [
+    { ...signal(90, 0.95), riskScore: Number.NaN },
+    { ...signal(90, 0.95), confidence: Number.NaN },
+    { ...signal(90, 0.95), latestTimestampMs: Number.NaN },
+  ];
+  for (const signalAnalysis of malformedSignals) {
+    const result = evaluateAiPolicy(
+      makeInput({
+        decision: {
+          action: "pause",
+          riskScore: 99,
+          confidence: 0.99,
+          rationale: "malformed telemetry must fail closed",
+          signalAnalysis: signalAnalysis as never,
+        },
+      }),
+    );
+    assert.equal(result.status, "denied");
+    if (result.status === "denied") {
+      assert.equal(result.code, "stale-or-incomplete-evidence");
+    }
+  }
+});
