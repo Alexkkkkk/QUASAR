@@ -3428,24 +3428,21 @@ fun onInternalMessage(in: InMessage) {
                 );
                 s.ai.aiActionOldBurnShare.set(id, old);
             } else if (msg.action == 2) {
+                // AI may only move the protocol into the safer paused state.
+                // Resuming trading is an owner/governance operation, never an AI action.
+                assert (msg.value == 1) throw 1233;
                 val oldP = s.ai.emergencyPause;
                 val oldT = s.core.tradingEnabled;
                 val oldF = s.core.feeBps;
                 val oldB = s.core.feeBurnShare;
-                if (msg.value != 0) {
-                    s.ai.emergencyPause = true;
-                    s.core.tradingEnabled = false;
-                } else {
-                    assert (s.ai.aiFullAutonomy) throw 1233;
-                    s.ai.emergencyPause = false;
-                    s.core.tradingEnabled = true;
-                }
+                s.ai.emergencyPause = true;
+                s.core.tradingEnabled = false;
                 val id = logAiAction(
                     mutate s,
                     10,
                     "SignedPause",
                     oldP ? (1 as int257) : (0 as int257),
-                    msg.value != 0 ? (1 as int257) : (0 as int257),
+                    1,
                     "signed-decision",
                     true,
                 );
