@@ -38,6 +38,11 @@ display-name = "QUASAR AI Oracle Attestation Registry"
 src = "contracts/QuasarAIOracle.tolk"
 depends = []
 
+[contracts.QuasarHealthRegistry]
+display-name = "QUASAR On-chain Health Attestation Registry"
+src = "contracts/QuasarHealthRegistry.tolk"
+depends = []
+
 [contracts.QuasarStakingModule]
 display-name = "QUASAR Staking Module"
 src = "contracts/QuasarStakingModule.tolk"
