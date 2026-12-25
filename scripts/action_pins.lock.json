@@ -73,6 +73,10 @@
     "docker/build-push-action": {
       "tag": "v7.4.0",
       "sha": "c3c9e263c25d99ce0380d002d59b67737d91b0dc"
+    },
+    "actions/github-script": {
+      "tag": "v9.0.0",
+      "sha": "3a2844b7e9c422d3c10d287c895573f7108da1b3"
     }
   }
 }
