@@ -87,13 +87,61 @@ export interface AddressBalancesState {
   error: string | null;
 }
 
+type BalanceStore = {
+  state: AddressBalancesState;
+  listeners: Set<(state: AddressBalancesState) => void>;
+  subscribers: number;
+  inFlight: boolean;
+  timer?: number;
+};
+
+const stores = new Map<string, BalanceStore>();
+
+function storeFor(address?: string): BalanceStore {
+  const key = address || '__public__';
+  let store = stores.get(key);
+  if (!store) {
+    store = {
+      state: { data: null, loading: true, error: null },
+      listeners: new Set(),
+      subscribers: 0,
+      inFlight: false,
+    };
+    stores.set(key, store);
+  }
+  return store;
+}
+
+function publish(store: BalanceStore, state: AddressBalancesState): void {
+  store.state = state;
+  store.listeners.forEach((listener) => listener(state));
+}
+
+async function refreshStore(store: BalanceStore, walletAddress?: string): Promise<void> {
+  if (store.inFlight || document.visibilityState === 'hidden') return;
+  store.inFlight = true;
+  publish(store, { ...store.state, loading: store.state.data === null });
+  try {
+    const data = await fetchAddressBalances(walletAddress);
+    publish(store, { data, loading: false, error: null });
+  } catch (reason) {
+    publish(store, {
+      data: store.state.data,
+      loading: false,
+      error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
+    });
+  } finally {
+    store.inFlight = false;
+  }
+}
+
 export function useAddressBalances(
   enabled: boolean,
   walletAddress?: string,
   pollIntervalMs = 0,
   refreshKey = 0,
 ): AddressBalancesState {
-  const [state, setState] = useState<AddressBalancesState>({ data: null, loading: enabled, error: null });
+  const [state, setState] = useState<AddressBalancesState>(() => storeFor(walletAddress).state);
 
   useEffect(() => {
     if (!enabled) {
@@ -101,46 +149,35 @@ export function useAddressBalances(
       return;
     }
 
-    let cancelled = false;
-    let inFlight = false;
+    const store = storeFor(walletAddress);
+    const listener = (next: AddressBalancesState) => setState(next);
+    store.listeners.add(listener);
+    store.subscribers += 1;
+    setState(store.state);
 
-    const load = async () => {
-      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
-      inFlight = true;
-      setState((previous) => ({ ...previous, loading: previous.data === null }));
-      try {
-        const payload = await fetchAddressBalances(walletAddress);
-        if (!cancelled) setState({ data: payload, loading: false, error: null });
-      } catch (reason) {
-        if (!cancelled) {
-          setState((previous) => ({
-            data: previous.data,
-            loading: false,
-            error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-          }));
-        }
-      } finally {
-        inFlight = false;
-      }
-    };
+    void refreshStore(store, walletAddress);
+    if (pollIntervalMs > 0 && store.timer === undefined) {
+      store.timer = window.setInterval(() => {
+        void refreshStore(store, walletAddress);
+      }, pollIntervalMs);
+    }
 
-    void load();
-    const timer = pollIntervalMs > 0
-      ? window.setInterval(() => void load(), pollIntervalMs)
-      : undefined;
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible') void refreshStore(store, walletAddress);
     };
-    const onOnline = () => void load();
-
+    const onOnline = () => void refreshStore(store, walletAddress);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('online', onOnline);
 
     return () => {
-      cancelled = true;
-      if (timer !== undefined) window.clearInterval(timer);
+      store.listeners.delete(listener);
+      store.subscribers = Math.max(0, store.subscribers - 1);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('online', onOnline);
+      if (store.subscribers === 0 && store.timer !== undefined) {
+        window.clearInterval(store.timer);
+        store.timer = undefined;
+      }
     };
   }, [enabled, walletAddress, pollIntervalMs, refreshKey]);
 
