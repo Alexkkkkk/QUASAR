@@ -6,7 +6,7 @@ fun aiOracleTestOwner(): address {
 }
 
 get fun `test AI oracle: new storage starts paused with no pending signer`() {
-    val storage = newQuasarAIOracleStorage(aiOracleTestOwner(), 123456789, 300);
+    val storage = newQuasarAiOracleStorage(aiOracleTestOwner(), 123456789, 300);
     expect(storage.paused).toEqual(true);
     expect(storage.signerPublicKey).toEqual(123456789);
     expect(storage.pendingSignerPublicKey).toEqual(0);
@@ -14,7 +14,7 @@ get fun `test AI oracle: new storage starts paused with no pending signer`() {
     expect(storage.lastNonce).toEqual(0);
     expect(storage.hasAssessment).toEqual(false);
 
-    val decoded = QuasarAIOracleStorage.fromCell(storage.toCell());
+    val decoded = QuasarAiOracleStorage.fromCell(storage.toCell());
     expect(decoded.pendingSignerPublicKey).toEqual(0);
     expect(decoded.signerActivationAt).toEqual(0);
     expect(decoded.maxValiditySeconds).toEqual(300);
@@ -40,7 +40,7 @@ get fun `test AI oracle: signer proposal and activation have distinct stable opc
 }
 
 get fun `test AI oracle: assessment scores preserve basis-point boundaries`() {
-    val assessment = AIOracleAssessment {
+    val assessment = AiOracleAssessment {
         nonce: 1,
         validUntil: 2000000000,
         actionHash: 0x1234,
@@ -48,7 +48,7 @@ get fun `test AI oracle: assessment scores preserve basis-point boundaries`() {
         confidence: 0,
         modelHash: 0x5678,
     };
-    val decoded = AIOracleAssessment.fromCell(assessment.toCell());
+    val decoded = AiOracleAssessment.fromCell(assessment.toCell());
     expect(decoded.riskScore).toEqual(10000);
     expect(decoded.confidence).toEqual(0);
     expect(decoded.actionHash).toEqual(0x1234);
