@@ -146,11 +146,11 @@ fun onInternalMessage(in: InMessage) {
                         ModuleHealthRecord {
                             reporter: msg.reporter,
                             nonce: old.nonce,
-                            checkedAt: old.checkedAt,
-                            validUntil: old.validUntil,
-                            status: old.status,
-                            invariantHash: old.invariantHash,
-                            reportHash: old.reportHash,
+                            checkedAt: 0,
+                            validUntil: 0,
+                            status: 0,
+                            invariantHash: 0,
+                            reportHash: 0,
                         }.toCell(),
                     );
             }
