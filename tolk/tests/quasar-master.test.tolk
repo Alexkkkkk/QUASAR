@@ -172,6 +172,93 @@ get fun `test quasar master: signed AI authority begins disabled and uninitializ
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
 }
 
+get fun `test quasar master: signed AI decisions require enabled AI and expire within ten minutes`() {
+    testing.setNow(1000);
+    val (master, owner) = setupMaster();
+    val keySet = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: 1 },
+        }),
+    );
+    expect(keySet).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    val disabledBody = beginCell()
+        .storeUint(0x7a1e5c01, 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1100, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .storeUint(0, 512)
+        .endCell();
+    val disabled = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: disabledBody,
+        }),
+    );
+    expect(disabled).toHaveFailedTx({ to: master.address, exitCode: 1230 });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val tooLongBody = beginCell()
+        .storeUint(0x7a1e5c01, 32)
+        .storeUint(2, 64)
+        .storeUint(1, 64)
+        .storeUint(1601, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .storeUint(0, 512)
+        .endCell();
+    val tooLong = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: tooLongBody,
+        }),
+    );
+    expect(tooLong).toHaveFailedTx({ to: master.address, exitCode: 1230 });
+
+    val withinWindowBody = beginCell()
+        .storeUint(0x7a1e5c01, 32)
+        .storeUint(3, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .storeUint(0, 512)
+        .endCell();
+    val withinWindow = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: withinWindowBody,
+        }),
+    );
+    expect(withinWindow).toHaveFailedTx({ to: master.address, exitCode: 1231 });
+    expect(master.getAiNonce()).toEqual(0);
+    expect(master.getAiSignedDecisionCount()).toEqual(0);
+}
+
 get fun `test quasar master TEP-89: addr_none owner receives addr_none wallet response`() {
     val (master, _) = setupMaster();
     val requester = testing.treasury("quasar-master-discovery-requester");
