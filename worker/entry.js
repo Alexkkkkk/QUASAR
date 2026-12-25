@@ -46,6 +46,7 @@ export class TelegramUpdateCoordinator {
       await tx.put(key, { status: "processing", startedAt: now, claimId });
       return "claimed";
     });
+    await this.scheduleNextAlarm();
 
     if (claim === "completed") return new Response("ok");
     if (claim === "processing") {
