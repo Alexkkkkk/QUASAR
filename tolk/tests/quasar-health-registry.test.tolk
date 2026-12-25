@@ -328,7 +328,6 @@ get fun `test health registry: unsupported module IDs and statuses are rejected`
     });
 }
 
-
 get fun `test health registry: all five protocol module IDs accept isolated reports`() {
     val fixture = setupHealthRegistry();
     val configure2 = net.send(
@@ -403,8 +402,12 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
             value: grams("0.1"),
             dest: fixture.registry.address,
             body: SubmitModuleHealth {
-                moduleId: 1, nonce: 1, checkedAt: 1000, validUntil: 1200,
-                status: 1, invariantHash: 0x101,
+                moduleId: 1,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x101,
             },
         }),
     );
@@ -417,8 +420,12 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
             value: grams("0.1"),
             dest: fixture.registry.address,
             body: SubmitModuleHealth {
-                moduleId: 2, nonce: 1, checkedAt: 1000, validUntil: 1200,
-                status: 2, invariantHash: 0x202,
+                moduleId: 2,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 2,
+                invariantHash: 0x202,
             },
         }),
     );
@@ -431,8 +438,12 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
             value: grams("0.1"),
             dest: fixture.registry.address,
             body: SubmitModuleHealth {
-                moduleId: 3, nonce: 1, checkedAt: 1000, validUntil: 1200,
-                status: 1, invariantHash: 0x303,
+                moduleId: 3,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x303,
             },
         }),
     );
@@ -445,8 +456,12 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
             value: grams("0.1"),
             dest: fixture.registry.address,
             body: SubmitModuleHealth {
-                moduleId: 4, nonce: 1, checkedAt: 1000, validUntil: 1200,
-                status: 3, invariantHash: 0x404,
+                moduleId: 4,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 3,
+                invariantHash: 0x404,
             },
         }),
     );
@@ -459,8 +474,12 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
             value: grams("0.1"),
             dest: fixture.registry.address,
             body: SubmitModuleHealth {
-                moduleId: 5, nonce: 1, checkedAt: 1000, validUntil: 1200,
-                status: 1, invariantHash: 0x505,
+                moduleId: 5,
+                nonce: 1,
+                checkedAt: 1000,
+                validUntil: 1200,
+                status: 1,
+                invariantHash: 0x505,
             },
         }),
     );
@@ -471,8 +490,11 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
     val stakingRecord = fixture.registry.getModuleHealth(3);
     val referralRecord = fixture.registry.getModuleHealth(4);
     val timelockRecord = fixture.registry.getModuleHealth(5);
-    assert (masterRecord != null && defiRecord != null && stakingRecord != null &&
-        referralRecord != null && timelockRecord != null) throw 2299;
+    assert (
+        masterRecord != null && defiRecord != null && stakingRecord != null &&
+        referralRecord != null &&
+        timelockRecord != null
+    ) throw 2299;
     expect(masterRecord.status).toEqual(1);
     expect(defiRecord.status).toEqual(2);
     expect(stakingRecord.status).toEqual(1);
