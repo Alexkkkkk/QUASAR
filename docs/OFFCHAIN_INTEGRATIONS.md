@@ -194,9 +194,34 @@ the relaying wallet can be a hot address with no privileges.
 | Key management | `SetAiOracleKey` / `ClearAiOracleKey`, owner-only; no key ⇒ `No oracle key` |
 
 ```bash
-npm run oracle:keygen                                  # seed + public key
-npm run oracle:sign -- setBurnShare 70 1 600           # nonce 1, 10 min TTL
+npm run oracle:keygen -- --out ./oracle-private-key.json
+npm run oracle:sign -- setBurnShare 70 <next_nonce> 600
 ```
+
+The keygen command requires an explicit new output path and creates the private
+file with mode `0600`; do not commit it or paste its contents into chat, logs,
+or CI. The signing command is local: it prints a body for a human-controlled
+relay and does not submit a transaction.
+
+**Nonce handling is operationally significant.** Before signing, read the
+current `get_ai_nonce()` value from the target Master and use a strictly
+greater nonce. The CLI's fallback nonce is `1` for compatibility, not a safe
+production default: after nonce 1 has been accepted, another signature using
+nonce 1 is rejected on-chain with exit code 1230. Never reuse a nonce; coordinate
+signers so concurrent operators cannot issue the same next nonce. The contract
+stores the accepted nonce only after signature verification.
+
+The default signing TTL is 600 seconds. The contract rejects an already-expired
+`validUntil`, but the reviewed receiver does not impose a maximum future TTL;
+operators should therefore keep TTL short and follow an approved operational
+limit. `validUntil` is a uint32 Unix timestamp and the off-chain cell builder
+checks that range before signing.
+
+The signed route is not the entire legacy AI surface. The legacy direct AI
+receivers still authorize by configured sender address; do not infer that every
+AI-related message is protected by Ed25519 merely because `AISignedDecision`
+is. Review and restrict those legacy paths separately before enabling any
+autonomous operation.
 
 The signing side lives in `scripts/ai_oracle.ts`
 (`buildSignedDecisionCell` / `signOracleDecision`), and both halves of the wire
