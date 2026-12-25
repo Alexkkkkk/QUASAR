@@ -55,8 +55,13 @@ interface ArchNodeProps {
 }
 
 function ArchNode({ title, subtitle, state, children, defaultOpen = false }: ArchNodeProps) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <details className={`arch-node arch-node-details${state ? ` arch-node-${state}` : ''}`} open={defaultOpen}>
+    <details
+      className={`arch-node arch-node-details${state ? ` arch-node-${state}` : ''}`}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="arch-node-summary">
         <span className="arch-node-summary-copy">
           <strong>{title}</strong>
