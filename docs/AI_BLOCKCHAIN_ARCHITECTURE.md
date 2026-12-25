@@ -46,9 +46,11 @@ State transition + on-chain event
 - scripts/ai_policy_engine.ts validates time, uint32/uint64 bounds, TTL,
   monotonic nonce, telemetry freshness, action allowlist and confidence.
 - tests/ai_policy_engine.test.ts covers authorization and fail-closed cases.
-- The policy engine currently authorizes only a signed heartbeat. Model
-  recommendations for buyback, distribution, or pause are advisory and require
-  a separate reviewed operator process; they are not automatically signed.
+- The policy engine authorizes a no-op heartbeat, a one-way emergency pause
+  at a high risk threshold, and a narrowly bounded burn-share increase only
+  when owner/governance autonomy is enabled and a fresh on-chain parameter
+  snapshot is supplied. Buyback, distribution and treasury actions remain
+  human-approved.
 
 The policy engine hashes the normalized evidence and binds the hash into the
 existing payloadHash field. This does not change the AiSignedDecision ABI.
@@ -61,8 +63,9 @@ QuasarMaster remains the authoritative policy boundary:
 - Ed25519 signature verification is over the exact domain-separated payload.
 - validUntil must not be expired and cannot be more than 900 seconds ahead.
 - The nonce must strictly increase.
-- setBurnShare remains bounded to 0..100 and is subject to the existing
-  cooldown and audit log.
+- signed setBurnShare requires full autonomy enabled by owner/governance,
+  enforces a 10..90 range, cannot decrease burn share, cannot increase it by
+  more than five points per action, and remains subject to cooldown and audit.
 - The signed emergency-pause action is now one-way: it can pause trading
   (value = 1) but cannot unpause it. Resuming trading remains an owner /
   governance operation, regardless of the AI autonomy flag.
