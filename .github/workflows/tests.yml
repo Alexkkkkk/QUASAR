@@ -217,7 +217,7 @@ jobs:
           LOCAL_MODE: "0"
           WEBHOOK_SECRET: ${{ env.TEST_WEBHOOK_SECRET }}
           UPDATE_ID_SEED: ${{ github.run_id }}
-        run: bash worker/test-durable-object-local.sh
+        run: WORKER_BASE_URL="$STAGING_WORKER_URL" bash worker/test-durable-object-local.sh
 
       - name: Disable temporary public staging endpoint
         if: ${{ always() && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
