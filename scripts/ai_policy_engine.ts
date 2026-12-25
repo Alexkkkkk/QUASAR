@@ -131,19 +131,31 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
     return deny("stale-or-incomplete-evidence", "decision fields or autonomy state are invalid");
   }
 
-  if (
-    decision.signalAnalysis &&
-    (decision.signalAnalysis.status !== "ready" ||
-      decision.signalAnalysis.latestTimestampMs === null ||
-      decision.signalAnalysis.latestTimestampMs >
+  if (decision.signalAnalysis) {
+    const telemetry = decision.signalAnalysis;
+    if (
+      telemetry.status !== "ready" ||
+      !Number.isInteger(telemetry.sampleCount) ||
+      telemetry.sampleCount < 1 ||
+      !Number.isFinite(telemetry.latestTimestampMs) ||
+      !Number.isFinite(telemetry.riskScore) ||
+      telemetry.riskScore === null ||
+      telemetry.riskScore < 0 ||
+      telemetry.riskScore > 100 ||
+      !Number.isFinite(telemetry.confidence) ||
+      telemetry.confidence < 0 ||
+      telemetry.confidence > 1 ||
+      !Array.isArray(telemetry.blockers) ||
+      telemetry.latestTimestampMs! >
         input.nowUnixSeconds * 1000 + AI_POLICY_DEFAULTS.maxFutureClockSkewMs ||
-      input.nowUnixSeconds * 1000 - decision.signalAnalysis.latestTimestampMs >
-        AI_POLICY_DEFAULTS.maxEvidenceAgeMs)
-  ) {
-    return deny(
-      "stale-or-incomplete-evidence",
-      "telemetry is stale or incomplete; no signed decision may be prepared",
-    );
+      input.nowUnixSeconds * 1000 - telemetry.latestTimestampMs! >
+        AI_POLICY_DEFAULTS.maxEvidenceAgeMs
+    ) {
+      return deny(
+        "stale-or-incomplete-evidence",
+        "telemetry is malformed, stale, or incomplete; no signed decision may be prepared",
+      );
+    }
   }
 
   if (
