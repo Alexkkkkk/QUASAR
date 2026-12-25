@@ -106,9 +106,12 @@ export function ArchitecturePanel() {
         </div>
 
         <div className="arch-flow">
-          <ArchNode title="Статический TON Connect UI" state="off">
-            <span className="arch-node-sub">Фронтенд mini-app, без живых данных</span>
-            <StaticTag />
+          <ArchNode
+            title="TON Connect · источник кошелька"
+            subtitle={address ? 'Кошелёк подключён' : 'Ожидает подключения кошелька'}
+            state={address ? 'ok' : 'off'}
+          >
+            <span className="arch-node-sub">Подключение через TON Connect; баланс читается отдельно из TON testnet RPC</span>
           </ArchNode>
 
           <div className="arch-edge arch-edge-dotted">
