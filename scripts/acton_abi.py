@@ -26,6 +26,7 @@ CONTRACTS = {
     "QuasarStakingModule": "quasar-staking-module.json",
     "QuasarVestingModule": "quasar-vesting-module.json",
     "QuasarReferralModule": "quasar-referral-module.json",
+    "QuasarHealthRegistry": "quasar-health-registry.json",
 }
 
 
