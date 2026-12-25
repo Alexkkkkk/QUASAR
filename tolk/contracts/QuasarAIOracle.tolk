@@ -4,6 +4,7 @@
 
 const QAI_DOMAIN: uint32 = 0x51534149 // "QSAI"
 const QAI_MAX_SCORE: uint16 = 10000
+const QAI_SIGNER_ROTATION_DELAY: uint32 = 86400 // 24-hour owner-controlled rotation delay
 
 struct AIOracleAssessment {
     nonce: uint64
@@ -18,6 +19,8 @@ struct AIOracleAssessment {
 struct QuasarAIOracleStorage {
     owner: address
     signerPublicKey: uint256
+    pendingSignerPublicKey: uint256
+    signerActivationAt: uint32
     maxValiditySeconds: uint32
     paused: bool
     lastNonce: uint64
@@ -41,6 +44,8 @@ fun newQuasarAIOracleStorage(
     return {
         owner,
         signerPublicKey,
+        pendingSignerPublicKey: 0,
+        signerActivationAt: 0,
         maxValiditySeconds,
         paused: true,
         lastNonce: 0,
@@ -74,7 +79,13 @@ struct (0x51414903) SetAIPaused {
     paused: bool
 }
 
-type AllowedMessageToQuasarAIOracle = SubmitAIAssessment | SetAISigner | SetAIPaused
+struct (0x51414904) ActivateAISigner {}
+
+type AllowedMessageToQuasarAIOracle =
+    | SubmitAIAssessment
+    | SetAISigner
+    | SetAIPaused
+    | ActivateAISigner
 
 contract QuasarAIOracle {
     author: "QUASAR"
@@ -91,7 +102,19 @@ fun onInternalMessage(in: InMessage) {
             var s = QuasarAIOracleStorage.load();
             assert (in.senderAddress == s.owner) throw 2100;
             assert (msg.publicKey != 0) throw 2101;
-            s.signerPublicKey = msg.publicKey;
+            assert (msg.publicKey != s.signerPublicKey) throw 2102;
+            s.pendingSignerPublicKey = msg.publicKey;
+            s.signerActivationAt = (blockchain.now() + QAI_SIGNER_ROTATION_DELAY) as uint32;
+            s.save();
+        }
+        ActivateAISigner => {
+            var s = QuasarAIOracleStorage.load();
+            assert (in.senderAddress == s.owner) throw 2103;
+            assert (s.pendingSignerPublicKey != 0) throw 2104;
+            assert (blockchain.now() >= s.signerActivationAt) throw 2105;
+            s.signerPublicKey = s.pendingSignerPublicKey;
+            s.pendingSignerPublicKey = 0;
+            s.signerActivationAt = 0;
             s.save();
         }
         SetAIPaused => {
@@ -107,7 +130,7 @@ fun onInternalMessage(in: InMessage) {
             assert (msg.nonce > s.lastNonce) throw 2122;
             assert (msg.riskScore <= QAI_MAX_SCORE) throw 2123;
             assert (msg.confidence <= QAI_MAX_SCORE) throw 2124;
-            assert (msg.validUntil >= blockchain.now()) throw 2125;
+            assert (msg.validUntil > blockchain.now()) throw 2125;
             assert (msg.validUntil <= blockchain.now() + s.maxValiditySeconds) throw 2126;
 
             // Bind the signature to this contract, protocol domain, exact action,
@@ -153,4 +176,9 @@ get fun getLatestAIAssessment(): (bool, AIOracleAssessment) {
 get fun getAIOracleConfig(): (address, uint256, uint32, bool, uint64) {
     val s = QuasarAIOracleStorage.load();
     return (s.owner, s.signerPublicKey, s.maxValiditySeconds, s.paused, s.lastNonce);
+}
+
+get fun getPendingAISigner(): (uint256, uint32, uint32) {
+    val s = QuasarAIOracleStorage.load();
+    return (s.pendingSignerPublicKey, s.signerActivationAt, QAI_SIGNER_ROTATION_DELAY);
 }
