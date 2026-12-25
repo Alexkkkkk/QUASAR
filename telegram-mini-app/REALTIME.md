@@ -21,6 +21,8 @@ The default upstream points to the current Pages production API. Override `UPSTR
 
 ## Client integration
 
+The Mini App shared balance store supports an optional WebSocket transport. Set `VITE_REALTIME_WS_URL=wss://<worker-host>` in the Pages build environment after the Worker is deployed. The client connects to `/ws?address=<address>`, shares one socket per wallet-address store, reconnects with bounded backoff, and continues the existing HTTP polling path as a fallback when the variable is absent or the socket disconnects.
+
 Connect to `wss://<worker-host>/ws?address=<address>` and handle JSON messages:
 
 - `{ "type": "snapshot", "data": { "balances": {}, "fetchedAt": "..." } }`
