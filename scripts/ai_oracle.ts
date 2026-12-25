@@ -551,6 +551,15 @@ export const AI_DECISION_DOMAIN = 0x51a5c3d2;
 /** Explicit message opcode of `AiSignedDecision` in tolk/contracts/QuasarMaster.tolk. */
 export const SIGNED_DECISION_OPCODE = 0x7a1e5c01;
 
+/** On-chain maximum validity window for a signed AI decision. */
+export const MAX_SIGNED_DECISION_TTL_SECONDS = 900;
+
+export function validateSignedDecisionTtl(ttlSeconds: number): void {
+  if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_SIGNED_DECISION_TTL_SECONDS) {
+    throw new OracleConfigError(`signed decision TTL must be an integer from 1 to ${MAX_SIGNED_DECISION_TTL_SECONDS} seconds`);
+  }
+}
+
 export const SIGNED_ORACLE_ACTIONS = {
   heartbeat: 0,
   setBurnShare: 1,
@@ -931,6 +940,7 @@ export async function runSignCommand(
     const value = Number(argv[1] ?? "0");
     const nonce = BigInt(argv[2] ?? env.ORACLE_NONCE ?? "1");
     const ttl = Number(argv[3] ?? "600");
+    validateSignedDecisionTtl(ttl);
     const queryId = BigInt(env.ORACLE_QUERY_ID ?? String(Date.now()));
     const validUntil = Math.floor(Date.now() / 1000) + ttl;
 
