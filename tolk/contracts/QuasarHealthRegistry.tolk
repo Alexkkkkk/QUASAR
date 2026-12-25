@@ -118,29 +118,33 @@ fun onInternalMessage(in: InMessage) {
             assert (in.senderAddress == s.owner) throw 2200;
             assert (isSupportedHealthModule(msg.moduleId)) throw 2201;
             val old = healthRecord(s.modules, msg.moduleId);
-            var record: ModuleHealthRecord;
             if (old == null) {
-                record = {
-                    reporter: msg.reporter,
-                    nonce: 0,
-                    checkedAt: 0,
-                    validUntil: 0,
-                    status: 0,
-                    invariantHash: 0,
-                    reportHash: 0,
-                };
+                s.modules.set(
+                    msg.moduleId as int257,
+                    ModuleHealthRecord {
+                        reporter: msg.reporter,
+                        nonce: 0,
+                        checkedAt: 0,
+                        validUntil: 0,
+                        status: 0,
+                        invariantHash: 0,
+                        reportHash: 0,
+                    }.toCell(),
+                );
             } else {
-                record = {
-                    reporter: msg.reporter,
-                    nonce: old.nonce,
-                    checkedAt: old.checkedAt,
-                    validUntil: old.validUntil,
-                    status: old.status,
-                    invariantHash: old.invariantHash,
-                    reportHash: old.reportHash,
-                };
+                s.modules.set(
+                    msg.moduleId as int257,
+                    ModuleHealthRecord {
+                        reporter: msg.reporter,
+                        nonce: old.nonce,
+                        checkedAt: old.checkedAt,
+                        validUntil: old.validUntil,
+                        status: old.status,
+                        invariantHash: old.invariantHash,
+                        reportHash: old.reportHash,
+                    }.toCell(),
+                );
             }
-            s.modules.set(msg.moduleId as int257, record.toCell());
             s.save();
         }
         SubmitModuleHealth => {
