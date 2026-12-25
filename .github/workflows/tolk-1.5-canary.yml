@@ -3,6 +3,8 @@ name: QUASAR Tolk 1.5 compatibility canary
 # Non-blocking compiler upgrade rehearsal. The stable toolchain remains pinned
 # in tolk/Acton.toml until this canary and the release gates are reviewed.
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * 1"
@@ -17,7 +19,9 @@ concurrency:
 jobs:
   tolk-next:
     name: Tolk 1.5.0 compatibility
-    if: github.repository == 'Alexkkkkk/QUASAR'
+    if: >-
+      github.repository == 'Alexkkkkk/QUASAR' &&
+      (github.event_name != 'pull_request' || startsWith(github.head_ref, 'chore/tolk-1.5-'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
