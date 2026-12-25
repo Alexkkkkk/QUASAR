@@ -1271,6 +1271,74 @@ get fun `test quasar defi: add liquidity trade and slippage limits preserve stat
     expect(fixture.defi.pendingQsrDeposit(provider.address)).toEqual(qsrDeposit);
 }
 
+get fun `test quasar defi: remove liquidity slippage rejection preserves LP reserves and farm stake`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-remove-slippage-provider");
+    val farmFunding = grams("10");
+    depositQsrToDeFi(fixture, fixture.owner, farmFunding, 9302);
+    val funded = fixture
+        .defi
+        .sendFundFarm(fixture.owner.address, farmFunding, { bounce: false, value: grams("0.1") });
+    expect(funded).toHaveSuccessfulTx<FundFarm>({ to: fixture.defi.address });
+    val configured = fixture
+        .defi
+        .sendSetFarmConfig(
+            fixture.owner.address,
+            1_000_000 as coins,
+            100,
+            200,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(configured).toHaveSuccessfulTx<SetFarmConfig>({ to: fixture.defi.address });
+    val enabled = fixture
+        .defi
+        .sendSetFarmEnabled(fixture.owner.address, true, { bounce: false, value: grams("0.1") });
+    expect(enabled).toHaveSuccessfulTx<SetFarmEnabled>({ to: fixture.defi.address });
+
+    addInitialLiquidity(fixture, provider);
+    val lpBalanceBefore = fixture.defi.lpBalance(provider.address);
+    val userFarmBefore = fixture.defi.userFarm(provider.address);
+    val farmBefore = fixture.defi.farmInfo();
+    val poolBefore = fixture.defi.poolInfo();
+    val removal = fixture.defi.estimateRemoveLiquidity((lpBalanceBefore / 2) as int);
+    val deadline = (testing.getNow() + 3600) as uint32;
+
+    val excessiveTonMinimum = fixture
+        .defi
+        .sendRemoveLiquidity(
+            provider.address,
+            (lpBalanceBefore / 2) as coins,
+            (removal.tonReserve + 1) as coins,
+            removal.qsrReserve as coins,
+            deadline,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(excessiveTonMinimum).toHaveFailedTx<RemoveLiquidity>({
+        to: fixture.defi.address,
+        exitCode: 1132,
+    });
+
+    val excessiveQsrMinimum = fixture
+        .defi
+        .sendRemoveLiquidity(
+            provider.address,
+            (lpBalanceBefore / 2) as coins,
+            removal.tonReserve as coins,
+            (removal.qsrReserve + 1) as coins,
+            deadline,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(excessiveQsrMinimum).toHaveFailedTx<RemoveLiquidity>({
+        to: fixture.defi.address,
+        exitCode: 1132,
+    });
+
+    expect(fixture.defi.poolInfo()).toEqual(poolBefore);
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBalanceBefore);
+    expect(fixture.defi.userFarm(provider.address)).toEqual(userFarmBefore);
+    expect(fixture.defi.farmInfo()).toEqual(farmBefore);
+}
+
 get fun `test quasar defi: truncated PoolPayout bounce payloads preserve pending settlement and claims`() {
     val fixture = setupDeFi();
     val provider = testing.treasury("quasar-defi-truncated-pool-bounce-provider");
