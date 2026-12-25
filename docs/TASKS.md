@@ -860,3 +860,10 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     требуют скачанного toolchain.
   - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
     на pinned Acton 1.2.1.
+
+
+- [ ] **T-43 Ограничить срок жизни подписанного AI-решения on-chain и off-chain.**
+  - Файлы: `tolk/contracts/QuasarMaster.tolk`, `tolk/tests/quasar-master.test.tolk`, `scripts/ai_oracle.ts`, `tests/ai_oracle.test.ts`.
+  - Изменение: контракт принимает `validUntil` только в диапазоне `[now, now + 900]` секунд; CLI подписывает только TTL `1..900` секунд (default 600). Добавлен тест отказа для TTL 901 секунду и unit-тест границ signer.
+  - Приёмка: pinned Acton 1.2.1 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
+  - Источники: [TON security best practices](https://docs.ton.org/contract-dev/techniques/security), [Tolk message handling](https://docs.ton.org/tolk/features/message-handling).
