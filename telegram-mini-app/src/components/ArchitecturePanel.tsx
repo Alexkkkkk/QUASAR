@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTonAddress, useTonWallet } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl } from '../data/contracts';
-import { useAddressBalances, type ChainEvent } from '../lib/balances';
+import { formatTonAmount, useAddressBalances, type ChainEvent } from '../lib/balances';
 import { BalanceValue } from './Balance';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -44,6 +44,17 @@ function eventTime(event: ChainEvent): string {
   if (typeof event.received_at !== 'string') return 'Время неизвестно';
   const date = new Date(event.received_at);
   return Number.isNaN(date.getTime()) ? 'Время неизвестно' : formatUpdatedAt(date);
+}
+
+function messageFlow(message: unknown): string | null {
+  if (typeof message !== 'object' || message === null) return null;
+  const item = message as Record<string, unknown>;
+  const source = typeof item.source === 'string' ? shortAddress(item.source) : 'внешний источник';
+  const destination = typeof item.destination === 'string' ? shortAddress(item.destination) : 'неизвестный получатель';
+  const value = typeof item.value === 'string' && /^\\d+$/.test(item.value)
+    ? `${formatTonAmount(item.value)} TON`
+    : null;
+  return `${source} → ${destination}${value ? ` · ${value}` : ''}`;
 }
 
 interface ArchNodeProps {
@@ -237,6 +248,10 @@ export function ArchitecturePanel() {
                       <code>{typeof tx.hash === 'string' ? tx.hash : typeof tx.lt === 'string' ? `LT ${tx.lt}` : 'Hash отсутствует'}</code>
                       {typeof tx.account === 'string' && <><span>Аккаунт</span><code>{tx.account}</code></>}
                       {typeof tx.total_fees === 'string' && <><span>Комиссия (nanoton)</span><code>{tx.total_fees}</code></>}
+                      {tx.in_msg !== undefined && messageFlow(tx.in_msg) && <><span>Входящее сообщение</span><code>{messageFlow(tx.in_msg)}</code></>}
+                      {Array.isArray(tx.out_msgs) && tx.out_msgs.slice(0, 6).map((message, messageIndex) => (
+                        <><span key={`out-label-${messageIndex}`}>Исходящее сообщение ${messageIndex + 1}</span><code key={`out-value-${messageIndex}`}>{messageFlow(message) || 'Поля сообщения не распознаны'}</code></>
+                      ))}
                     </div>
                   ))}
                   {event.actions?.slice(0, 8).map((action, index) => (
