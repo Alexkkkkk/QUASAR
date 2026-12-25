@@ -96,6 +96,28 @@ contract's signature and state-transition rules. New AI actions require an
 explicit ABI, threat-model, contract-test, and governance review rather than
 being added from model-generated suggestions.
 
+## Open-source design references
+
+The implementation follows current open-source agent-governance patterns without
+embedding an agent framework inside TVM:
+
+- [IBM CPEX](https://github.com/IBM/cpex): deterministic reference-monitor
+  pattern for evaluating every agent capability before execution. QUASAR
+  applies this principle in the off-chain policy engine and repeats the
+  authoritative action checks inside the TON contract.
+- [Microsoft Agent Governance Toolkit](https://github.com/microsoft/agent-governance-toolkit):
+  zero-trust agent identity, policy enforcement and tamper-evident audit
+  concepts. QUASAR keeps the signer identity, owner-enabled autonomy flag,
+  signed evidence and on-chain action log separate.
+- [NVIDIA NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails):
+  optional model/tool input and output checks at the provider boundary. Such
+  checks may reject or flag a recommendation, but they never replace the
+  deterministic contract authorization.
+
+These projects are design references, not dependencies of the TON contract.
+Tolk/TVM remains deterministic and does not execute external agent runtimes,
+MCP tools, Python/Rust/TypeScript packages or model inference.
+
 ## Verification
 
 Run offline checks only:
