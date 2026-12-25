@@ -18,6 +18,10 @@ There is an unavoidable failure window when the Worker successfully performs an 
 
 The coordinator does not make Cloudflare KV read-modify-write counters atomic. track() and general KV increments remain best-effort under concurrent updates. Telegram Stars payment records retain their separate charge-ID keying.
 
+## Runtime validation
+
+The CI job `Worker Durable Object (local SQLite)` runs `worker/test-durable-object-local.sh` with Wrangler local workerd. It exercises the actual Worker entrypoint, applies the configured SQLite Durable Object migration in the local runtime, resolves `TELEGRAM_UPDATES`, checks invalid update IDs, completed duplicates, and concurrent duplicate delivery. It uses a temporary local webhook secret and sends no Telegram or TON requests. This is stronger than the in-memory storage unit tests, but it is not a deployment to Cloudflare's hosted runtime.
+
 ## Operational requirements before rollout
 
 1. Deploy the new Worker entrypoint and Durable Object SQLite migration in a non-production/test environment first.
