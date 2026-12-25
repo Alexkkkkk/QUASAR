@@ -75,13 +75,15 @@ request() {
 # Invalid IDs must be rejected by the Durable Object before bot handling.
 FIRST_ID=$((UPDATE_ID_SEED * 10 + 2))
 RACE_ID=$((UPDATE_ID_SEED * 10 + 3))
-status="$(request "{\\"update_id\\":-1}" "$TMP/invalid")"
+status="$(request '{"update_id":-1}' "$TMP/invalid")"
 [[ "$status" == "400" ]]
 
 # First delivery and completed duplicate must both be acknowledged.
-status="$(request "{\\"update_id\\":$FIRST_ID}" "$TMP/first")"
+FIRST_PAYLOAD="$(printf '{"update_id":%s}' "$FIRST_ID")"
+RACE_PAYLOAD="$(printf '{"update_id":%s}' "$RACE_ID")"
+status="$(request "$FIRST_PAYLOAD" "$TMP/first")"
 [[ "$status" == "200" && "$(cat "$TMP/first")" == "ok" ]]
-status="$(request "{\\"update_id\\":$FIRST_ID}" "$TMP/duplicate")"
+status="$(request "$FIRST_PAYLOAD" "$TMP/duplicate")"
 [[ "$status" == "200" && "$(cat "$TMP/duplicate")" == "ok" ]]
 
 # Race multiple deliveries for one update ID. In-flight requests may be retried
@@ -89,7 +91,7 @@ status="$(request "{\\"update_id\\":$FIRST_ID}" "$TMP/duplicate")"
 pids=()
 for i in $(seq 1 8); do
   (
-    request "{\\"update_id\\":$RACE_ID}" "$TMP/concurrent-$i" >"$TMP/status-$i"
+    request "$RACE_PAYLOAD" "$TMP/concurrent-$i" >"$TMP/status-$i"
   ) &
   pids+=("$!")
 done
@@ -106,7 +108,7 @@ for i in $(seq 1 8); do
   esac
 done
 [[ $successes -ge 1 ]]
-status="$(request "{\\"update_id\\":$RACE_ID}" "$TMP/replay")"
+status="$(request "$RACE_PAYLOAD" "$TMP/replay")"
 [[ "$status" == "200" && "$(cat "$TMP/replay")" == "ok" ]]
 
 echo "Durable Object smoke test passed (SQLite migration, binding, validation, duplicate and concurrent delivery)."
