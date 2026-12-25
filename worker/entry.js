@@ -116,13 +116,22 @@ export class TelegramUpdateCoordinator {
   async alarm() {
     const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
-    for (const [key, value] of records) {
-      if (
-        (value?.status === "completed" && value.completedAt < now - UPDATE_RETENTION_MS) ||
-        (value?.status === "processing" && value.startedAt < now - UPDATE_LEASE_MS)
-      ) {
-        await this.state.storage.delete(key);
-      }
+    for (const [key] of records) {
+      // Re-read and delete under the same transaction. A webhook may reclaim
+      // an expired lease after list() returns but before cleanup reaches it;
+      // deleting the stale snapshot would erase that fresh claim.
+      await this.state.storage.transaction(async (tx) => {
+        const current = await tx.get(key);
+        const expiredCompleted =
+          current?.status === "completed" &&
+          Number.isFinite(current.completedAt) &&
+          current.completedAt < now - UPDATE_RETENTION_MS;
+        const expiredProcessing =
+          current?.status === "processing" &&
+          Number.isFinite(current.startedAt) &&
+          current.startedAt < now - UPDATE_LEASE_MS;
+        if (expiredCompleted || expiredProcessing) await tx.delete(key);
+      });
     }
     await this.scheduleNextAlarm();
   }
