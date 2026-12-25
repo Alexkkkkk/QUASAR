@@ -259,7 +259,7 @@ export class BalanceHub {
 
   async refreshOnce(address) {
     const existing = await this.ctx.storage.get("snapshot");
-    if (existing && Date.now() - Date.parse(existing.fetchedAt) < 10_000) return existing;
+    if (existing && Date.now() - Date.parse(existing.fetchedAt) < POLL_INTERVAL_MS) return existing;
     const upstream = this.env.UPSTREAM_BALANCES_URL;
     if (!upstream) {
       this.broadcast({ type: "error", error: "UPSTREAM_BALANCES_URL is not configured" });
