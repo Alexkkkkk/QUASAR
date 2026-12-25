@@ -70,7 +70,7 @@ max-test-rejects = 256
 seed = 20261024
 
 [test.coverage]
-enabled = false
+enabled = true
 format = "lcov"
 output-file = "build/synchronized/coverage/lcov.info"
 
