@@ -1,6 +1,5 @@
 const ADDRESS_PATTERN = /^[A-Za-z0-9_-]{48}$/;
 const POLL_INTERVAL_MS = 30_000;
-const MAX_SNAPSHOT_AGE_MS = 60_000;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -35,6 +34,7 @@ export class BalanceHub {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
+    this.refreshPromise = null;
   }
 
   async fetch(request) {
@@ -97,6 +97,16 @@ export class BalanceHub {
   }
 
   async refresh(address) {
+    if (this.refreshPromise) return this.refreshPromise;
+    this.refreshPromise = this.refreshOnce(address);
+    try {
+      return await this.refreshPromise;
+    } finally {
+      this.refreshPromise = null;
+    }
+  }
+
+  async refreshOnce(address) {
     const existing = await this.ctx.storage.get("snapshot");
     if (existing && Date.now() - Date.parse(existing.fetchedAt) < 10_000) return existing;
 
