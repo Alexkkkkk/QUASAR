@@ -196,7 +196,7 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
             body: AiSignedDecision {
                 queryId: 1,
                 nonce: 1,
-                validUntil: 1901,
+                validUntil: 2000,
                 action: 0,
                 value: 0,
                 payloadHash: 0,
