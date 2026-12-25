@@ -59,7 +59,8 @@ export async function fetchAddressBalances(walletAddress?: string): Promise<Bala
         : `Ошибка сервера балансов: HTTP ${response.status}`;
       throw new Error(message);
     }
-    if (typeof payload?.fetchedAt !== 'string' || typeof payload?.balances !== 'object' || payload.balances === null) {
+    if (typeof payload?.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))
+      || typeof payload?.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) {
       throw new Error('Сервер вернул неполные данные балансов');
     }
     const balances: Record<string, AddressBalance> = {};
@@ -99,35 +100,47 @@ export function useAddressBalances(
       setState({ data: null, loading: false, error: null });
       return;
     }
+
     let cancelled = false;
-    const load = () => {
+    let inFlight = false;
+
+    const load = async () => {
+      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
       setState((previous) => ({ ...previous, loading: previous.data === null }));
-      fetchAddressBalances(walletAddress)
-        .then((payload) => {
-          if (!cancelled) setState({ data: payload, loading: false, error: null });
-        })
-        .catch((reason: unknown) => {
-          if (!cancelled) {
-            setState((previous) => ({
-              data: previous.data,
-              loading: false,
-              error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
-            }));
-          }
-        });
+      try {
+        const payload = await fetchAddressBalances(walletAddress);
+        if (!cancelled) setState({ data: payload, loading: false, error: null });
+      } catch (reason) {
+        if (!cancelled) {
+          setState((previous) => ({
+            data: previous.data,
+            loading: false,
+            error: reason instanceof Error ? reason.message : 'Не удалось загрузить балансы',
+          }));
+        }
+      } finally {
+        inFlight = false;
+      }
     };
-    load();
-    if (pollIntervalMs > 0) {
-      const timer = window.setInterval(() => {
-        if (document.visibilityState === 'visible') load();
-      }, pollIntervalMs);
-      return () => {
-        cancelled = true;
-        window.clearInterval(timer);
-      };
-    }
+
+    void load();
+    const timer = pollIntervalMs > 0
+      ? window.setInterval(() => void load(), pollIntervalMs)
+      : undefined;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
+
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
     };
   }, [enabled, walletAddress, pollIntervalMs, refreshKey]);
 
