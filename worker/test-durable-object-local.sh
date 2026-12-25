@@ -75,12 +75,16 @@ status="$(request '{"update_id":987654321}' "$TMP/duplicate")"
 
 # Race multiple deliveries for one update ID. In-flight requests may be retried
 # (503); at least one request must complete, and a later replay must be deduped.
+pids=()
 for i in $(seq 1 8); do
   (
     request '{"update_id":987654322}' "$TMP/concurrent-$i" >"$TMP/status-$i"
   ) &
+  pids+=("$!")
 done
-wait
+for pid in "${pids[@]}"; do
+  wait "$pid"
+done
 successes=0
 for i in $(seq 1 8); do
   status="$(cat "$TMP/status-$i")"
