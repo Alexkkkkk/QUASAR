@@ -555,8 +555,14 @@ export const SIGNED_DECISION_OPCODE = 0x7a1e5c01;
 export const MAX_SIGNED_DECISION_TTL_SECONDS = 900;
 
 export function validateSignedDecisionTtl(ttlSeconds: number): void {
-  if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_SIGNED_DECISION_TTL_SECONDS) {
-    throw new OracleConfigError(`signed decision TTL must be an integer from 1 to ${MAX_SIGNED_DECISION_TTL_SECONDS} seconds`);
+  if (
+    !Number.isInteger(ttlSeconds) ||
+    ttlSeconds < 1 ||
+    ttlSeconds > MAX_SIGNED_DECISION_TTL_SECONDS
+  ) {
+    throw new OracleConfigError(
+      `signed decision TTL must be an integer from 1 to ${MAX_SIGNED_DECISION_TTL_SECONDS} seconds`,
+    );
   }
 }
 
