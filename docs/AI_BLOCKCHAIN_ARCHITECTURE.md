@@ -47,9 +47,10 @@ State transition + on-chain event
   monotonic nonce, telemetry freshness, action allowlist and confidence.
 - tests/ai_policy_engine.test.ts covers authorization and fail-closed cases.
 - The policy engine authorizes a no-op heartbeat, a one-way emergency pause
-  at a high risk threshold, and a narrowly bounded burn-share increase only
-  when owner/governance autonomy is enabled and a fresh on-chain parameter
-  snapshot is supplied. Buyback, distribution and treasury actions remain
+  from fresh deterministic telemetry at risk >= 85 and confidence >= 0.9,
+  and a narrowly bounded burn-share increase only
+  when owner/governance autonomy is enabled, deterministic telemetry risk >= 50,
+  and a fresh on-chain parameter snapshot is supplied. Buyback, distribution and treasury actions remain
   human-approved.
 
 The policy engine hashes the normalized evidence and binds the hash into the
