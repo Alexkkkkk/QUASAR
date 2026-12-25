@@ -25,6 +25,8 @@ get fun `test AI oracle: signer proposal and activation have distinct stable opc
     val activation = ActivateAiSigner {};
     var proposalWire = proposal.toCell().beginParse();
     var activationWire = activation.toCell().beginParse();
+    val cancellation = CancelAiSignerRotation {};
+    var cancellationWire = cancellation.toCell().beginParse();
 
     expect(proposalWire.loadUint(32)).toEqual(0x51414902);
     expect(proposalWire.loadUint(256)).toEqual(0x123456789abcdef);
@@ -32,6 +34,9 @@ get fun `test AI oracle: signer proposal and activation have distinct stable opc
 
     expect(activationWire.loadUint(32)).toEqual(0x51414904);
     activationWire.assertEnd();
+
+    expect(cancellationWire.loadUint(32)).toEqual(0x51414905);
+    cancellationWire.assertEnd();
 }
 
 get fun `test AI oracle: assessment scores preserve basis-point boundaries`() {
