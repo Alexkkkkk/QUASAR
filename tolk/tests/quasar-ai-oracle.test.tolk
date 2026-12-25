@@ -30,22 +30,6 @@ fun setupAiOracle(): (QuasarAIOracle, Treasury, Treasury) {
     return (oracle, owner, outsider);
 }
 
-fun sendAiOracleMessage<TMessage>(
-    sender: address,
-    oracle: QuasarAIOracle,
-    body: TMessage,
-) {
-    net.send(
-        sender,
-        createMessage({
-            bounce: BounceMode.NoBounce,
-            value: grams("0.2"),
-            dest: oracle.address,
-            body,
-        }),
-    );
-}
-
 get fun `test AI oracle: only owner can propose a signer rotation`() {
     val (oracle, owner, outsider) = setupAiOracle();
     val forged = net.send(
