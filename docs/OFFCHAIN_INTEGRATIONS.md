@@ -212,8 +212,8 @@ signers so concurrent operators cannot issue the same next nonce. The contract
 stores the accepted nonce only after signature verification.
 
 The default signing TTL is 600 seconds. The contract rejects both expired decisions
-and decisions whose `validUntil` exceeds `blockchain.now() + 900` seconds. The
-CLI enforces the same 1–900 second window before signing, so the off-chain and
+and decisions whose `validUntil` exceeds `blockchain.now() + 600` seconds. The
+CLI enforces the same 1–600 second window before signing, so the off-chain and
 on-chain policy boundaries match. `validUntil` remains a uint32 Unix timestamp;
 the signed cell builder checks its wire range before signing.
 
