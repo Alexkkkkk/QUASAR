@@ -327,3 +327,112 @@ get fun `test health registry: unsupported module IDs and statuses are rejected`
         exitCode: 2215,
     });
 }
+
+
+get fun `test health registry: all five protocol module IDs accept isolated reports`() {
+    val fixture = setupHealthRegistry();
+    val moduleIds: array<uint8> = [2, 3, 4, 5];
+    var i = 0;
+    while (i < 4) {
+        val moduleId = moduleIds[i];
+        val configured = net.send(
+            fixture.owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.1"),
+                dest: fixture.registry.address,
+                body: SetHealthReporter {
+                    moduleId,
+                    reporter: fixture.reporter.address,
+                },
+            }),
+        );
+        expect(configured).toHaveSuccessfulTx<SetHealthReporter>({
+            to: fixture.registry.address,
+        });
+        i += 1;
+    }
+
+    val master = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 1, nonce: 1, checkedAt: 1000, validUntil: 1200,
+                status: 1, invariantHash: 0x101,
+            },
+        }),
+    );
+    expect(master).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val defi = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 2, nonce: 1, checkedAt: 1000, validUntil: 1200,
+                status: 2, invariantHash: 0x202,
+            },
+        }),
+    );
+    expect(defi).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val staking = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 3, nonce: 1, checkedAt: 1000, validUntil: 1200,
+                status: 1, invariantHash: 0x303,
+            },
+        }),
+    );
+    expect(staking).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val referral = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 4, nonce: 1, checkedAt: 1000, validUntil: 1200,
+                status: 3, invariantHash: 0x404,
+            },
+        }),
+    );
+    expect(referral).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val timelock = net.send(
+        fixture.reporter.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.registry.address,
+            body: SubmitModuleHealth {
+                moduleId: 5, nonce: 1, checkedAt: 1000, validUntil: 1200,
+                status: 1, invariantHash: 0x505,
+            },
+        }),
+    );
+    expect(timelock).toHaveSuccessfulTx<SubmitModuleHealth>({ to: fixture.registry.address });
+
+    val masterRecord = fixture.registry.getModuleHealth(1);
+    val defiRecord = fixture.registry.getModuleHealth(2);
+    val stakingRecord = fixture.registry.getModuleHealth(3);
+    val referralRecord = fixture.registry.getModuleHealth(4);
+    val timelockRecord = fixture.registry.getModuleHealth(5);
+    assert (masterRecord != null && defiRecord != null && stakingRecord != null &&
+        referralRecord != null && timelockRecord != null) throw 2299;
+    expect(masterRecord.status).toEqual(1);
+    expect(defiRecord.status).toEqual(2);
+    expect(stakingRecord.status).toEqual(1);
+    expect(referralRecord.status).toEqual(3);
+    expect(timelockRecord.status).toEqual(1);
+}
