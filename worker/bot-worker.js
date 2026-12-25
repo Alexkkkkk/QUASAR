@@ -481,7 +481,7 @@ async function trackGroupJoin(env, chatId, member, inviteLink) {
   const active = member?.status ? isTelegramMember(member) : true;
   if (!active) {
     if (previous?.active) {
-      await env.CACHE.put(key, JSON.stringify({ ...previous, active: false, leftAt: now }));
+      await env.CACHE.put(key, JSON.stringify({ ...previous, active: false, leftAt: now }), { expirationTtl: 90 * 24 * 60 * 60 });
       return { joined: false, left: true };
     }
     return { joined: false };
@@ -497,7 +497,7 @@ async function trackGroupJoin(env, chatId, member, inviteLink) {
     active: true,
     joins: (previous?.joins || 0) + 1,
     source,
-  }));
+  }), { expirationTtl: 90 * 24 * 60 * 60 });
   await increment(env, `group:${chatId}:joins:${new Date(now).toISOString().slice(0, 10)}`);
   await increment(env, `group:${chatId}:source:${source}`);
   return { joined: true, source };
