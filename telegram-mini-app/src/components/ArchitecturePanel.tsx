@@ -250,7 +250,7 @@ export function ArchitecturePanel() {
                       {typeof tx.total_fees === 'string' && <><span>Комиссия (nanoton)</span><code>{tx.total_fees}</code></>}
                       {tx.in_msg !== undefined && messageFlow(tx.in_msg) && <><span>Входящее сообщение</span><code>{messageFlow(tx.in_msg)}</code></>}
                       {Array.isArray(tx.out_msgs) && tx.out_msgs.slice(0, 6).map((message, messageIndex) => (
-                        <><span key={`out-label-${messageIndex}`}>Исходящее сообщение ${messageIndex + 1}</span><code key={`out-value-${messageIndex}`}>{messageFlow(message) || 'Поля сообщения не распознаны'}</code></>
+                        <div className="arch-tx-message" key={`out-${messageIndex}`}><span>Исходящее сообщение {messageIndex + 1}</span><code>{messageFlow(message) || 'Поля сообщения не распознаны'}</code></div>
                       ))}
                     </div>
                   ))}
