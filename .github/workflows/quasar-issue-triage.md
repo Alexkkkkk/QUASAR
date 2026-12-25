@@ -10,7 +10,9 @@ on:
 engine: copilot
 model: router/balanced
 model-routing:
-  learning: false
+  # Observe mode records routing evidence without changing the selected model.
+  # Promote to live learning only after enough successful, graded runs.
+  learning: observe
 
 permissions:
   contents: read
