@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const UNIT = 10n ** 9n;
+const REALTIME_WS_URL = import.meta.env.VITE_REALTIME_WS_URL as string | undefined;
 
 export interface AddressBalance {
   ton: string | null;
@@ -87,7 +88,7 @@ export interface AddressBalancesState {
   error: string | null;
 }
 
-type BalanceStore = {
+function parseBalancesPayload(value: unknown): BalancesPayload | null {\n  if (typeof value !== 'object' || value === null) return null;\n  const payload = value as BalancesPayloadInput;\n  if (typeof payload.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))\n    || typeof payload.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) return null;\n  const balances: Record<string, AddressBalance> = {};\n  for (const [address, entry] of Object.entries(payload.balances)) {\n    if (isAddressBalance(entry)) balances[address] = entry;\n  }\n  return { balances, fetchedAt: payload.fetchedAt, stale: payload.stale === true };\n}\n\ntype BalanceStore = {
   state: AddressBalancesState;
   listeners: Set<(state: AddressBalancesState) => void>;
   subscribers: number;
@@ -110,6 +111,43 @@ function storeFor(address?: string): BalanceStore {
     stores.set(key, store);
   }
   return store;
+}
+
+function connectRealtime(store: BalanceStore, walletAddress?: string): void {
+  if (!REALTIME_WS_URL || store.socket || store.subscribers === 0) return;
+  try {
+    const url = new URL('/ws', REALTIME_WS_URL);
+    if (walletAddress) url.searchParams.set('address', walletAddress);
+    const socket = new WebSocket(url);
+    store.socket = socket;
+    socket.onopen = () => { store.reconnectAttempt = 0; };
+    socket.onmessage = (event) => {
+      try {
+        const message = JSON.parse(String(event.data)) as { type?: string; data?: unknown; error?: string };
+        if (message.type === 'snapshot') {
+          const data = parseBalancesPayload(message.data);
+          if (data) publish(store, { data, loading: false, error: null });
+        } else if (message.type === 'error' && typeof message.error === 'string') {
+          publish(store, { ...store.state, loading: false, error: message.error });
+        }
+      } catch {
+        publish(store, { ...store.state, loading: false, error: 'Получено некорректное realtime-сообщение' });
+      }
+    };
+    socket.onclose = () => {
+      if (store.socket === socket) store.socket = undefined;
+      if (store.subscribers === 0 || store.reconnectTimer !== undefined) return;
+      const delay = Math.min(1_000 * (2 ** store.reconnectAttempt), 30_000);
+      store.reconnectAttempt += 1;
+      store.reconnectTimer = window.setTimeout(() => {
+        store.reconnectTimer = undefined;
+        connectRealtime(store, walletAddress);
+      }, delay);
+    };
+    socket.onerror = () => socket.close();
+  } catch {
+    // HTTP polling remains the fallback when realtime transport is unavailable.
+  }
 }
 
 function publish(store: BalanceStore, state: AddressBalancesState): void {
