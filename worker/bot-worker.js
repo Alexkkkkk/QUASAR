@@ -512,7 +512,11 @@ async function welcomeGroupMember(env, chatId, member, lang = "ru") {
     ? `👋 Welcome, <b>${name}</b>! This is the QUASAR community. Explore /about, /contracts and /help. QUASAR is a pre-launch TON testnet prototype; never send real funds.`
     : `👋 Добро пожаловать, <b>${name}</b>! Это сообщество QUASAR. Начните с /about, /contracts и /help. QUASAR — предзапусковой прототип TON в testnet; не отправляйте реальные средства.`;
   await send(env, chatId, message);
-  await env.CACHE.put(key, JSON.stringify({ ...record, welcomeSentAt: Date.now() }));
+  await env.CACHE.put(
+    key,
+    JSON.stringify({ ...record, welcomeSentAt: Date.now() }),
+    { expirationTtl: 90 * 24 * 60 * 60 },
+  );
 }
 async function trackChatMember(update, env) {
   if (!isGroupChat(update.chat) || !update.new_chat_member?.user?.id) return;
