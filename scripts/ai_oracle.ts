@@ -936,7 +936,9 @@ export async function runSignCommand(
     const nonce = BigInt(argv[2] ?? env.ORACLE_NONCE ?? "1");
     const ttl = Number(argv[3] ?? String(MAX_AI_DECISION_TTL_SECONDS));
     if (!Number.isInteger(ttl) || ttl < 1 || ttl > MAX_AI_DECISION_TTL_SECONDS) {
-      throw new OracleConfigError(`ttlSeconds must be an integer in range 1..${MAX_AI_DECISION_TTL_SECONDS}`);
+      throw new OracleConfigError(
+        `ttlSeconds must be an integer in range 1..${MAX_AI_DECISION_TTL_SECONDS}`,
+      );
     }
     const nowMs = deps.nowMs ?? Date.now();
     const nowSeconds = Math.floor(nowMs / 1000);
