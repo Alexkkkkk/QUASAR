@@ -84,9 +84,16 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
   }
 
   const decision = input.decision;
+  if (!Number.isInteger(decision.riskScore) || decision.riskScore < 0 || decision.riskScore > 100 ||
+      !Number.isFinite(decision.confidence) || decision.confidence < 0 || decision.confidence > 1 ||
+      typeof decision.rationale !== "string" || decision.rationale.trim() === "" || decision.rationale.length > 500 ||
+      typeof input.autonomyEnabled !== "boolean") {
+    return deny("stale-or-incomplete-evidence", "decision fields or autonomy state are invalid");
+  }
   if (decision.signalAnalysis &&
       (decision.signalAnalysis.status !== "ready" ||
        decision.signalAnalysis.latestTimestampMs === null ||
+       decision.signalAnalysis.latestTimestampMs > input.nowUnixSeconds * 1000 ||
        input.nowUnixSeconds * 1000 - decision.signalAnalysis.latestTimestampMs > AI_POLICY_DEFAULTS.maxEvidenceAgeMs)) {
     return deny("stale-or-incomplete-evidence", "telemetry is stale or incomplete; no signed decision may be prepared");
   }
