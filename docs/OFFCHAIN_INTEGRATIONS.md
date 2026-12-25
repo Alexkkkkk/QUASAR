@@ -211,11 +211,11 @@ nonce 1 is rejected on-chain with exit code 1230. Never reuse a nonce; coordinat
 signers so concurrent operators cannot issue the same next nonce. The contract
 stores the accepted nonce only after signature verification.
 
-The default signing TTL is 600 seconds. The contract rejects an already-expired
-`validUntil`, but the reviewed receiver does not impose a maximum future TTL;
-operators should therefore keep TTL short and follow an approved operational
-limit. `validUntil` is a uint32 Unix timestamp and the off-chain cell builder
-checks that range before signing.
+The default signing TTL is 600 seconds. The contract rejects both expired decisions
+and decisions whose `validUntil` exceeds `blockchain.now() + 900` seconds. The
+CLI enforces the same 1–900 second window before signing, so the off-chain and
+on-chain policy boundaries match. `validUntil` remains a uint32 Unix timestamp;
+the signed cell builder checks its wire range before signing.
 
 The signed route is not the entire legacy AI surface. The legacy direct AI
 receivers still authorize by configured sender address; do not infer that every
