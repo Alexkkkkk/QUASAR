@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
+import { THEME, TonConnectUIProvider, useTonAddress, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
 import { useAddressBalances } from './lib/balances';
 import { BalanceChip } from './components/Balance';
@@ -16,9 +16,10 @@ const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin)
 
 function MiniApp() {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
+  const walletAddress = useTonAddress();
   const [telegramContext, setTelegramContext] = useState(false);
   const [showArchitecture, setShowArchitecture] = useState(false);
-  const balances = useAddressBalances(!showArchitecture, undefined, 30_000);
+  const balances = useAddressBalances(!showArchitecture, walletAddress || undefined, 30_000);
 
   useEffect(() => {
     const cleanup = initializeTelegramWebApp();
