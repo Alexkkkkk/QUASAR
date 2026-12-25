@@ -56,6 +56,29 @@ function messageFlow(message: unknown): string | null {
     : null;
   return `${source} → ${destination}${value ? ` · ${value}` : ''}`;
 }
+function transactionBalance(tx: Record<string, unknown>): string | null {
+  const before = tx.account_state_before as Record<string, unknown> | undefined;
+  const after = tx.account_state_after as Record<string, unknown> | undefined;
+  if (typeof before?.balance !== 'string' || typeof after?.balance !== 'string'
+    || !/^\\d+$/.test(before.balance) || !/^\\d+$/.test(after.balance)) return null;
+  const delta = BigInt(after.balance) - BigInt(before.balance);
+  const sign = delta >= 0n ? '+' : '−';
+  const amount = formatTonAmount((delta < 0n ? -delta : delta).toString());
+  return `до ${formatTonAmount(before.balance)} → после ${formatTonAmount(after.balance)} TON · Δ ${sign}${amount} TON`;
+}
+
+function transactionExecution(tx: Record<string, unknown>): string {
+  const description = tx.description as Record<string, unknown> | undefined;
+  if (!description) return 'Детали выполнения отсутствуют';
+  if (description.aborted === true) return 'Выполнение прервано';
+  const bounce = description.bounce as Record<string, unknown> | undefined;
+  if (typeof bounce?.type === 'string') return `Bounce phase: ${bounce.type}`;
+  const action = description.action as Record<string, unknown> | undefined;
+  if (action?.success === false) return 'Ошибка action phase';
+  if (action?.success === true) return 'Action phase завершилась успешно';
+  return 'Исполнение транзакции зафиксировано; проверьте всю trace для результата доставки';
+}
+
 
 interface ArchNodeProps {
   title: string;
@@ -248,6 +271,8 @@ export function ArchitecturePanel() {
                       <code>{typeof tx.hash === 'string' ? tx.hash : typeof tx.lt === 'string' ? `LT ${tx.lt}` : 'Hash отсутствует'}</code>
                       {typeof tx.account === 'string' && <><span>Аккаунт</span><code>{tx.account}</code></>}
                       {typeof tx.total_fees === 'string' && <><span>Комиссия (nanoton)</span><code>{tx.total_fees}</code></>}
+                      <span>Результат исполнения</span><strong>{transactionExecution(tx)}</strong>
+                      {transactionBalance(tx) && <><span>Остаток аккаунта</span><code>{transactionBalance(tx)}</code></>}
                       {tx.in_msg !== undefined && messageFlow(tx.in_msg) && <><span>Входящее сообщение</span><code>{messageFlow(tx.in_msg)}</code></>}
                       {Array.isArray(tx.out_msgs) && tx.out_msgs.slice(0, 6).map((message, messageIndex) => (
                         <div className="arch-tx-message" key={`out-${messageIndex}`}><span>Исходящее сообщение {messageIndex + 1}</span><code>{messageFlow(message) || 'Поля сообщения не распознаны'}</code></div>
