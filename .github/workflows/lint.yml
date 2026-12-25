@@ -65,6 +65,10 @@ jobs:
           ruff --version
           ruff check --output-format=github scripts tests
 
+      - name: Syntax-check trusted automation scripts
+        if: matrix.target == 'python'
+        run: python3 -m py_compile .github/scripts/self_heal.py
+
       - name: Verify Python formatting with ruff
         if: matrix.target == 'python'
         run: ruff format --check --diff scripts tests
