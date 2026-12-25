@@ -695,3 +695,60 @@ html { scroll-padding-top: 18px; }
   .arch-node-details-body { animation: none; }
   .arch-chevron { transition: none; }
 }
+
+
+/* Real TON Streaming API event feed */
+.arch-sync-label { border-color: rgba(119, 228, 241, .24); }
+.arch-activity-pulse.arch-activity-connected { background: var(--green); box-shadow: 0 0 0 4px rgba(109,224,181,.1), 0 0 12px rgba(109,224,181,.65); }
+.arch-activity-pulse.arch-activity-connecting,
+.arch-activity-pulse.arch-activity-reconnecting { background: var(--gold); animation: arch-heartbeat 1.4s ease-in-out infinite; }
+.arch-activity-pulse.arch-activity-error { background: var(--danger); }
+.arch-feed-connected { background: rgba(109,224,181,.1); color: #8be4bd; }
+.arch-feed-connecting, .arch-feed-reconnecting { background: rgba(255,201,135,.1); color: #e7bd88; }
+.arch-feed-error { background: rgba(255,176,132,.1); color: #ffb497; }
+.arch-feed-not_configured { background: rgba(151,164,195,.1); color: #aab6ce; }
+.arch-activity .arch-feed-error { margin: 9px 0 0; color: #ffb497; }
+.arch-event-list { display: grid; gap: 7px; margin-top: 11px; }
+.arch-event {
+  overflow: hidden;
+  border: 1px solid rgba(151,177,232,.13);
+  border-radius: 10px;
+  background: rgba(7,12,24,.38);
+}
+.arch-event > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.arch-event > summary::-webkit-details-marker { display: none; }
+.arch-event-main { display: grid; gap: 4px; min-width: 0; }
+.arch-event-main strong { color: #e2ebfb; font-size: 9px; }
+.arch-event-main > span { overflow-wrap: anywhere; color: #92a2c0; font-size: 8px; }
+.arch-event-meta { display: grid; justify-items: end; gap: 4px; flex: none; }
+.arch-event-meta time { color: #7383a1; font: 7px var(--mono); }
+.arch-finality { border-radius: 999px; padding: 3px 6px; font: 7px var(--mono); text-transform: uppercase; }
+.arch-finality-confirmed { background: rgba(119,228,241,.1); color: #91dbe7; }
+.arch-finality-finalized { background: rgba(109,224,181,.11); color: #8be4bd; }
+.arch-finality-pending { background: rgba(255,201,135,.1); color: #e7bd88; }
+.arch-event-detail { display: grid; gap: 7px; padding: 10px; border-top: 1px solid rgba(151,177,232,.12); }
+.arch-event-detail > span, .arch-tx-row > span { color: #7f91b2; font-size: 8px; }
+.arch-event-detail > code, .arch-tx-row > code { overflow-wrap: anywhere; color: #b9c9e4; font: 8px var(--mono); }
+.arch-tx-row { display: grid; gap: 5px; padding-top: 8px; border-top: 1px dashed rgba(151,177,232,.12); }
+.arch-tx-row strong { color: #d7e3f7; font-size: 8px; }
+.arch-tx-row pre, .arch-event-detail pre {
+  overflow: auto;
+  max-height: 180px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 7px;
+  background: rgba(0,0,0,.2);
+  color: #9db1d2;
+  font: 7px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.arch-activity .arch-activity-note { margin-top: 11px; color: #7788a7; font-size: 8px; }
