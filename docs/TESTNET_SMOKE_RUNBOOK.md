@@ -18,14 +18,22 @@ npm run testnet:smoke
 The command reads `website/deployment.json` and verifies:
 
 - `get_jetton_data` returns a non-negative supply that does not exceed
-  `get_max_supply`, plus mintability and the documented owner; an exact supply
-  can be required with `EXPECTED_TESTNET_TOTAL_SUPPLY` when a rehearsal needs
-  that invariant;
+  `get_max_supply`, plus mintability and the documented owner. Both supply
+  getters and `EXPECTED_TESTNET_TOTAL_SUPPLY` use the raw Jetton amount in the
+  smallest token units, not the human-readable QSR amount. With the published
+  `decimals: 9`, 1 QSR is 1,000,000,000 raw units; for example, 2 QSR is
+  `2000000000`. Set `EXPECTED_TESTNET_TOTAL_SUPPLY` only when a rehearsal needs
+  an exact on-chain invariant, and calculate it using the token decimals;
 - `get_max_supply` is positive and matches the deployed core contract;
 - `get_wallet_address(owner)` returns a valid workchain-0 wallet address.
 
 The endpoint can be overridden with `TESTNET_RPC_URL`, and the address or owner
 can be overridden with `TESTNET_MASTER_ADDRESS` and `TESTNET_OWNER_ADDRESS`.
+
+`website/deployment.json` stores `totalSupply` as a human-readable token amount;
+it is deployment metadata, not the raw integer expected by the smoke verifier
+and not a live supply assertion. Do not copy its value directly into
+`EXPECTED_TESTNET_TOTAL_SUPPLY`.
 
 This verifier is deliberately read-only. A real mint requires a separately
 approved disposable testnet wallet and an explicit broadcast workflow run; it
