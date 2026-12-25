@@ -230,7 +230,7 @@ export class BalanceHub {
   }
 
   persistAndBroadcast(event) {
-    this.eventWriteQueue = this.eventWriteQueue.then(async () => {
+    this.eventWriteQueue = this.eventWriteQueue.catch(() => undefined).then(async () => {
       const current = await this.ctx.storage.get("events") || [];
       const withoutSuperseded = event.type === "trace_invalidated" && event.trace_external_hash_norm
         ? current.filter((item) => item.trace_external_hash_norm !== event.trace_external_hash_norm)
