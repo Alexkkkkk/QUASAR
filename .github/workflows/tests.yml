@@ -149,3 +149,82 @@ jobs:
 
       - name: Exercise Worker entrypoint and SQLite Durable Object locally
         run: bash worker/test-durable-object-local.sh
+
+  worker-durable-object-cloudflare:
+    name: Worker Durable Object (Cloudflare staging)
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 512 && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: quasar-bot-pr512-staging
+      TEST_WEBHOOK_SECRET: quasar-pr512-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Validate Cloudflare credentials without printing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is missing; staging deployment was not attempted."
+            exit 1
+          fi
+          echo "::add-mask::$TEST_WEBHOOK_SECRET"
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            accounts="$(curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts)"
+            CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$accounts" | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or []; print(r[0].get("id", "") if d.get("success") is True and r else "")')"
+            if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+              echo "::error::Could not resolve Cloudflare account ID; set CLOUDFLARE_ACCOUNT_ID in Actions secrets."
+              exit 1
+            fi
+            echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+            echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
+          fi
+
+      - name: Deploy isolated Durable Object staging Worker
+        working-directory: worker
+        run: npx --yes wrangler@3 deploy --config wrangler.staging.toml
+
+      - name: Set one-run test webhook secret
+        working-directory: worker
+        run: printf '%s' "$TEST_WEBHOOK_SECRET" | npx --yes wrangler@3 secret put WEBHOOK_SECRET --config wrangler.staging.toml >/dev/null
+
+      - name: Enable temporary workers.dev endpoint and resolve URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          curl -fsS --max-time 30 -X POST -H "$auth" -H 'Content-Type: application/json' \
+            "$api/workers/scripts/$WORKER_NAME/subdomain" \
+            --data '{"enabled":true,"previews_enabled":false}' >/dev/null
+          subdomain="$(curl -fsS --max-time 30 -H "$auth" "$api/workers/subdomain" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("success") is True; print((d.get("result") or {}).get("subdomain", ""))')"
+          test -n "$subdomain"
+          echo "STAGING_WORKER_URL=https://$WORKER_NAME.$subdomain.workers.dev" >> "$GITHUB_ENV"
+
+      - name: Exercise hosted SQLite migration, binding and duplicate delivery
+        env:
+          LOCAL_MODE: "0"
+          WEBHOOK_SECRET: ${{ env.TEST_WEBHOOK_SECRET }}
+          UPDATE_ID_SEED: ${{ github.run_id }}
+        run: bash worker/test-durable-object-local.sh
+
+      - name: Disable temporary public staging endpoint
+        if: ${{ always() && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        shell: bash
+        run: |
+          curl -fsS --max-time 30 -X POST \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H 'Content-Type: application/json' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME/subdomain" \
+            --data '{"enabled":false,"previews_enabled":false}' >/dev/null || true
