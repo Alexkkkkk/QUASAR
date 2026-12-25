@@ -259,7 +259,7 @@ export function ArchitecturePanel() {
                     <span>{eventSummary(event)}</span>
                   </span>
                   <span className="arch-event-meta">
-                    <span className={`arch-finality arch-finality-${event.finality || 'confirmed'}`}>{event.finality || 'confirmed'}</span>
+                    <span className={`arch-finality arch-finality-${event.type === 'trace_invalidated' ? 'invalidated' : event.finality || 'confirmed'}`}>{event.type === 'trace_invalidated' ? 'invalidated' : event.finality || 'confirmed'}</span>
                     <time>{eventTime(event)}</time>
                   </span>
                 </summary>
