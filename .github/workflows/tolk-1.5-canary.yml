@@ -55,6 +55,12 @@ jobs:
         working-directory: tolk
         run: acton build
 
+      # Tests import generated wrappers through the project's @wrappers mapping.
+      # Generate them before tests and use the same isolated output path as Acton.toml.
+      - name: Generate wrappers for transaction tests and ABI smoke test
+        working-directory: tolk
+        run: acton wrapper --all --output-dir build/synchronized/wrappers
+
       - name: Run contract transaction and fuzz tests
         working-directory: tolk
         run: acton test --fuzz-seed 20261024
@@ -62,10 +68,6 @@ jobs:
       - name: Run Acton static checks
         working-directory: tolk
         run: acton check --output-format github
-
-      - name: Generate wrappers as an ABI compatibility smoke test
-        working-directory: tolk
-        run: acton wrapper --all --output-dir build/tolk-1.5-canary/wrappers
 
       - name: Upload Tolk 1.5 canary build evidence
         if: always()
