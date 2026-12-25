@@ -64,10 +64,11 @@ export async function fetchAddressBalances(walletAddress?: string): Promise<Bala
       || typeof payload?.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) {
       throw new Error('Сервер вернул неполные данные балансов');
     }
-    const balances: Record<string, AddressBalance> = {};
-    for (const [address, value] of Object.entries(payload.balances)) {
-      if (isAddressBalance(value)) balances[address] = value;
-    }
+    const balances = Object.fromEntries(
+      Object.entries(payload.balances).filter(
+        (entry): entry is [string, AddressBalance] => isAddressBalance(entry[1]),
+      ),
+    ) as Record<string, AddressBalance>;
     return { balances, fetchedAt: payload.fetchedAt, stale: payload.stale === true };
   } finally {
     window.clearTimeout(timeout);
@@ -111,10 +112,11 @@ function parseBalancesPayload(value: unknown): BalancesPayload | null {
   const payload = value as BalancesPayloadInput;
   if (typeof payload.fetchedAt !== 'string' || Number.isNaN(Date.parse(payload.fetchedAt))
     || typeof payload.balances !== 'object' || payload.balances === null || Array.isArray(payload.balances)) return null;
-  const balances: Record<string, AddressBalance> = {};
-  for (const [address, entry] of Object.entries(payload.balances)) {
-    if (isAddressBalance(entry)) balances[address] = entry;
-  }
+  const balances = Object.fromEntries(
+    Object.entries(payload.balances).filter(
+      (entry): entry is [string, AddressBalance] => isAddressBalance(entry[1]),
+    ),
+  ) as Record<string, AddressBalance>;
   return { balances, fetchedAt: payload.fetchedAt, stale: payload.stale === true };
 }
 
