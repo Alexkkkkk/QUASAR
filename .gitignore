@@ -55,3 +55,6 @@ bot/node_modules/
 
 # Локальные артефакты self-heal слоя
 .selfheal/
+
+# Local Cloudflare Worker secrets used by the Durable Object smoke test
+worker/.dev.vars

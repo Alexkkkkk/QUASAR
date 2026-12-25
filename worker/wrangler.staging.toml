@@ -1,0 +1,14 @@
+name = "quasar-bot-pr512-staging"
+main = "entry.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Dedicated staging script: its Durable Object namespace is separate from production.
+# No production KV, AI, cron, Telegram token, or webhook configuration is attached.
+[[durable_objects.bindings]]
+name = "TELEGRAM_UPDATES"
+class_name = "TelegramUpdateCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TelegramUpdateCoordinator"]

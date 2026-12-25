@@ -42,7 +42,7 @@ test("wrangler.toml declares the CACHE binding with a valid Cloudflare namespace
 });
 
 test("wrangler.toml entry point exists and is the file under test", () => {
-  assert.equal(config.main, "bot-worker.js");
+  assert.equal(config.main, "entry.js");
   assert.doesNotThrow(() => readFileSync(path.join(repo, "worker", config.main), "utf8"));
 });
 

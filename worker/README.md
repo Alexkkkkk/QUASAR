@@ -24,7 +24,7 @@ cd ..
 node --test tests/worker-bot.test.mjs
 ```
 
-Тесты подменяют Telegram API и KV; они не требуют секретов и не отправляют запросы в TON или Telegram.
+Тесты подменяют Telegram API и KV; они не требуют секретов и не отправляют запросы в TON или Telegram. Для проверки настоящего Worker entrypoint, SQLite Durable Object migration/binding и дедупликации в локальном workerd запустите `bash worker/test-durable-object-local.sh` из корня репозитория. Скрипт использует только локальную среду, временный `.dev.vars` и не обращается к Cloudflare или Telegram. Этот runtime smoke test также выполняется отдельной job в GitHub Actions.
 
 ## Настройка Cloudflare
 
