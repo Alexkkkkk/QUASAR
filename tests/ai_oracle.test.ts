@@ -345,7 +345,12 @@ test("oracle decision parser accepts a well-formed decision", () => {
     confidence: 0.7,
     rationale: "insufficient market data",
   });
-  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "buyback", "distribute", "pause"]);
+  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "rebalance", "buyback", "distribute", "pause"]);
+});
+
+test("oracle decision parser accepts the bounded rebalance recommendation", () => {
+  const decision = parseOracleDecision('{"action":"rebalance","riskScore":65,"confidence":0.9,"rationale":"measured risk increase"}');
+  assert.equal(decision.action, "rebalance");
 });
 
 test("oracle decision parser unwraps a fenced code block and surrounding prose", () => {
