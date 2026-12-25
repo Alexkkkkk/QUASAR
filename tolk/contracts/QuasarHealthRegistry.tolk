@@ -72,7 +72,7 @@ contract QuasarHealthRegistry {
     incomingMessages: AllowedHealthRegistryMessage
 }
 
-fun isSupportedHealthModule(moduleId: uint8): bool {
+fun isZeroHealthAddress(value: address): bool {\n    val (workchain, hash) = value.getWorkchainAndHash();\n    return workchain == 0 && hash == 0;\n}\n\nfun isSupportedHealthModule(moduleId: uint8): bool {
     return moduleId >= QHR_MODULE_MASTER && moduleId <= QHR_MODULE_TIMELOCK;
 }
 
@@ -148,7 +148,7 @@ fun onInternalMessage(in: InMessage) {
             assert (isSupportedHealthModule(msg.moduleId)) throw 2210;
             val old = healthRecord(s.modules, msg.moduleId);
             assert (old != null) throw 2211;
-            assert (!isZeroAddress(old.reporter)) throw 2212;
+            assert (!isZeroHealthAddress(old.reporter)) throw 2212;
             assert (in.senderAddress == old.reporter) throw 2213;
             assert (msg.nonce > old.nonce) throw 2214;
             assert (msg.status >= 1 && msg.status <= 3) throw 2215;
@@ -198,7 +198,7 @@ get fun getProtocolHealth(): (uint32, uint32, uint32, uint32, uint32) {
     var entry = s.modules.findFirst();
     while (entry.isFound) {
         val record = entry.loadValue().load();
-        if (!isZeroAddress(record.reporter)) {
+        if (!isZeroHealthAddress(record.reporter)) {
             configured += 1;
             if (record.validUntil <= blockchain.now()) {
                 stale += 1;
