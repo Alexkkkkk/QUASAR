@@ -34,7 +34,7 @@ function MiniApp() {
   }, [setTonConnectOptions, tonConnectUI]);
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" id="top">
       <header className="topbar">
         <a className="brand" href="#top" aria-label="QUASAR — на главную">
           <img src="/quasar-icon.png" alt="" className="brand-icon" />
@@ -116,7 +116,7 @@ function MiniApp() {
       </div>
       <ProtocolPanel />
 
-      <div className="section-heading section-heading-spaced" id="ai">
+      <div className="section-heading section-heading-spaced">
         <div>
           <p className="eyebrow">AI ASSISTANT</p>
           <h2>AI-ассистент</h2>
