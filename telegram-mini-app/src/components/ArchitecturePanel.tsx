@@ -49,7 +49,9 @@ export function ArchitecturePanel() {
   const entryOf = (addr: string) => balances.data?.balances[addr];
   const nodeState = (addr: string): 'ok' | 'pending' | 'error' => {
     if (balances.loading && !balances.data) return 'pending';
-    return entryOf(addr)?.ton ? 'ok' : 'error';
+    const entry = entryOf(addr);
+    if (!entry || entry.ton === null) return 'error';
+    return 'ok';
   };
 
   const renderContractNode = (name: string, subtitle: string) => {
@@ -154,6 +156,10 @@ export function ArchitecturePanel() {
       {balances.error ? (
         <p className="rpc-status error-status" role="status">
           {balances.error} Повтор — кнопкой «Обновить» или автоматически через 30 сек.
+        </p>
+      ) : balances.data?.stale ? (
+        <p className="rpc-status error-status" role="status">
+          Данные TON RPC могут быть устаревшими. Последний снимок: {updatedAt ? formatUpdatedAt(updatedAt) : 'время неизвестно'}. Проверяю обновления автоматически.
         </p>
       ) : (
         <p className="rpc-status" role="status">
