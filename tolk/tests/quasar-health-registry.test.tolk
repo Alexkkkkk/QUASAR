@@ -394,7 +394,6 @@ get fun `test health registry: all five protocol module IDs accept isolated repo
         to: fixture.registry.address,
     });
 
-
     val master = net.send(
         fixture.reporter.address,
         createMessage({
