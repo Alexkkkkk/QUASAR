@@ -97,6 +97,18 @@ export function evaluateAiPolicy(input: AiPolicyInput): AiPolicyResult {
        input.nowUnixSeconds * 1000 - decision.signalAnalysis.latestTimestampMs > AI_POLICY_DEFAULTS.maxEvidenceAgeMs)) {
     return deny("stale-or-incomplete-evidence", "telemetry is stale or incomplete; no signed decision may be prepared");
   }
+  if (decision.action === "pause" &&
+      (!decision.signalAnalysis || decision.signalAnalysis.riskScore === null ||
+       decision.signalAnalysis.riskScore < AI_POLICY_DEFAULTS.pauseRiskFloor ||
+       decision.signalAnalysis.confidence < AI_POLICY_DEFAULTS.minPauseConfidence)) {
+    return deny("risk-below-threshold", "emergency pause requires fresh deterministic telemetry with risk >= 85 and confidence >= 0.9");
+  }
+  if (decision.action === "rebalance" &&
+      (!decision.signalAnalysis || decision.signalAnalysis.riskScore === null ||
+       decision.signalAnalysis.riskScore < AI_POLICY_DEFAULTS.rebalanceRiskFloor ||
+       decision.signalAnalysis.confidence < AI_POLICY_DEFAULTS.minRebalanceConfidence)) {
+    return deny("risk-below-threshold", "rebalance requires fresh deterministic telemetry with risk >= 50 and confidence >= 0.85");
+  }
 
   let action: SignedDecisionArgs["action"] = "heartbeat";
   let value = 0;
