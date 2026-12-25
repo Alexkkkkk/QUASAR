@@ -72,7 +72,12 @@ contract QuasarHealthRegistry {
     incomingMessages: AllowedHealthRegistryMessage
 }
 
-fun isZeroHealthAddress(value: address): bool {\n    val (workchain, hash) = value.getWorkchainAndHash();\n    return workchain == 0 && hash == 0;\n}\n\nfun isSupportedHealthModule(moduleId: uint8): bool {
+fun isZeroHealthAddress(value: address): bool {
+    val (workchain, hash) = value.getWorkchainAndHash();
+    return workchain == 0 && hash == 0;
+}
+
+fun isSupportedHealthModule(moduleId: uint8): bool {
     return moduleId >= QHR_MODULE_MASTER && moduleId <= QHR_MODULE_TIMELOCK;
 }
 
