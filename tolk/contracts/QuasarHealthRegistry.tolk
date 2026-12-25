@@ -128,31 +128,31 @@ fun onInternalMessage(in: InMessage) {
                     .modules
                     .set(
                         msg.moduleId as int257,
-                    ModuleHealthRecord {
-                        reporter: msg.reporter,
-                        nonce: 0,
-                        checkedAt: 0,
-                        validUntil: 0,
-                        status: 0,
-                        invariantHash: 0,
-                        reportHash: 0,
-                    }.toCell(),
-                );
+                        ModuleHealthRecord {
+                            reporter: msg.reporter,
+                            nonce: 0,
+                            checkedAt: 0,
+                            validUntil: 0,
+                            status: 0,
+                            invariantHash: 0,
+                            reportHash: 0,
+                        }.toCell(),
+                    );
             } else {
                 s
                     .modules
                     .set(
                         msg.moduleId as int257,
-                    ModuleHealthRecord {
-                        reporter: msg.reporter,
-                        nonce: old.nonce,
-                        checkedAt: old.checkedAt,
-                        validUntil: old.validUntil,
-                        status: old.status,
-                        invariantHash: old.invariantHash,
-                        reportHash: old.reportHash,
-                    }.toCell(),
-                );
+                        ModuleHealthRecord {
+                            reporter: msg.reporter,
+                            nonce: old.nonce,
+                            checkedAt: old.checkedAt,
+                            validUntil: old.validUntil,
+                            status: old.status,
+                            invariantHash: old.invariantHash,
+                            reportHash: old.reportHash,
+                        }.toCell(),
+                    );
             }
             s.save();
         }
@@ -181,19 +181,19 @@ fun onInternalMessage(in: InMessage) {
                 in.senderAddress,
             );
             s
-                    .modules
-                    .set(
-                msg.moduleId as int257,
-                ModuleHealthRecord {
-                    reporter: in.senderAddress,
-                    nonce: msg.nonce,
-                    checkedAt: msg.checkedAt,
-                    validUntil: msg.validUntil,
-                    status: msg.status,
-                    invariantHash: msg.invariantHash,
-                    reportHash,
-                }.toCell(),
-            );
+                .modules
+                .set(
+                    msg.moduleId as int257,
+                    ModuleHealthRecord {
+                        reporter: in.senderAddress,
+                        nonce: msg.nonce,
+                        checkedAt: msg.checkedAt,
+                        validUntil: msg.validUntil,
+                        status: msg.status,
+                        invariantHash: msg.invariantHash,
+                        reportHash,
+                    }.toCell(),
+                );
             s.save();
         }
     }
