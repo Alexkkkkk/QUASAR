@@ -15,7 +15,6 @@ struct AiOracleAssessment {
     modelHash: uint256
 }
 
-@overflow1023_policy("suppress")
 struct QuasarAiOracleStorage {
     owner: address
     signerPublicKey: uint256
@@ -26,6 +25,45 @@ struct QuasarAiOracleStorage {
     lastNonce: uint64
     hasAssessment: bool
     latest: AiOracleAssessment
+}
+
+// Keep the fixed-width control plane in the root cell and place the 640-bit
+// assessment snapshot in a reference. The previous flat layout exceeded TON's
+// 1023-bit cell limit when StateInit was built.
+fun QuasarAiOracleStorage.unpackFromSlice(mutate root: slice): QuasarAiOracleStorage {
+    val owner = root.loadAddress();
+    val signerPublicKey = root.loadUint(256);
+    val pendingSignerPublicKey = root.loadUint(256);
+    val signerActivationAt = root.loadUint(32) as uint32;
+    val maxValiditySeconds = root.loadUint(32) as uint32;
+    val paused = root.loadBool();
+    val lastNonce = root.loadUint(64) as uint64;
+    val hasAssessment = root.loadBool();
+    val latest = AiOracleAssessment.fromCell(root.loadRef());
+    root.assertEnd();
+    return {
+        owner,
+        signerPublicKey,
+        pendingSignerPublicKey,
+        signerActivationAt,
+        maxValiditySeconds,
+        paused,
+        lastNonce,
+        hasAssessment,
+        latest,
+    };
+}
+
+fun QuasarAiOracleStorage.packToBuilder(self, mutate root: builder) {
+    root.storeAddress(self.owner);
+    root.storeUint(self.signerPublicKey, 256);
+    root.storeUint(self.pendingSignerPublicKey, 256);
+    root.storeUint(self.signerActivationAt, 32);
+    root.storeUint(self.maxValiditySeconds, 32);
+    root.storeBool(self.paused);
+    root.storeUint(self.lastNonce, 64);
+    root.storeBool(self.hasAssessment);
+    root.storeRef(self.latest.toCell());
 }
 
 fun QuasarAiOracleStorage.load(): QuasarAiOracleStorage {
