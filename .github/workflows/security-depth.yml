@@ -157,6 +157,15 @@ jobs:
           rustup default 1.98.1
           rustc --version
           cargo --version
+      - name: Install native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
+      - name: Sync Acton native artifacts and verify pinned inputs
+        working-directory: .quasar-acton
+        run: |
+          cargo xtask sync-artifacts
+          git diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Build pinned Acton mutation runner
         working-directory: .quasar-acton
         run: |
