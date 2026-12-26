@@ -41,10 +41,14 @@ export type AiAgentRuntimeResult = {
 export async function prepareAiAgentDecision(
   options: AiAgentRuntimeOptions,
 ): Promise<AiAgentRuntimeResult> {
-  const decision = await requestOracleDecision(options.provider, options.prompt, {
-    observations: options.observations,
-    nowMs: options.nowMs,
-  });
+  const decision = await requestOracleDecision(
+    options.provider,
+    options.prompt,
+    {
+      observations: options.observations,
+      nowMs: options.nowMs,
+    },
+  );
   const policy = evaluateAiPolicy({
     ...options.policy,
     decision,
