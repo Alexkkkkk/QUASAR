@@ -43,7 +43,11 @@ def main() -> int:
     if mutant_count < 1:
         empty_scope = (
             re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None
-            and re.search(r"(?im)^\s*No mutation points found\\.?\s*$", report) is not None
+            and re.search(
+                r"(?im)^\s*No mutation points found\.?\s*$",
+                report,
+            )
+            is not None
         )
         if allow_empty and empty_scope:
             print(
