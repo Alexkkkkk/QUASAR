@@ -47,7 +47,11 @@ test("signed-decision payload matches the independently encoded on-chain field o
       .endCell();
 
     const actual = buildSignedDecisionCell(args);
-    assert.equal(actual.hash().toString("hex"), expected.hash().toString("hex"), item.name);
+    assert.equal(
+      actual.hash().toString("hex"),
+      expected.hash().toString("hex"),
+      item.name,
+    );
   }
 });
 
@@ -70,7 +74,9 @@ test("signOracleDecision signs the exact cell hash with Ed25519", () => {
   }
 });
 
-test("signed message body uses the pinned opcode and carries the same fields and signature", () => {
+test(
+  "signed message body uses the pinned opcode and carries the same fields and signature",
+  () => {
   const args: SignedDecisionArgs = {
     queryId: 0x1122334455667788n,
     nonce: 23n,
