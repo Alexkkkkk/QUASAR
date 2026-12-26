@@ -172,7 +172,7 @@ get fun `test quasar master: signed AI authority begins disabled and uninitializ
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
 }
 
-get fun `test quasar master: signed AI decisions reject validity windows longer than 10 minutes`() {
+get fun `test quasar master: signed AI decisions require enabled authority and a maximum 10-minute validity window`() {
     testing.setNow(1000);
     val (master, owner) = setupMaster();
     val relayer = testing.treasury("quasar-master-ai-ttl-relayer");
@@ -187,7 +187,7 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
     );
     expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
 
-    val tooFar = net.send(
+    val disabled = net.send(
         relayer.address,
         createMessage({
             bounce: BounceMode.NoBounce,
@@ -196,15 +196,88 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
             body: AiSignedDecision {
                 queryId: 1,
                 nonce: 1,
-                validUntil: 2000,
+                validUntil: 1600,
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell()
-                    .storeUint(0, 256)
-                    .storeUint(0, 256)
-                    .endCell()
-                    .beginParse() as bits512,
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(disabled).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val expired = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 3,
+                nonce: 1,
+                validUntil: 999,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(expired).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val nonIncreasingNonce = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 4,
+                nonce: 0,
+                validUntil: 1500,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(nonIncreasingNonce).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val tooFar = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 2,
+                nonce: 1,
+                validUntil: 1601,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
             },
         }),
     );
@@ -212,6 +285,31 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
         from: relayer.address,
         to: master.address,
         exitCode: 1230,
+    });
+
+    // Valid time window and increasing nonce must still reject an invalid
+    // Ed25519 signature before consuming the nonce or incrementing the count.
+    val invalidSignature = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 5,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(invalidSignature).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
     });
     expect(master.getAiNonce()).toEqual(0);
     expect(master.getAiSignedDecisionCount()).toEqual(0);
@@ -638,25 +736,9 @@ get fun `test quasar master: ToggleMinting changes mintability without changing 
     expect(master.isTradingEnabled()).toEqual(true);
 }
 
-get fun `test quasar master: AiToggleMinting flips mintability through the signed-authority path`() {
-    testing.setNow(200);
+get fun `test quasar master: legacy AI minting mutation is rejected`() {
+    testing.setNow(22000);
     val (master, owner) = setupMaster();
-    // Fresh deploy has the oracle pointed at the owner but the AI mode off;
-    // the signed path only becomes reachable after AiSetOracle enables it.
-    expect(master.getAiState().aiModeEnabled).toEqual(false);
-    val whileDisabled = master.sendAiToggleMinting(
-        owner.address,
-        1,
-        false,
-        "authority-off",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(whileDisabled).toHaveFailedTx<AiToggleMinting>({
-        to: master.address,
-        exitCode: 1001,
-    });
-    expect(master.getJettonData().mintable).toEqual(true);
-
     val oracleEnabled = master.sendAiSetOracle(
         owner.address,
         owner.address,
@@ -664,62 +746,20 @@ get fun `test quasar master: AiToggleMinting flips mintability through the signe
     );
     expect(oracleEnabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
     expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val denied = master.sendAiToggleMinting(
+        owner.address,
+        1,
+        false,
+        "legacy-ai-minting-must-be-human-approved",
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(denied).toHaveFailedTx<AiToggleMinting>({
+        to: master.address,
+        exitCode: 1238,
+    });
     expect(master.getJettonData().mintable).toEqual(true);
     expect(master.isTradingEnabled()).toEqual(true);
-
-    // The AI cooldown is measured against lastAiActionTime = 0 and the default
-    // window is 21600s, so the first administrative AI action needs now >= 21600.
-    testing.setNow(22000);
-    val disable = master.sendAiToggleMinting(
-        owner.address,
-        2,
-        false,
-        "ai-disable-minting",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(disable).toHaveSuccessfulTx<AiToggleMinting>({ to: master.address });
-    expect(master.getJettonData().mintable).toEqual(false);
-    expect(master.isTradingEnabled()).toEqual(true);
-    val action = master.getAiAction(0);
-    expect(action).toBeNotNull();
-    expect(action!.actionType).toEqual("ToggleMinting");
-    expect(action!.oldValue).toEqual(1);
-    expect(action!.newValue).toEqual(0);
-
-    // The AI action is administrative: the cooldown rejects a second toggle
-    // in the same block, including one that would re-enable minting.
-    val throttled = master.sendAiToggleMinting(
-        owner.address,
-        3,
-        true,
-        "cooldown-violation",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(throttled).toHaveFailedTx<AiToggleMinting>({
-        to: master.address,
-        exitCode: 1005,
-    });
-    expect(master.getJettonData().mintable).toEqual(false);
-
-    // Mint is refused while the AI path has minting disabled.
-    val mintRecipient = testing.treasury("quasar-master-ai-toggle-recipient");
-    val refusedMint = net.send(
-        owner.address,
-        createMessage({
-            bounce: BounceMode.NoBounce,
-            value: grams("0.1"),
-            dest: master.address,
-            body: Mint {
-                amount: 1,
-                receiver: mintRecipient.address,
-            },
-        }),
-    );
-    expect(refusedMint).toHaveFailedTx<Mint>({ to: master.address, exitCode: 1101 });
-
-    // Trading must stay untouched by the AI mintability toggle.
-    expect(master.isTradingEnabled()).toEqual(true);
-    expect(master.getAiState().currentFeeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
 }
 
 fun deployMasterWithBuyback(

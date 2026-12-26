@@ -365,7 +365,7 @@ export function createGrokProvider(
  * The bounded vocabulary the on-chain risk controls understand. A model may
  * only ever produce one of these; anything else is a malformed decision.
  */
-export const ORACLE_ACTIONS = ["hold", "buyback", "distribute", "pause"] as const;
+export const ORACLE_ACTIONS = ["hold", "rebalance", "buyback", "distribute", "pause"] as const;
 export type OracleAction = (typeof ORACLE_ACTIONS)[number];
 
 export type OracleDecision = {
@@ -392,6 +392,7 @@ export function oracleDecisionSystemPrompt(): string {
     '  "confidence": number 0-1',
     `  "rationale": string, at most ${MAX_RATIONALE_LENGTH} characters`,
     "When deterministic signal analysis is supplied, do not understate its risk score.",
+    'Use "rebalance" only to recommend a measured, bounded increase in burn share; do not provide numeric targets.',
     'If the data is insufficient, use action "hold", a low confidence, and say what is missing.',
   ].join("\n");
 }
@@ -526,13 +527,21 @@ function decisionBlockedBySignals(signalAnalysis: OracleSignalAnalysis): OracleD
     signalAnalysis.blockers.length > 0
       ? signalAnalysis.blockers.join("; ")
       : `signal status is ${signalAnalysis.status}`;
+  const criticalRisk =
+    signalAnalysis.status === "ready" &&
+    signalAnalysis.riskScore !== null &&
+    signalAnalysis.riskScore >= 85 &&
+    signalAnalysis.confidence >= 0.9;
   return {
-    action: "hold",
-    // Unknown/incomplete telemetry is represented conservatively as the
-    // maximum score; signalAnalysis.riskScore remains null when unmeasurable.
+    // A severe, fresh, high-confidence deterministic signal can request a
+    // one-way pause without waiting for model inference. Unknown/stale data
+    // still fails closed as hold.
+    action: criticalRisk ? "pause" : "hold",
     riskScore: signalAnalysis.riskScore ?? 100,
-    confidence: 0,
-    rationale: `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
+    confidence: criticalRisk ? signalAnalysis.confidence : 0,
+    rationale: criticalRisk
+      ? `Deterministic critical-risk gate authorized an emergency pause: ${reasons}.`
+      : `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
     signalAnalysis,
   };
 }

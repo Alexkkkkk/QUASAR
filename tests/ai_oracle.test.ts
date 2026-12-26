@@ -345,7 +345,14 @@ test("oracle decision parser accepts a well-formed decision", () => {
     confidence: 0.7,
     rationale: "insufficient market data",
   });
-  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "buyback", "distribute", "pause"]);
+  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "rebalance", "buyback", "distribute", "pause"]);
+});
+
+test("oracle decision parser accepts the bounded rebalance recommendation", () => {
+  const decision = parseOracleDecision(
+    '{"action":"rebalance","riskScore":65,"confidence":0.9,"rationale":"measured risk increase"}',
+  );
+  assert.equal(decision.action, "rebalance");
 });
 
 test("oracle decision parser unwraps a fenced code block and surrounding prose", () => {
@@ -501,9 +508,9 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
 test("signed AI decision TTL is bounded to the on-chain 10-minute window", () => {
   assert.doesNotThrow(() => validateSignedDecisionTtl(1));
   assert.doesNotThrow(() => validateSignedDecisionTtl(600));
+  assert.throws(() => validateSignedDecisionTtl(601), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(0), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(-1), /TTL must be an integer/);
-  assert.throws(() => validateSignedDecisionTtl(601), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(900), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(1.5), /TTL must be an integer/);
 });
