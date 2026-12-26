@@ -20,7 +20,7 @@ def main() -> int:
         print(f"mutation report is unavailable: {exc}", file=sys.stderr)
         return 2
 
-    counts = re.findall(r"(?m)^\\s*Mutants:\\s*(\\d+)\\s*$", report)
+    counts = re.findall(r"(?m)^\s*Mutants:\s*(\d+)\s*$", report)
     if not counts:
         print("mutation report has no final 'Mutants: N' summary; refusing a vacuous pass", file=sys.stderr)
         return 1
@@ -34,7 +34,7 @@ def main() -> int:
         print("mutation report has no completed Mutation Score summary", file=sys.stderr)
         return 1
 
-    if re.search(r"(?im)^\\s*No mutation points found\\.?\\s*$", report):
+    if re.search(r"(?im)^\s*No mutation points found\.?\s*$", report):
         print("Acton reported no mutation points; refusing a vacuous pass", file=sys.stderr)
         return 1
 
