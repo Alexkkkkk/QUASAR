@@ -165,7 +165,7 @@ jobs:
         working-directory: .quasar-acton
         run: |
           cargo xtask sync-artifacts
-          git diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
+          git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Build pinned Acton mutation runner
         working-directory: .quasar-acton
         run: cargo build --locked --release --bin acton
