@@ -4,13 +4,15 @@ import worker from "../worker/bot-worker.js";
 
 class MemoryKV {
   values = new Map();
+  options = new Map();
   async get(key, type) {
     const value = this.values.get(key);
     if (value === undefined) return null;
     return type === "json" ? JSON.parse(value) : value;
   }
-  async put(key, value) {
+  async put(key, value, options = {}) {
     this.values.set(key, String(value));
+    this.options.set(key, options);
   }
   async delete(key) {
     this.values.delete(key);
@@ -614,4 +616,38 @@ test("photo messages use Qwen multimodal image_url input without fetching caller
   assert.equal(input.messages[0].content[1].type, "image_url");
   assert.match(input.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
   assert.equal(sentText, "👁 A test photo.");
+});
+
+
+test("group join updates deduplicate welcome and reconcile campaign attribution", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  const serviceMessage = {
+    message: {
+      chat: { id: -100541, type: "supergroup" },
+      new_chat_members: [{ id: 54101, first_name: "New member", is_bot: false }],
+    },
+  };
+  const membershipUpdate = {
+    chat_member: {
+      chat: { id: -100541, type: "supergroup" },
+      new_chat_member: {
+        status: "member",
+        user: { id: 54101, first_name: "New member", is_bot: false },
+      },
+      invite_link: { name: "launch-post" },
+    },
+  };
+
+  const first = await post(serviceMessage, environment);
+  const second = await post(membershipUpdate, environment);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+
+  const record = await environment.CACHE.get("gmember:-100541:54101", "json");
+  assert.equal(record.active, true);
+  assert.equal(record.source, "launch-post");
+  assert.ok(record.welcomeSentAt);
+  assert.equal(environment.CACHE.options.get("gmember:-100541:54101").expirationTtl, 90 * 24 * 60 * 60);
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 1);
 });

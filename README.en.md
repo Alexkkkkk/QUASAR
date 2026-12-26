@@ -18,6 +18,9 @@
 > [!IMPORTANT]
 > The Tolk/Acton generation is not automatically compatible with the earlier Tact implementation. The generations differ in code, storage schema, `StateInit`, addresses and ABI. Any transition requires a separate migration plan.
 
+
+> [!TIP]
+> **Check the Telegram Mini App online:** [quasar-mini-app.pages.dev](https://quasar-mini-app.pages.dev) — public view-only client for TON testnet: live protocol metrics, optional TON Connect, no private keys and no transaction signing.
 ## Contents
 
 - [About](#about)
