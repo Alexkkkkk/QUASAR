@@ -9,10 +9,7 @@ import type { OracleSignalAnalysis } from "../scripts/oracle_signals.js";
 
 const NOW = 1_800_000_000;
 
-function signal(
-  riskScore: number,
-  confidence = 1,
-): OracleSignalAnalysis {
+function signal(riskScore: number, confidence = 1): OracleSignalAnalysis {
   return {
     status: "ready",
     sampleCount: 24,
