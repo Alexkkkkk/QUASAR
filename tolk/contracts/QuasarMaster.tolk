@@ -16,7 +16,6 @@ const DAY_YEAR = 31536000
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 
 // SAFETY: GLOBALID reads the active TON network ID from consensus config and has no state effects.
-@pure
 fun currentNetworkGlobalId(): int
     asm "GLOBALID"
 
