@@ -5,6 +5,7 @@
  * decision, evaluates the deterministic policy, and signs only an authorized
  * payload. It never broadcasts or submits a TON transaction.
  */
+import type { Address } from "@ton/core";
 import type { KeyPair } from "@ton/crypto";
 import {
   requestOracleDecision,
@@ -19,6 +20,8 @@ export type AiAgentRuntimeOptions = {
   provider: OracleProvider;
   prompt: string;
   keyPair: KeyPair;
+  contractAddress: Address;
+  networkGlobalId: number;
   policy: Omit<AiPolicyInput, "decision">;
   observations?: OracleObservation[];
   nowMs?: number;
@@ -47,6 +50,9 @@ export async function prepareAiAgentDecision(
   });
   if (policy.status !== "authorized") return { decision, policy };
 
-  const signed = signOracleDecision(policy.signedArgs, options.keyPair);
+  const signed = signOracleDecision(policy.signedArgs, options.keyPair, {
+    contractAddress: options.contractAddress,
+    networkGlobalId: options.networkGlobalId,
+  });
   return { decision, policy, signed };
 }
