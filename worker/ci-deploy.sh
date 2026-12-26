@@ -141,7 +141,7 @@ telegram_api setWebhook \
   --data-urlencode "url=${WEBHOOK_URL}" \
   --data-urlencode "secret_token=${WEBHOOK_SECRET}" \
   -d 'max_connections=40' \
-  -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query"]'
+  -d 'allowed_updates=["message","callback_query","inline_query","pre_checkout_query","chat_member"]'
 echo "Telegram webhook: accepted"
 
 echo "== setMyCommands =="
@@ -155,6 +155,12 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"commands":[
   {"command":"pool","description":"Состояние пула"},
   {"command":"farm","description":"Состояние фарминга"},
   {"command":"stats","description":"Статистика бота"},
+  {"command":"growth","description":"Рост и активность группы"},
+  {"command":"invite","description":"Создать ссылку кампании"},
+  {"command":"content","description":"AI-черновик публикации"},
+  {"command":"question","description":"AI-вопрос для обсуждения"},
+  {"command":"publish","description":"Опубликовать проверенный черновик"},
+  {"command":"cancelcontent","description":"Удалить черновик"},
   {"command":"subscribe","description":"Подписка на дайджест"},
   {"command":"support","description":"Поддержать QUASAR Stars"},
   {"command":"lang","description":"Язык: /lang ru или /lang en"},
@@ -172,6 +178,12 @@ telegram_api setMyCommands -H 'Content-Type: application/json' -d '{"language_co
   {"command":"pool","description":"Pool status"},
   {"command":"farm","description":"Farming status"},
   {"command":"stats","description":"Bot statistics"},
+  {"command":"growth","description":"Group growth analytics"},
+  {"command":"invite","description":"Create campaign invite link"},
+  {"command":"content","description":"Generate an AI post draft"},
+  {"command":"question","description":"Generate a discussion prompt"},
+  {"command":"publish","description":"Publish reviewed draft"},
+  {"command":"cancelcontent","description":"Delete pending draft"},
   {"command":"subscribe","description":"Daily digest subscription"},
   {"command":"support","description":"Support QUASAR with Stars"},
   {"command":"lang","description":"Language: /lang ru or /lang en"},
