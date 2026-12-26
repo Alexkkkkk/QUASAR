@@ -172,7 +172,7 @@ get fun `test quasar master: signed AI authority begins disabled and uninitializ
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
 }
 
-get fun `test quasar master: signed AI decisions reject validity windows longer than 15 minutes`() {
+get fun `test quasar master: signed AI decisions reject validity windows longer than 10 minutes`() {
     testing.setNow(1000);
     val (master, owner) = setupMaster();
     val relayer = testing.treasury("quasar-master-ai-ttl-relayer");
@@ -196,7 +196,7 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
             body: AiSignedDecision {
                 queryId: 1,
                 nonce: 1,
-                validUntil: 2000,
+                validUntil: 1601,
                 action: 0,
                 value: 0,
                 payloadHash: 0,
