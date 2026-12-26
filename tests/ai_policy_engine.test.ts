@@ -187,7 +187,7 @@ test("buyback and distribution remain human-approved", () => {
 });
 
 test("rejects invalid TTL, nonce, low confidence and uint32 overflow", () => {
-  for (const ttlSeconds of [0, -1, 901, 1.5]) {
+  for (const ttlSeconds of [0, -1, 601, 901, 1.5]) {
     assert.equal(evaluateAiPolicy(makeInput({ ttlSeconds })).status, "denied");
   }
   for (const nonce of [7n, 0n, 1n << 64n]) {
