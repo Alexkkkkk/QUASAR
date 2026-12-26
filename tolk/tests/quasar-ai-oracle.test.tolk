@@ -1,16 +1,23 @@
 import "@acton/emulation/network"
+import "@local-acton/crypto"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAIOracle"
 import "@wrappers/QuasarAIOracle.gen"
 
+fun aiOracleTestKeyPair() {
+    // Deterministic test-only key; never use this seed or key in a deployment.
+    return crypto.seedToKeyPair(0x51415341525);
+}
+
 fun setupAiOracle(): (QuasarAIOracle, Treasury, Treasury) {
+    val testKeyPair = aiOracleTestKeyPair();
     val owner = testing.treasury("ai-oracle-owner");
     val outsider = testing.treasury("ai-oracle-outsider");
     val oracle = QuasarAIOracle.fromStorage(
         newQuasarAiOracleStorage(
             owner.address,
-            0x3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c,
+            testKeyPair.publicKey,
             300,
         ),
     );
@@ -319,4 +326,163 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
     expect(lastNonce).toEqual(0);
     val (hasAssessment, _latest) = oracle.getLatestAiAssessment();
     expect(hasAssessment).toEqual(false);
+}
+
+
+get fun `test AI oracle: valid Ed25519 assessment is accepted and advances nonce`() {
+    testing.setNow(1000);
+    val (oracle, owner, _) = setupAiOracle();
+    val keyPair = aiOracleTestKeyPair();
+
+    val unpause = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiPaused { paused: false },
+        }),
+    );
+    expect(unpause).toHaveSuccessfulTx<SetAiPaused>({ to: oracle.address });
+
+    val payload = beginCell()
+        .storeUint(0x51534149, 32)
+        .storeAddress(oracle.address)
+        .storeUint(1, 64)
+        .storeUint(1100, 32)
+        .storeUint(0x1234, 256)
+        .storeUint(8500, 16)
+        .storeUint(9500, 16)
+        .storeUint(0x5678, 256)
+        .endCell();
+    val signature = crypto.rawSign(keyPair.privateKey, payload.hash());
+
+    val accepted = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x1234,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeSlice(signature).endCell(),
+            },
+        }),
+    );
+    expect(accepted).toHaveSuccessfulTx<SubmitAiAssessment>({
+        from: owner.address,
+        to: oracle.address,
+    });
+
+    val (_, _, _, paused, lastNonce) = oracle.getAiOracleConfig();
+    expect(paused).toEqual(false);
+    expect(lastNonce).toEqual(1);
+    val (hasAssessment, latest) = oracle.getLatestAiAssessment();
+    expect(hasAssessment).toEqual(true);
+    expect(latest.nonce).toEqual(1);
+    expect(latest.actionHash).toEqual(0x1234);
+    expect(latest.riskScore).toEqual(8500);
+    expect(latest.confidence).toEqual(9500);
+    expect(latest.modelHash).toEqual(0x5678);
+}
+
+get fun `test AI oracle: tampered assessment payload and duplicate nonce are rejected`() {
+    testing.setNow(1000);
+    val (oracle, owner, _) = setupAiOracle();
+    val keyPair = aiOracleTestKeyPair();
+
+    val unpause = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiPaused { paused: false },
+        }),
+    );
+    expect(unpause).toHaveSuccessfulTx<SetAiPaused>({ to: oracle.address });
+
+    val payload = beginCell()
+        .storeUint(0x51534149, 32)
+        .storeAddress(oracle.address)
+        .storeUint(1, 64)
+        .storeUint(1100, 32)
+        .storeUint(0x1234, 256)
+        .storeUint(8500, 16)
+        .storeUint(9500, 16)
+        .storeUint(0x5678, 256)
+        .endCell();
+    val signature = crypto.rawSign(keyPair.privateKey, payload.hash());
+
+    val tampered = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x9999,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeSlice(signature).endCell(),
+            },
+        }),
+    );
+    expect(tampered).toHaveFailedTx<SubmitAiAssessment>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2128,
+    });
+
+    val duplicate = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x1234,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeSlice(signature).endCell(),
+            },
+        }),
+    );
+    // The nonce is still unused because the tampered payload did not verify;
+    // a correctly signed payload is accepted once, then the same nonce is rejected.
+    expect(duplicate).toHaveSuccessfulTx<SubmitAiAssessment>({ to: oracle.address });
+
+    val replay = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x1234,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeSlice(signature).endCell(),
+            },
+        }),
+    );
+    expect(replay).toHaveFailedTx<SubmitAiAssessment>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2122,
+    });
 }
