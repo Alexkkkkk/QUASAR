@@ -1,0 +1,15 @@
+name = "quasar-balance-realtime"
+main = "realtime/worker.js"
+compatibility_date = "2026-12-25"
+
+[vars]
+UPSTREAM_BALANCES_URL = "https://quasar-mini-app.pages.dev/api/address-balances"
+MONITORED_ADDRESSES = "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei,kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe,kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY,kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae"
+
+[[durable_objects.bindings]]
+name = "BALANCE_HUB"
+class_name = "BalanceHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BalanceHub"]
