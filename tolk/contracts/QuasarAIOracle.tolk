@@ -6,6 +6,11 @@ const QAI_DOMAIN: uint32 = 0x51534149 // "QSAI"
 const QAI_MAX_SCORE: uint16 = 10000
 const QAI_SIGNER_ROTATION_DELAY: uint32 = 86400 // 24-hour owner-controlled rotation delay
 
+// GLOBALID binds attestations to the active TON network (mainnet, testnet, etc.).
+@pure
+fun currentNetworkGlobalId(): int
+    asm "GLOBALID"
+
 struct AiOracleAssessment {
     nonce: uint64
     validUntil: uint32
@@ -189,6 +194,7 @@ fun onInternalMessage(in: InMessage) {
             val signedPayload = beginCell()
                 .storeUint(QAI_DOMAIN, 32)
                 .storeAddress(contract.getAddress())
+                .storeInt(currentNetworkGlobalId(), 32)
                 .storeUint(msg.nonce, 64)
                 .storeUint(msg.validUntil, 32)
                 .storeUint(msg.actionHash, 256)
