@@ -168,8 +168,11 @@ jobs:
           git diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Build pinned Acton mutation runner
         working-directory: .quasar-acton
+        run: cargo build --locked --release --bin acton
+      - name: Test large mutation-override file transport
+        working-directory: .quasar-acton
         run: |
-          cargo build --locked --release --bin acton
+          cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
           echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
       - name: Verify locally built Acton
         run: |
