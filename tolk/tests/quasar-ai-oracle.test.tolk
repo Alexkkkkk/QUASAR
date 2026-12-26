@@ -1,8 +1,8 @@
 import "@acton/emulation/network"
-import "@local-acton/crypto"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAIOracle"
+import "@local-acton/crypto"
 import "@wrappers/QuasarAIOracle.gen"
 
 fun aiOracleTestKeyPair() {
@@ -327,7 +327,6 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
     val (hasAssessment, _latest) = oracle.getLatestAiAssessment();
     expect(hasAssessment).toEqual(false);
 }
-
 
 get fun `test AI oracle: valid Ed25519 assessment is accepted and advances nonce`() {
     testing.setNow(1000);
