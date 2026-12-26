@@ -16,7 +16,7 @@
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMaster.json",
-      "sha256": "5bc40c16e7204d618d091d4857631614870ab6ccdeccc280f9509a8ff1ef971c"
+      "sha256": "6a83f6027976519e2787633a4f585388555445fce7d1e997e8a7680e1ac2105c"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
@@ -48,7 +48,7 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
-      "sha256": "da3e67963387549af813b2d49764daab9ad1126e7a5b1b99742bdfc23db53eae"
+      "sha256": "7e427302e76ae5533ae935d3ad9c6e12260f898374e990de5b5b6ce795bf34a3"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",

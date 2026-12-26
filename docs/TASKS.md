@@ -351,8 +351,8 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     `aiNonce: Int as uint64`, `aiSignedDecisionCount` и receive
     `AISignedDecision` (opcode `0x7a1e5c01`). Проверяется Ed25519-подпись
     (`checkSignature(signed.hash(), msg.signature, self.aiOraclePubKey)`) над
-    ячейкой `domain(32) | queryId(64) | nonce(64) | validUntil(32) | action(8) |
-    value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
+    ячейкой `domain(32) | contractAddress(267) | networkGlobalId(32) | queryId(64) |
+    nonce(64) | validUntil(32) | action(8) | value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
     другого layout-а. Replay закрыт дважды: строго возрастающий `nonce` **и**
     expiry `validUntil`. `sender()` намеренно не проверяется — авторитет даёт
     подпись, поэтому релеем может быть любой горячий кошелёк. Ключ ставит и
@@ -880,3 +880,10 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     требуют скачанного toolchain.
   - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
     на pinned Acton 1.2.1.
+
+
+- [ ] **T-43 Ограничить срок жизни подписанного AI-решения on-chain и off-chain.**
+  - Файлы: `tolk/contracts/QuasarMaster.tolk`, `tolk/tests/quasar-master.test.tolk`, `scripts/ai_oracle.ts`, `tests/ai_oracle.test.ts`.
+  - Изменение: контракт принимает `validUntil` только в диапазоне `[now, now + 600]` секунд; CLI подписывает только TTL `1..600` секунд (default 600). Добавлен тест отказа для TTL 601 секунду и unit-тест границ signer.
+  - Приёмка: pinned Acton 1.2.1 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
+  - Источники: [TON security best practices](https://docs.ton.org/contract-dev/techniques/security), [Tolk message handling](https://docs.ton.org/tolk/features/message-handling).
