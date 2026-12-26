@@ -495,7 +495,11 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
   const out: string[] = [];
   const err: string[] = [];
   const code = await runSignCommand(["heartbeat", "0", "2"], {
-    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_CONTRACT_ADDRESS: `0:${"11".repeat(32)}`,
+      ORACLE_NETWORK_GLOBAL_ID: "-3",
+    },
     stdout: (line) => out.push(line),
     stderr: (line) => err.push(line),
   });
@@ -503,6 +507,29 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
   const signed = JSON.parse(out.join("\n")) as { nonce: string; signature: string };
   assert.equal(signed.nonce, "2");
   assert.match(signed.signature, /^[0-9a-f]{128}$/);
+});
+
+test("oracle signer refuses to sign without an explicit contract and network domain", async () => {
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0"], {
+    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    stdout: () => {},
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 1);
+  assert.match(err.join("\n"), /missing ORACLE_CONTRACT_ADDRESS/);
+
+  const networkErr: string[] = [];
+  const networkCode = await runSignCommand(["heartbeat", "0"], {
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_CONTRACT_ADDRESS: `0:${"11".repeat(32)}`,
+    },
+    stdout: () => {},
+    stderr: (line) => networkErr.push(line),
+  });
+  assert.equal(networkCode, 1);
+  assert.match(networkErr.join("\n"), /missing ORACLE_NETWORK_GLOBAL_ID/);
 });
 
 test("signed AI decision TTL is bounded to the on-chain 10-minute window", () => {
