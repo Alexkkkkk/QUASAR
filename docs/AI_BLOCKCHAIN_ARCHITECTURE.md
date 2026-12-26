@@ -62,7 +62,7 @@ QuasarMaster remains the authoritative policy boundary:
 
 - The oracle public key must be configured by the owner.
 - Ed25519 signature verification is over the exact domain-separated payload.
-- validUntil must not be expired and cannot be more than 900 seconds ahead.
+- validUntil must not be expired and cannot be more than 600 seconds ahead.
 - The nonce must strictly increase.
 - signed setBurnShare requires full autonomy enabled by owner/governance,
   enforces a 10..90 range, cannot decrease burn share, cannot increase it by
