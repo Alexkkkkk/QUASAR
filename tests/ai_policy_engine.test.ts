@@ -5,10 +5,14 @@ import {
   evaluateAiPolicy,
   type AiPolicyInput,
 } from "../scripts/ai_policy_engine.js";
+import type { OracleSignalAnalysis } from "../scripts/oracle_signals.js";
 
 const NOW = 1_800_000_000;
 
-function signal(riskScore: number, confidence = 1) {
+function signal(
+  riskScore: number,
+  confidence = 1,
+): OracleSignalAnalysis {
   return {
     status: "ready",
     sampleCount: 24,
@@ -23,7 +27,7 @@ function signal(riskScore: number, confidence = 1) {
     confidence,
     modelAllowed: riskScore < 70,
     blockers: [],
-  } as never;
+  };
 }
 
 function makeInput(overrides: Partial<AiPolicyInput> = {}): AiPolicyInput {
@@ -53,9 +57,7 @@ test("authorizes a bounded signed heartbeat", () => {
   assert.equal(result.signedArgs.action, "heartbeat");
   assert.equal(result.signedArgs.value, 0);
   assert.equal(result.signedArgs.validUntil, NOW + 600);
-  assert.ok(
-    result.signedArgs.payloadHash && result.signedArgs.payloadHash > 0n,
-  );
+  assert.ok(result.signedArgs.payloadHash && result.signedArgs.payloadHash > 0n);
 });
 
 test("authorizes only a bounded rebalance when full autonomy is enabled", () => {
@@ -78,9 +80,7 @@ test("authorizes only a bounded rebalance when full autonomy is enabled", () => 
   }
 });
 
-test(
-  "rejects rebalance when autonomy is disabled or snapshot is outside allowed bounds",
-  () => {
+test("rejects rebalance when autonomy is disabled or snapshot is outside allowed bounds", () => {
   const decision = {
     action: "rebalance" as const,
     riskScore: 65,
@@ -99,9 +99,7 @@ test(
     { currentBurnShare: 101 },
   ];
   for (const snapshot of snapshots) {
-    const result = evaluateAiPolicy(
-      makeInput({ autonomyEnabled: true, decision, ...snapshot }),
-    );
+    const result = evaluateAiPolicy(makeInput({ autonomyEnabled: true, decision, ...snapshot }));
     assert.equal(result.status, "denied");
     if (result.status === "denied") {
       assert.equal(result.code, "invalid-parameter-snapshot");
