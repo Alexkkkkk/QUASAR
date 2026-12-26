@@ -280,7 +280,7 @@ needs separate addresses and migration/release review. Sources: [TEP-74](https:/
 | --- | --- | --- | --- |
 | Signed decision authenticity | Ed25519 over domain-separated cell; owner-managed public key | Ed25519 signer creates exact wire cell; relayer has no authority | `QuasarMaster` signed-decision handler; `scripts/ai_oracle.ts` |
 | Replay and expiry | Strictly increasing nonce; `validUntil >= now` | Signer requires explicit/current nonce and bounded TTL | `get_ai_nonce`; `validateSignedDecisionTtl`; Acton and oracle tests |
-| AI decision lifetime | `validUntil <= now + 900 seconds` | CLI accepts TTL 1–900 seconds; default 600 seconds | T-29; full CI required |
+| AI decision lifetime | `validUntil <= now + 600 seconds` | CLI accepts TTL 1–600 seconds; default 600 seconds | T-29; full CI required |
 | Execution authority | Fixed on-chain action IDs only; no model-driven arbitrary calls | Model returns bounded schema; deterministic preflight can force `hold` | `docs/OFFCHAIN_INTEGRATIONS.md`; oracle regression suite |
 
 The model remains off-chain. TON contracts verify signatures, expiry, nonce and
