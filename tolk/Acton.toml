@@ -33,6 +33,16 @@ display-name = "QUASAR Admin Timelock"
 src = "contracts/QuasarAdminTimelock.tolk"
 depends = []
 
+[contracts.QuasarAIOracle]
+display-name = "QUASAR AI Oracle Attestation Registry"
+src = "contracts/QuasarAIOracle.tolk"
+depends = []
+
+[contracts.QuasarHealthRegistry]
+display-name = "QUASAR On-chain Health Attestation Registry"
+src = "contracts/QuasarHealthRegistry.tolk"
+depends = []
+
 [contracts.QuasarStakingModule]
 display-name = "QUASAR Staking Module"
 src = "contracts/QuasarStakingModule.tolk"
@@ -65,7 +75,7 @@ max-test-rejects = 256
 seed = 20261024
 
 [test.coverage]
-enabled = false
+enabled = true
 format = "lcov"
 output-file = "build/synchronized/coverage/lcov.info"
 

@@ -164,6 +164,72 @@ get fun `test quasar master: legacy AI pause and price messages reject non-oracl
     expect(master.getFeeConfig().burnShare).toEqual(50);
 }
 
+get fun `test quasar master: AI emergency pause is fail-safe and cannot change fees or unpause`() {
+    testing.setNow(22000);
+    val (master, owner) = setupMaster();
+    val oracle = testing.treasury("quasar-master-ai-failsafe-oracle");
+
+    val setOracle = master.sendAiSetOracle(
+        owner.address,
+        oracle.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(setOracle).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val enableAutonomy = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiGrantFullAutonomy { enabled: true },
+        }),
+    );
+    expect(enableAutonomy).toHaveSuccessfulTx<AiGrantFullAutonomy>({ to: master.address });
+
+    val pause = net.send(
+        oracle.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 1,
+                pause: true,
+                severity: 3,
+                reason: "critical-risk-alert",
+            },
+        }),
+    );
+    expect(pause).toHaveSuccessfulTx<AiEmergencyPause>({ to: master.address });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+    expect(master.getFeeConfig().feeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val unpause = net.send(
+        oracle.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 2,
+                pause: false,
+                severity: 3,
+                reason: "ai-cannot-unpause",
+            },
+        }),
+    );
+    expect(unpause).toHaveFailedTx<AiEmergencyPause>({
+        from: oracle.address,
+        to: master.address,
+        exitCode: 1189,
+    });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+}
+
 get fun `test quasar master: signed AI authority begins disabled and uninitialized`() {
     val (master, _) = setupMaster();
     expect(master.getAiOracleKey()).toEqual(0);
