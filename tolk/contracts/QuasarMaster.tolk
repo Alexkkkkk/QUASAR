@@ -3185,8 +3185,7 @@ fun onInternalMessage(in: InMessage) {
                 requireAiCooldown(s);
                 val old = s.core.feeBurnShare as int257;
                 assert (
-                    msg.value >= 10 && msg.value <= 90 &&
-                    (msg.value as int257) >= old &&
+                    msg.value >= 10 && msg.value <= 90 && (msg.value as int257) >= old &&
                     (msg.value as int257) <= old + 5
                 ) throw 1232;
                 s.core.feeBurnShare = msg.value as uint8;
