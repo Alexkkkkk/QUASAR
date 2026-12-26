@@ -218,6 +218,52 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
     expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
     expect(master.getAiState().aiModeEnabled).toEqual(true);
 
+    val expired = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 3,
+                nonce: 1,
+                validUntil: 999,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 512).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(expired).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val replayedNonce = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 4,
+                nonce: 0,
+                validUntil: 1500,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 512).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(replayedNonce).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
     val tooFar = net.send(
         relayer.address,
         createMessage({
