@@ -14,7 +14,12 @@ import {
 
 const keyPair = keyPairFromSeed(Buffer.from("42".repeat(32), "hex"));
 
-const cases: Array<{ name: string; action: SignedDecisionArgs["action"]; value: number; actionId: number }> = [
+const cases: Array<{
+  name: string;
+  action: SignedDecisionArgs["action"];
+  value: number;
+  actionId: number;
+}> = [
   { name: "heartbeat", action: "heartbeat", value: 0, actionId: 0 },
   { name: "burn-share update", action: "setBurnShare", value: 25, actionId: 1 },
   { name: "one-way pause", action: "pause", value: 1, actionId: 2 },
@@ -85,7 +90,7 @@ test("signed message body uses the pinned opcode and carries the same fields and
   assert.equal(body.loadUint(16), args.value);
   assert.equal(body.loadUintBig(256), args.payloadHash);
   assert.equal(body.loadBuffer(64).toString("hex"), signed.signatureHex);
-  body.assertEnd();
+  body.endParse();
 });
 
 test("oracle public key is encoded as the contract's uint256 big-endian value", () => {
