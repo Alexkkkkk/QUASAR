@@ -320,7 +320,7 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
 
     val (currentOwner, signerKey, maxValidity, paused, lastNonce) = oracle.getAiOracleConfig();
     expect(currentOwner).toEqual(owner.address);
-    expect(signerKey).toEqual(0x3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c);
+    expect(signerKey).toEqual(aiOracleTestKeyPair().publicKey);
     expect(maxValidity).toEqual(300);
     expect(paused).toEqual(false);
     expect(lastNonce).toEqual(0);
