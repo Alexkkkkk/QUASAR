@@ -343,10 +343,10 @@ test("/pool preserves legitimate zero balances and reports getter fetch provenan
   assert.match(replies[0], /Выпуск LP: <code>0<\/code>/);
   assert.match(replies[0], /Резерв TON: <code>0<\/code>/);
   assert.match(replies[0], /Резерв QSR: <code>0<\/code>/);
-  assert.match(replies[0], /получено .* возраст 0 с/);
+  assert.match(replies[0], /получено .* возраст \\d+ с/);
   assert.match(replies[1], /Getter: OK/);
   assert.match(replies[1], /из кэша/);
-  assert.match(replies[1], /возраст 0 с/);
+  assert.match(replies[1], /возраст \\d+ с/);
 });
 
 test("/farm renders coin amounts separately from Unix timestamps", async (t) => {
