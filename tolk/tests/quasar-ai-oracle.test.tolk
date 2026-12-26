@@ -268,3 +268,50 @@ get fun `test AI oracle: assessment scores preserve basis-point boundaries`() {
     expect(decoded.actionHash).toEqual(0x1234);
     expect(decoded.modelHash).toEqual(0x5678);
 }
+
+get fun `test AI oracle: invalid assessment signature is rejected without consuming nonce`() {
+    testing.setNow(1000);
+    val (oracle, owner, _) = setupAiOracle();
+
+    val unpause = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SetAiPaused { paused: false },
+        }),
+    );
+    expect(unpause).toHaveSuccessfulTx<SetAiPaused>({ to: oracle.address });
+
+    val rejected = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x1234,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeUint(0, 512).endCell(),
+            },
+        }),
+    );
+    expect(rejected).toHaveFailedTx<SubmitAiAssessment>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2128,
+    });
+
+    val (currentOwner, signerKey, maxValidity, paused, lastNonce) = oracle.getAIOracleConfig();
+    expect(currentOwner).toEqual(owner.address);
+    expect(signerKey).toEqual(123456789);
+    expect(maxValidity).toEqual(300);
+    expect(paused).toEqual(false);
+    expect(lastNonce).toEqual(0);
+    expect(oracle.getLatestAIAssessment().0).toEqual(false);
+}
