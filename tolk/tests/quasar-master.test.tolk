@@ -200,7 +200,11 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
@@ -231,7 +235,11 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
@@ -254,7 +262,11 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
@@ -277,7 +289,11 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
@@ -302,7 +318,11 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
