@@ -314,6 +314,41 @@ test("/pool calls TON testnet getter and caches the result", async (t) => {
   assert.match(telegramCalls[1].text, /cached|кэша/);
 });
 
+test("/pool preserves legitimate zero balances and reports getter fetch provenance", async (t) => {
+  const environment = env();
+  const originalFetch = globalThis.fetch;
+  const replies = [];
+  let getterCalls = 0;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("runGetMethod")) {
+      getterCalls++;
+      return new Response(JSON.stringify({
+        ok: true,
+        result: {
+          exit_code: 0,
+          stack: [["num", "0x0"], ["num", "0x0"], ["num", "0x0"]],
+        },
+      }), { status: 200 });
+    }
+    replies.push(JSON.parse(options.body).text);
+    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await post({ message: { chat: { id: 190 }, text: "/pool" } }, environment);
+  await post({ message: { chat: { id: 190 }, text: "/pool" } }, environment);
+
+  assert.equal(getterCalls, 1);
+  assert.match(replies[0], /Getter: OK/);
+  assert.match(replies[0], /Выпуск LP: <code>0<\/code>/);
+  assert.match(replies[0], /Резерв TON: <code>0<\/code>/);
+  assert.match(replies[0], /Резерв QSR: <code>0<\/code>/);
+  assert.match(replies[0], /получено .* возраст \d+ с/);
+  assert.match(replies[1], /Getter: OK/);
+  assert.match(replies[1], /из кэша/);
+  assert.match(replies[1], /возраст \d+ с/);
+});
+
 test("/farm renders coin amounts separately from Unix timestamps", async (t) => {
   const environment = env();
   const originalFetch = globalThis.fetch;
