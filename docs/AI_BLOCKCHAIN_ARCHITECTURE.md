@@ -54,14 +54,18 @@ State transition + on-chain event
   human-approved.
 
 The policy engine hashes the normalized evidence and binds the hash into the
-existing payloadHash field. This does not change the AiSignedDecision ABI.
+existing payloadHash field. The signed preimage also binds the target contract
+address and network global ID. This changes neither the AiSignedDecision ABI
+nor storage layout; signatures made with the earlier preimage are invalid.
 
 ## On-chain enforcement
 
 QuasarMaster remains the authoritative policy boundary:
 
 - The oracle public key must be configured by the owner.
-- Ed25519 signature verification is over the exact domain-separated payload.
+- Ed25519 signature verification is over the exact domain-separated payload,
+  including the current QuasarMaster address and TON `GLOBALID`; signatures
+  cannot be replayed across contracts or networks.
 - validUntil must not be expired and cannot be more than 600 seconds ahead.
 - The nonce must strictly increase.
 - signed setBurnShare requires full autonomy enabled by owner/governance,
