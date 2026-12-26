@@ -307,12 +307,12 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
         exitCode: 2128,
     });
 
-    val (currentOwner, signerKey, maxValidity, paused, lastNonce) = oracle.getAIOracleConfig();
+    val (currentOwner, signerKey, maxValidity, paused, lastNonce) = oracle.getAiOracleConfig();
     expect(currentOwner).toEqual(owner.address);
     expect(signerKey).toEqual(123456789);
     expect(maxValidity).toEqual(300);
     expect(paused).toEqual(false);
     expect(lastNonce).toEqual(0);
-    val (hasAssessment, _latest) = oracle.getLatestAIAssessment();
+    val (hasAssessment, _latest) = oracle.getLatestAiAssessment();
     expect(hasAssessment).toEqual(false);
 }
