@@ -1,3 +1,4 @@
+import "@acton/crypto"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
@@ -5,6 +6,11 @@ import "@contracts/QuasarCommon"
 import "@contracts/QuasarMaster"
 import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarMaster.gen"
+
+fun aiDecisionTestKeyPair(): KeyPair {
+    // Deterministic test-only key; never use this seed or key in a deployment.
+    return crypto.seedToKeyPair(0x51414954455354);
+}
 
 fun setupMaster(): (QuasarMaster, Treasury) {
     val owner = testing.treasury("quasar-master-owner");
@@ -333,6 +339,138 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
     });
     expect(master.getAiNonce()).toEqual(0);
     expect(master.getAiSignedDecisionCount()).toEqual(0);
+}
+
+get fun `test quasar master: signed decisions bind contract address and TON network`() {
+    testing.setNow(1000);
+    val (master, owner) = setupMaster();
+    val relayer = testing.treasury("quasar-master-domain-relayer");
+    val keyPair = aiDecisionTestKeyPair();
+
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: keyPair.publicKey },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val otherNetworkPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId() + 1, 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val otherNetworkSignature = crypto.rawSign(keyPair.privateKey, otherNetworkPayload.hash());
+    val crossNetworkReplay = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(otherNetworkSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(crossNetworkReplay).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
+    });
+
+    val otherContract = testing.treasury("quasar-master-other-contract").address;
+    val otherContractPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(otherContract)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val otherContractSignature = crypto.rawSign(keyPair.privateKey, otherContractPayload.hash());
+    val crossContractReplay = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(otherContractSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(crossContractReplay).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
+    });
+
+    val validPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val validSignature = crypto.rawSign(keyPair.privateKey, validPayload.hash());
+    val accepted = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(validSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(accepted).toHaveSuccessfulTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+    });
+    expect(master.getAiNonce()).toEqual(1);
+    expect(master.getAiSignedDecisionCount()).toEqual(1);
 }
 
 get fun `test quasar master TEP-89: addr_none owner receives addr_none wallet response`() {
