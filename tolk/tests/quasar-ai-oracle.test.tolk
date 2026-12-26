@@ -1,8 +1,8 @@
+import "@acton/crypto"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAIOracle"
-import "@acton/crypto"
 import "@wrappers/QuasarAIOracle.gen"
 
 fun aiOracleTestKeyPair() {
