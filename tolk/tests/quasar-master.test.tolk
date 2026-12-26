@@ -241,7 +241,7 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
         exitCode: 1230,
     });
 
-    val replayedNonce = net.send(
+    val nonIncreasingNonce = net.send(
         relayer.address,
         createMessage({
             bounce: BounceMode.NoBounce,
@@ -258,7 +258,7 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
             },
         }),
     );
-    expect(replayedNonce).toHaveFailedTx<AiSignedDecision>({
+    expect(nonIncreasingNonce).toHaveFailedTx<AiSignedDecision>({
         from: relayer.address,
         to: master.address,
         exitCode: 1230,
