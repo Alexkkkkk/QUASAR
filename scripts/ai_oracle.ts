@@ -614,7 +614,9 @@ function requireInt32(value: number, label: string): number {
 function resolveSignedDecisionDomain(env: NodeJS.ProcessEnv): SignedDecisionDomain {
   const rawAddress = env.ORACLE_CONTRACT_ADDRESS?.trim();
   if (!rawAddress) {
-    throw new OracleConfigError("missing ORACLE_CONTRACT_ADDRESS — set the exact QuasarMaster address");
+    throw new OracleConfigError(
+      "missing ORACLE_CONTRACT_ADDRESS — set the exact QuasarMaster address",
+    );
   }
   let contractAddress: Address;
   try {
@@ -624,7 +626,9 @@ function resolveSignedDecisionDomain(env: NodeJS.ProcessEnv): SignedDecisionDoma
   }
   const rawGlobalId = env.ORACLE_NETWORK_GLOBAL_ID?.trim();
   if (!rawGlobalId) {
-    throw new OracleConfigError("missing ORACLE_NETWORK_GLOBAL_ID — set TON ConfigParam 19 / GLOBALID");
+    throw new OracleConfigError(
+      "missing ORACLE_NETWORK_GLOBAL_ID — set TON ConfigParam 19 / GLOBALID",
+    );
   }
   const networkGlobalId = Number(rawGlobalId);
   requireInt32(networkGlobalId, "ORACLE_NETWORK_GLOBAL_ID");
@@ -1009,7 +1013,11 @@ export async function runSignCommand(
     const validUntil = Math.floor(nowMs / 1000) + ttl;
     const domain = resolveSignedDecisionDomain(env);
 
-    const signed = signOracleDecision({ queryId, nonce, validUntil, action, value }, keyPair, domain);
+    const signed = signOracleDecision(
+      { queryId, nonce, validUntil, action, value },
+      keyPair,
+      domain,
+    );
     stdout(
       JSON.stringify(
         {
