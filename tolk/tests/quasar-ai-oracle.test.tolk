@@ -347,6 +347,7 @@ get fun `test AI oracle: valid Ed25519 assessment is accepted and advances nonce
     val payload = beginCell()
         .storeUint(0x51534149, 32)
         .storeAddress(oracle.address)
+        .storeInt(currentNetworkGlobalId(), 32)
         .storeUint(1, 64)
         .storeUint(1100, 32)
         .storeUint(0x1234, 256)
@@ -409,6 +410,7 @@ get fun `test AI oracle: tampered assessment payload and duplicate nonce are rej
     val payload = beginCell()
         .storeUint(0x51534149, 32)
         .storeAddress(oracle.address)
+        .storeInt(currentNetworkGlobalId(), 32)
         .storeUint(1, 64)
         .storeUint(1100, 32)
         .storeUint(0x1234, 256)
@@ -436,6 +438,42 @@ get fun `test AI oracle: tampered assessment payload and duplicate nonce are rej
         }),
     );
     expect(tampered).toHaveFailedTx<SubmitAiAssessment>({
+        from: owner.address,
+        to: oracle.address,
+        exitCode: 2128,
+    });
+
+    // A valid signature from another TON global ID must not replay here.
+    val otherNetworkPayload = beginCell()
+        .storeUint(0x51534149, 32)
+        .storeAddress(oracle.address)
+        .storeInt(currentNetworkGlobalId() + 1, 32)
+        .storeUint(1, 64)
+        .storeUint(1100, 32)
+        .storeUint(0x1234, 256)
+        .storeUint(8500, 16)
+        .storeUint(9500, 16)
+        .storeUint(0x5678, 256)
+        .endCell();
+    val otherNetworkSignature = crypto.rawSign(keyPair.privateKey, otherNetworkPayload.hash());
+    val crossNetworkReplay = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: oracle.address,
+            body: SubmitAiAssessment {
+                nonce: 1,
+                validUntil: 1100,
+                actionHash: 0x1234,
+                riskScore: 8500,
+                confidence: 9500,
+                modelHash: 0x5678,
+                signature: beginCell().storeSlice(otherNetworkSignature).endCell(),
+            },
+        }),
+    );
+    expect(crossNetworkReplay).toHaveFailedTx<SubmitAiAssessment>({
         from: owner.address,
         to: oracle.address,
         exitCode: 2128,
