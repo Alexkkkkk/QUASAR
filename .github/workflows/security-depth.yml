@@ -211,13 +211,13 @@ jobs:
               mutation_base=""
             else
               mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-              if git -C .. diff --quiet "$mutation_base"...HEAD -- contracts/QuasarMaster.tolk; then
+              if git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarMaster.tolk; then
                 mutation_report_args=(--allow-empty)
               fi
             fi
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            if git -C .. diff --quiet "$mutation_base" HEAD -- contracts/QuasarMaster.tolk; then
+            if git -C .. diff --quiet "$mutation_base" HEAD -- tolk/contracts/QuasarMaster.tolk; then
               mutation_report_args=(--allow-empty)
             fi
           fi
