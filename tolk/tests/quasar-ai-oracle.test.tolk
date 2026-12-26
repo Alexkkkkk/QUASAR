@@ -301,7 +301,7 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
                 riskScore: 8500,
                 confidence: 9500,
                 modelHash: 0x5678,
-                signature: beginCell().storeUint(0, 512).endCell(),
+                signature: beginCell().storeUint(0, 256).storeUint(0, 256).endCell(),
             },
         }),
     );
