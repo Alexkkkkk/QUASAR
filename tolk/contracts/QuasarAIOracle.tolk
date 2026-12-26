@@ -7,6 +7,7 @@ const QAI_MAX_SCORE: uint16 = 10000
 const QAI_SIGNER_ROTATION_DELAY: uint32 = 86400 // 24-hour owner-controlled rotation delay
 
 // GLOBALID binds attestations to the active TON network (mainnet, testnet, etc.).
+// SAFETY: GLOBALID reads the transaction's active network ID without changing state.
 @pure
 fun currentNetworkGlobalId(): int
     asm "GLOBALID"
