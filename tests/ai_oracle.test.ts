@@ -505,12 +505,12 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
   assert.match(signed.signature, /^[0-9a-f]{128}$/);
 });
 
-test("signed AI decision TTL is bounded to the on-chain 15-minute window", () => {
+test("signed AI decision TTL is bounded to the on-chain 10-minute window", () => {
   assert.doesNotThrow(() => validateSignedDecisionTtl(1));
   assert.doesNotThrow(() => validateSignedDecisionTtl(600));
-  assert.doesNotThrow(() => validateSignedDecisionTtl(900));
+  assert.throws(() => validateSignedDecisionTtl(601), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(0), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(-1), /TTL must be an integer/);
-  assert.throws(() => validateSignedDecisionTtl(901), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(900), /TTL must be an integer/);
   assert.throws(() => validateSignedDecisionTtl(1.5), /TTL must be an integer/);
 });
