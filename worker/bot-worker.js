@@ -304,7 +304,7 @@ async function getInfo(env, method, lang) {
       throw new Error(`${method} returned ${stack.length} stack items; expected ${expectedItems}`);
     const value = { stack, fetchedAt: new Date().toISOString(), expiresAt: Date.now() + CACHE_TTL * 1000 };
     await env.CACHE?.put(key, JSON.stringify(value), { expirationTtl: CACHE_TTL });
-    return formatGetter(method, stack, lang, false);
+    return formatGetter(method, stack, lang, false, value.fetchedAt);
   } catch (error) {
     console.error("getter request failed", method, error?.message || "");
     return null;
@@ -410,11 +410,11 @@ async function sendDigest(env) {
     const lang = await getLang(env, chatId);
     const pool =
       poolRaw?.expiresAt > Date.now()
-        ? formatGetter("poolInfo", poolRaw.stack, lang, false)
+        ? formatGetter("poolInfo", poolRaw.stack, lang, false, poolRaw.fetchedAt)
         : t(lang, "unavailable");
     const farm =
       farmRaw?.expiresAt > Date.now()
-        ? formatGetter("farmInfo", farmRaw.stack, lang, false)
+        ? formatGetter("farmInfo", farmRaw.stack, lang, false, farmRaw.fetchedAt)
         : t(lang, "unavailable");
     try {
       await send(
