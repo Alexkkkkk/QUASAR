@@ -9,7 +9,10 @@ from pathlib import Path
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--allow-empty"):
+    if (
+        len(sys.argv) not in (2, 3)
+        or (len(sys.argv) == 3 and sys.argv[2] != "--allow-empty")
+    ):
         print(
             "usage: assert_nonempty_mutation_report.py <mutation-log> [--allow-empty]",
             file=sys.stderr,
@@ -32,11 +35,15 @@ def main() -> int:
         )
         return 1
 
+    if "Mutation Score:" not in report:
+        print("mutation report has no completed Mutation Score summary", file=sys.stderr)
+        return 1
+
     mutant_count = int(counts[-1])
     if mutant_count < 1:
         empty_scope = (
-            re.search(r"(?m)^\\s*Changed:\\s*0\\s*$", report) is not None
-            and re.search(r"(?im)^\\s*No mutation points found\\.?\\s*$", report) is not None
+            re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None
+            and re.search(r"(?im)^\s*No mutation points found\\.?\s*$", report) is not None
         )
         if allow_empty and empty_scope:
             print(
@@ -47,10 +54,6 @@ def main() -> int:
             "critical mutation run discovered zero mutants; refusing a vacuous pass",
             file=sys.stderr,
         )
-        return 1
-
-    if "Mutation Score:" not in report:
-        print("mutation report has no completed Mutation Score summary", file=sys.stderr)
         return 1
 
     if re.search(r"(?im)^\s*No mutation points found\.?\s*$", report):
