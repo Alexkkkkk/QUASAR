@@ -22,12 +22,18 @@ def main() -> int:
 
     counts = re.findall(r"(?m)^\s*Mutants:\s*(\d+)\s*$", report)
     if not counts:
-        print("mutation report has no final 'Mutants: N' summary; refusing a vacuous pass", file=sys.stderr)
+        print(
+            "mutation report has no final 'Mutants: N' summary; refusing a vacuous pass",
+            file=sys.stderr,
+        )
         return 1
 
     mutant_count = int(counts[-1])
     if mutant_count < 1:
-        print("critical mutation run discovered zero mutants; refusing a vacuous pass", file=sys.stderr)
+        print(
+            "critical mutation run discovered zero mutants; refusing a vacuous pass",
+            file=sys.stderr,
+        )
         return 1
 
     if "Mutation Score:" not in report:
