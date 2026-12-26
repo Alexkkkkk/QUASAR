@@ -42,6 +42,8 @@ test("signed-decision payload matches the independently encoded on-chain field o
 
     const expected = beginCell()
       .storeUint(AI_DECISION_DOMAIN, 32)
+      .storeAddress(domain.contractAddress)
+      .storeInt(domain.networkGlobalId, 32)
       .storeUint(args.queryId, 64)
       .storeUint(args.nonce, 64)
       .storeUint(args.validUntil, 32)
