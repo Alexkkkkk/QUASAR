@@ -351,8 +351,8 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     `aiNonce: Int as uint64`, `aiSignedDecisionCount` и receive
     `AISignedDecision` (opcode `0x7a1e5c01`). Проверяется Ed25519-подпись
     (`checkSignature(signed.hash(), msg.signature, self.aiOraclePubKey)`) над
-    ячейкой `domain(32) | queryId(64) | nonce(64) | validUntil(32) | action(8) |
-    value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
+    ячейкой `domain(32) | contractAddress(267) | networkGlobalId(32) | queryId(64) |
+    nonce(64) | validUntil(32) | action(8) | value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
     другого layout-а. Replay закрыт дважды: строго возрастающий `nonce` **и**
     expiry `validUntil`. `sender()` намеренно не проверяется — авторитет даёт
     подпись, поэтому релеем может быть любой горячий кошелёк. Ключ ставит и
