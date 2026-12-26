@@ -4,7 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ci" / "assert_nonempty_mutation_report.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[1] / "scripts" / "ci" / "assert_nonempty_mutation_report.py"
+)
 
 
 def run_guard(tmp_path: Path, report: str, *args: str) -> subprocess.CompletedProcess[str]:
