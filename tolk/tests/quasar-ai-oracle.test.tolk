@@ -5,7 +5,7 @@ import "@acton/testing/expect"
 import "@contracts/QuasarAIOracle"
 import "@wrappers/QuasarAIOracle.gen"
 
-fun aiOracleTestKeyPair() {
+fun aiOracleTestKeyPair(): KeyPair {
     // Deterministic test-only key; never use this seed or key in a deployment.
     return crypto.seedToKeyPair(0x51415341525);
 }
