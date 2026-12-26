@@ -89,7 +89,7 @@ test("rejects rebalance when autonomy is disabled or snapshot is outside allowed
   if (disabled.status === "denied") assert.equal(disabled.code, "autonomy-disabled");
 
   const snapshots: Array<{ currentBurnShare?: number }> = [
-    {},
+    { currentBurnShare: undefined },
     { currentBurnShare: 9 },
     { currentBurnShare: 90 },
     { currentBurnShare: 101 },
