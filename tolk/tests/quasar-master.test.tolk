@@ -390,7 +390,10 @@ get fun `test quasar master: signed decisions bind contract address and TON netw
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeSlice(otherNetworkSignature).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeSlice(otherNetworkSignature)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
@@ -426,7 +429,10 @@ get fun `test quasar master: signed decisions bind contract address and TON netw
                 action: 0,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeSlice(otherContractSignature).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeSlice(otherContractSignature)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
