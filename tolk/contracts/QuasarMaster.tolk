@@ -15,6 +15,11 @@ const QUASAR_AI_ANOMALY_CAP = 1024
 const DAY_YEAR = 31536000
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 
+// SAFETY: GLOBALID reads the active TON network ID from consensus config and has no state effects.
+@pure
+fun currentNetworkGlobalId(): int
+    asm "GLOBALID"
+
 // ABI messages.  Explicit headers must remain byte-for-byte compatible with
 // the Tact ABI snapshot.  TEP-74 and TEP-89 messages live in QuasarCommon.
 // Deploy is emitted by the standard Deployable flow and is part of the input ABI.
@@ -3161,6 +3166,8 @@ fun onInternalMessage(in: InMessage) {
             ) throw 1230;
             val signed = beginCell()
                 .storeUint(AI_DECISION_DOMAIN, 32)
+                .storeAddress(contract.getAddress())
+                .storeInt(currentNetworkGlobalId(), 32)
                 .storeUint(msg.queryId, 64)
                 .storeUint(msg.nonce, 64)
                 .storeUint(msg.validUntil, 32)
