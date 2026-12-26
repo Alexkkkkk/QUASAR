@@ -1,56 +1,76 @@
 # Tolk 1.5 compiler upgrade canary
 
 QUASAR's production build remains pinned to Acton 1.2.1 in `tolk/Acton.toml`.
-That release bundles Tolk 1.4.1. Tolk 1.5.0 is available through the Acton
-`trunk` prerelease, so it must be validated separately before changing the
-canonical compiler pin.
+That release bundles Tolk 1.4.1. The canary installs the moving Acton
+`trunk` prerelease (which bundles Tolk 1.5.0) separately; it does not change
+the production toolchain.
 
 ## What the canary verifies
 
-The non-blocking `.github/workflows/tolk-1.5-canary.yml` workflow installs the
-Acton `trunk` release with cache disabled and runs:
+The non-blocking `.github/workflows/tolk-1.5-canary.yml` workflow runs on its
+dedicated upgrade PR, weekly, and on manual dispatch. It disables the setup
+action cache for the moving prerelease and performs:
 
-1. `acton doctor` and `acton fmt --check`;
-2. a full build of all canonical Tolk contracts;
-3. the complete Acton transaction/fuzz test suite with the repository's fixed
-   fuzz seed;
-4. Acton static checks;
-5. wrapper generation as a public ABI smoke test.
+1. `acton --version` to record the installed compiler/toolchain version;
+2. `acton init --stdlib-only` and `acton fmt --check`;
+3. a full build of all canonical Tolk contracts;
+4. wrapper generation into the isolated build output used by the tests;
+5. the Acton transaction/fuzz test suite with fixed seed `20261024`, coverage,
+   gas snapshot, and test traces;
+6. Acton static checks and upload of the generated build evidence.
 
-It runs for its dedicated upgrade PR, weekly, and on manual dispatch. Its result
-does not replace required stable CI and does not authorize deployment.
+The workflow does **not** run `acton doctor`. Wrapper generation is useful
+build/test preparation, but by itself is not an ABI compatibility proof.
+Generated ABI and storage-related output still requires explicit comparison
+against the stable build.
+
+The successful PR run is recorded here:
+[Run 51817851778](https://github.com/Alexkkkkk/QUASAR/actions/runs/51817851778).
+Its job completed successfully and uploaded the canary artifact. This is
+evidence for that particular moving-`trunk` run, not a reproducible pin to a
+specific upstream Acton commit.
+
+The canary result does not replace required stable CI and does not authorize
+deployment.
 
 ## Upgrade policy
 
-Do not change `tolk/Acton.toml`, the setup-acton pins in required workflows,
-generated ABI snapshots, BoC hashes, or deployment artifacts merely because the
-canary passes. A compiler upgrade requires:
+Do not change `tolk/Acton.toml`, setup-acton pins in required workflows,
+generated ABI snapshots, BoC hashes, or deployment artifacts merely because
+the canary passes. A compiler upgrade requires:
 
-- a successful canary on the exact candidate release/commit;
+- a successful canary against an explicitly identified, immutable candidate
+  toolchain revision;
 - review of compiler diagnostics and generated ABI/wrapper diffs;
 - unchanged public opcodes, getter layouts, and storage serialization unless a
   separately reviewed versioned migration is intended;
 - regenerated artifacts and hashes from the candidate toolchain;
-- full required CI, testnet rehearsal, and explicit release approval.
+- full required CI, an authorized testnet rehearsal, and explicit release
+  approval.
 
-The coverage and gas outputs are diagnostic baselines only; they do not impose a
-new threshold or silently bless a compiler-induced behavior change. Review the
-coverage report, gas snapshot, and traces before proposing a toolchain upgrade.
+Coverage, gas, and trace outputs are diagnostic evidence; they do not impose a
+new threshold or silently bless a compiler-induced behavior change. Review
+them before proposing a toolchain upgrade.
 
 The canary is intentionally read-only with respect to repository contents and
 does not access wallet credentials, broadcast transactions, deploy contracts,
 or perform mainnet actions.
 
-## Mutation testing
+## Separate mutation testing
 
 The separate `.github/workflows/tolk-mutation.yml` workflow runs weekly and on
-manual dispatch against the stable pinned compiler. It targets
-`QuasarWallet` and `QuasarMasterCore` with Acton's `critical,major` mutation
-levels and two workers per job. This deliberately runs outside every pull
-request: mutation testing recompiles and re-runs the suite for each mutant and
-can be substantially more expensive than ordinary CI.
+manual dispatch against stable Acton 1.2.1. Its current matrix covers only
+`QuasarWallet` and `QuasarMasterCore`, at `critical,major` levels with two
+workers per job. It does not run for every pull request and does **not** cover
+`QuasarMaster`.
 
-Review the uploaded mutation-session logs for surviving mutants. Do not set a
+Consequently, this workflow is not evidence that the Master critical mutation
+gate is fixed. The existing Acton 1.2.1 Master mutation-runner argument-size
+failure remains tracked separately in
+[issue #552](https://github.com/Alexkkkkk/QUASAR/issues/552). Do not weaken,
+skip, or reinterpret that gate as passed.
+
+Review uploaded mutation-session logs for surviving mutants. Do not set a
 minimum mutation percentage until the baseline has been measured and surviving
 mutants have been triaged; a score gate without a verified baseline can hide
 weak tests or create noisy failures.
