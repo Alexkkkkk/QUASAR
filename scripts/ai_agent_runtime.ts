@@ -13,11 +13,7 @@ import {
   type SignedDecision,
 } from "./ai_oracle.js";
 import type { OracleObservation } from "./oracle_signals.js";
-import {
-  evaluateAiPolicy,
-  type AiPolicyInput,
-  type AiPolicyResult,
-} from "./ai_policy_engine.js";
+import { evaluateAiPolicy, type AiPolicyInput, type AiPolicyResult } from "./ai_policy_engine.js";
 
 export type AiAgentRuntimeOptions = {
   provider: OracleProvider;
@@ -41,14 +37,10 @@ export type AiAgentRuntimeResult = {
 export async function prepareAiAgentDecision(
   options: AiAgentRuntimeOptions,
 ): Promise<AiAgentRuntimeResult> {
-  const decision = await requestOracleDecision(
-    options.provider,
-    options.prompt,
-    {
-      observations: options.observations,
-      nowMs: options.nowMs,
-    },
-  );
+  const decision = await requestOracleDecision(options.provider, options.prompt, {
+    observations: options.observations,
+    nowMs: options.nowMs,
+  });
   const policy = evaluateAiPolicy({
     ...options.policy,
     decision,
