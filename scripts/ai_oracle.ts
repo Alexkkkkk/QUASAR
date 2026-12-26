@@ -763,7 +763,7 @@ export async function main(
   // signing path out of the model call so an operator can relay a decision
   // without an API key and without a network call to xAI.
   if (argv[0] === "sign") {
-    return runSignCommand(argv.slice(1), { env, stdout, stderr });
+    return runSignCommand(argv.slice(1), { env, stdout, stderr, nowMs: deps.nowMs });
   }
 
   const promptParts: string[] = [];
@@ -923,6 +923,7 @@ export async function runSignCommand(
     env?: NodeJS.ProcessEnv;
     stdout?: (line: string) => void;
     stderr?: (line: string) => void;
+    nowMs?: number;
   } = {},
 ): Promise<number> {
   const env = deps.env ?? process.env;

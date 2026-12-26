@@ -285,3 +285,33 @@ needs separate addresses and migration/release review. Sources: [TEP-74](https:/
 
 The model remains off-chain. TON contracts verify signatures, expiry, nonce and
 bounded action semantics; they do not execute model code or call an inference API.
+
+## Signed AI policy guard — issue #545
+
+The active `AiSignedDecision` route is a bounded authorization lane, not an
+on-chain language model. The Tolk receiver now requires AI mode to be enabled,
+a configured Ed25519 public key, a strictly increasing nonce, and
+`blockchain.now() <= validUntil <= blockchain.now() + 600`. The off-chain
+`runSignCommand` applies the same 1..600 second TTL bound. Signed actions remain
+restricted to heartbeat, burn-share in 0..100, and pause; unpause still requires
+owner-granted full autonomy.
+
+Regression coverage is added for disabled AI mode, overlong TTL rejection, and
+the signature check on a decision within the permitted time window. TypeScript
+coverage pins the signer TTL and deterministic injected clock. These changes
+are **pending pinned Acton 1.2.1 build/test, ABI snapshot verification, build
+hash regeneration, and full CI**; do not treat this entry as release evidence
+until those checks are green.
+
+The model and deterministic risk analysis stay off-chain. TVM verifies only
+fixed-format cryptographic authorization and protocol invariants. TON's
+recommended Tolk/Acton toolchain and Ed25519 signature-verification pattern are
+documented at [Tolk](https://docs.ton.org/tolk/overview) and
+[signing](https://docs.ton.org/contracts/techniques/signing). TON Merkle proofs
+are a separate mechanism for proving chain state; this change does not claim
+that AI observations themselves are accompanied by verified Merkle proofs:
+[proofs overview](https://docs.ton.org/foundations/proofs/overview).
+
+The older address-authorized AI message family remains a separate compatibility
+surface and is not converted to Ed25519-only authorization by this increment.
+No live deployment, migration, or address publication was performed.
