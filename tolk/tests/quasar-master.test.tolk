@@ -172,7 +172,7 @@ get fun `test quasar master: signed AI authority begins disabled and uninitializ
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
 }
 
-get fun `test quasar master: signed AI decisions reject validity windows longer than 10 minutes`() {
+get fun `test quasar master: signed AI decisions require enabled authority and a maximum 10-minute validity window`() {
     testing.setNow(1000);
     val (master, owner) = setupMaster();
     val relayer = testing.treasury("quasar-master-ai-ttl-relayer");
@@ -187,7 +187,7 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
     );
     expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
 
-    val tooFar = net.send(
+    val disabled = net.send(
         relayer.address,
         createMessage({
             bounce: BounceMode.NoBounce,
@@ -195,6 +195,37 @@ get fun `test quasar master: signed AI decisions reject validity windows longer 
             dest: master.address,
             body: AiSignedDecision {
                 queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeUint(0, 512).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(disabled).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val tooFar = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 2,
                 nonce: 1,
                 validUntil: 1601,
                 action: 0,
