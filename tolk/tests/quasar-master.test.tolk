@@ -313,7 +313,6 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
     });
     expect(master.getAiNonce()).toEqual(0);
     expect(master.getAiSignedDecisionCount()).toEqual(0);
-    expect(master.getAiSignedDecisionCount()).toEqual(0);
 }
 
 get fun `test quasar master TEP-89: addr_none owner receives addr_none wallet response`() {
