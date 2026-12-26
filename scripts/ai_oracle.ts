@@ -561,7 +561,7 @@ export const AI_DECISION_DOMAIN = 0x51a5c3d2;
 export const SIGNED_DECISION_OPCODE = 0x7a1e5c01;
 
 /** On-chain maximum validity window for a signed AI decision. */
-export const MAX_SIGNED_DECISION_TTL_SECONDS = 900;
+export const MAX_SIGNED_DECISION_TTL_SECONDS = 600;
 
 export function validateSignedDecisionTtl(ttlSeconds: number): void {
   if (
