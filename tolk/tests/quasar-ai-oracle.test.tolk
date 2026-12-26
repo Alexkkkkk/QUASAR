@@ -8,7 +8,11 @@ fun setupAiOracle(): (QuasarAIOracle, Treasury, Treasury) {
     val owner = testing.treasury("ai-oracle-owner");
     val outsider = testing.treasury("ai-oracle-outsider");
     val oracle = QuasarAIOracle.fromStorage(
-        newQuasarAiOracleStorage(owner.address, 0x3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c, 300),
+        newQuasarAiOracleStorage(
+            owner.address,
+            0x3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c,
+            300,
+        ),
     );
 
     // Initialize the contract with an owner-authenticated message. The oracle
