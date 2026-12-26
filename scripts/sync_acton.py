@@ -8,7 +8,6 @@ is used.  ``--check`` is read-only and verifies the published generation.
 from __future__ import annotations
 
 import argparse
-import difflib
 import fcntl
 import hashlib
 import json
@@ -172,14 +171,7 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
         (stage / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         if (project / ".acton").is_dir():
             shutil.copytree(project / ".acton", stage / ".acton")
-        run([acton, "fmt"], stage)
-        for relative in ("contracts/QuasarMaster.tolk", "tests/quasar-master.test.tolk"):
-            original = (project / relative).read_text().splitlines(keepends=True)
-            formatted = (stage / relative).read_text().splitlines(keepends=True)
-            if original != formatted:
-                print(f"PRETTIER_DIAGNOSTIC {relative}")
-                print("".join(difflib.unified_diff(original, formatted, fromfile=relative, tofile=f"formatted/{relative}")))
-        raise RuntimeError("temporary Acton formatting diagnostic")
+        run([acton, "fmt", "--check"], stage)
         run([acton, "build"], stage)
         generated = stage / OUTPUT
         summary = verify(root, generated / "abi")
