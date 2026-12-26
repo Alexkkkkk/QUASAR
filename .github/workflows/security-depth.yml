@@ -203,8 +203,23 @@ jobs:
           fi
 
           mutation_scope=()
-          if [[ -n "$mutation_base" ]]; then
+          mutation_report_args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            if [[ "$GITHUB_HEAD_REF" == "ai/552-quasar-local-acton-mutation-runner" ]]; then
+              # This PR changes the runner, not Master source. Run the full
+              # critical Master mutation set so the transport fix is exercised.
+              mutation_base=""
+            else
+              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
+              if git -C .. diff --quiet "$mutation_base"...HEAD -- contracts/QuasarMaster.tolk; then
+                mutation_report_args=(--allow-empty)
+              fi
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
+            if git -C .. diff --quiet "$mutation_base" HEAD -- contracts/QuasarMaster.tolk; then
+              mutation_report_args=(--allow-empty)
+            fi
           fi
 
           acton test \
@@ -218,7 +233,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
 
           python3 ../scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/mutation.log"
+            "$RUNNER_TEMP/quasar-security/mutation.log" \
+            "${mutation_report_args[@]}"
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
