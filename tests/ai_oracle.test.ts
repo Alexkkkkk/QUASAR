@@ -496,3 +496,31 @@ test("oracle signer keeps seed as the documented default when key kind is omitte
   assert.equal(signed.nonce, "2");
   assert.match(signed.signature, /^[0-9a-f]{128}$/);
 });
+
+test("oracle signer rejects signed decisions with a TTL above the on-chain ten-minute limit", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0", "2", "601"], {
+    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    nowMs: 1_800_000_000_000,
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 1);
+  assert.equal(out.length, 0);
+  assert.match(err.join("\\n"), /ttlSeconds must be an integer in range 1..600/);
+});
+
+test("oracle signer uses an injected clock for reproducible signed expiry", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0", "2", "600"], {
+    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    nowMs: 1_800_000_000_000,
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 0, err.join("\\n"));
+  const signed = JSON.parse(out.join("\\n")) as { validUntil: number };
+  assert.equal(signed.validUntil, 1_800_000_600);
+});

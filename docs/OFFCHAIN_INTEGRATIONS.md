@@ -211,11 +211,13 @@ nonce 1 is rejected on-chain with exit code 1230. Never reuse a nonce; coordinat
 signers so concurrent operators cannot issue the same next nonce. The contract
 stores the accepted nonce only after signature verification.
 
-The default signing TTL is 600 seconds. The contract rejects an already-expired
-`validUntil`, but the reviewed receiver does not impose a maximum future TTL;
-operators should therefore keep TTL short and follow an approved operational
-limit. `validUntil` is a uint32 Unix timestamp and the off-chain cell builder
-checks that range before signing.
+The signing lane now enforces a hard 600-second maximum TTL on both sides:
+`QuasarMaster` rejects decisions whose `validUntil` is expired or more than 600
+seconds in the future, and `runSignCommand` rejects TTL values outside 1..600.
+The contract also requires AI mode to be enabled before accepting a signed
+decision. This is a replay/authorization freshness bound, not a substitute for
+key rotation, governance review, or monitoring. `validUntil` remains a uint32
+Unix timestamp.
 
 The signed route is not the entire legacy AI surface. The legacy direct AI
 receivers still authorize by configured sender address; do not infer that every
@@ -227,3 +229,42 @@ The signing side lives in `scripts/ai_oracle.ts`
 (`buildSignedDecisionCell` / `signOracleDecision`), and both halves of the wire
 format are pinned by `tests/ai_oracle_signed.test.ts` — a field reordering on
 either side fails the suite instead of failing in production.
+
+
+## Unified QUASAR AI control plane
+
+The AI control plane is a deliberately split trust pipeline; model inference is
+never executed inside TVM:
+
+1. **Telemetry and evidence** — TON API v3 / Streaming events and protocol
+   getters provide chain observations. Inputs are timestamped and freshness
+   checked; indexer output is treated as data, not as an authority.
+2. **Deterministic risk preflight** — `scripts/oracle_signals.ts` computes
+   bounded volatility, robust outliers, drawdown and outflow signals. Missing,
+   stale, incomplete or high-risk observations fail closed to `hold`.
+3. **AI inference** — `scripts/ai_oracle.ts` asks the configured provider for
+   a constrained JSON assessment. The model cannot produce arbitrary contract
+   calls or transaction payloads.
+4. **Policy and signature** — the off-chain signer creates a domain-separated
+   Ed25519 decision. The signer limits TTL to 600 seconds; the contract checks
+   AI mode, configured public key, expiry, nonce monotonicity and signature.
+5. **On-chain deterministic guard** — `QuasarMaster` only accepts the fixed
+   action enum: heartbeat, bounded burn-share update, and emergency pause.
+   Unpause remains gated by owner-granted full autonomy. The contract never
+   parses natural language or runs model code.
+6. **Governance and observability** — contract state, action logs and emitted
+   events are read back by the indexer and shown in the Mini App. A displayed
+   recommendation is not an executed action; execution is confirmed only by
+   chain state and finalized trace.
+
+The following remain outside AI authority: wallet custody and private keys,
+arbitrary TON/Jetton transfers, minting or supply changes through the signed
+lane, owner/guardian changes, arbitrary code upgrades, and timelock bypass.
+A model output is advisory until deterministic preflight, signature and
+on-chain policy checks all pass.
+
+The older address-authorized AI message family remains a separate compatibility
+surface. It is not made Ed25519-only by the signed-decision guard; keep its
+oracle address owner-managed and review each legacy receiver independently
+before enabling broad autonomy. This distinction prevents the Mini App or
+operator documentation from overstating the security boundary.
