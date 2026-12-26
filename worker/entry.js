@@ -104,7 +104,7 @@ export class TelegramUpdateCoordinator {
     try {
       const response = await bot.fetch(request, this.env);
       if (!response.ok) {
-        await this.releaseClaim(key, claimId);
+        await this.releaseClaim(key, claimId, joinKeys);
         return response;
       }
       await this.state.storage.transaction(async (tx) => {
@@ -123,16 +123,20 @@ export class TelegramUpdateCoordinator {
       await this.scheduleNextAlarm();
       return response;
     } catch (error) {
-      await this.releaseClaim(key, claimId);
+      await this.releaseClaim(key, claimId, joinKeys);
       console.error("Telegram update coordinator failed", error?.message || "unknown error");
       return new Response("processing failed", { status: 500 });
     }
   }
 
-  async releaseClaim(key, claimId) {
+  async releaseClaim(key, claimId, joinKeys = []) {
     await this.state.storage.transaction(async (tx) => {
       const current = await tx.get(key);
       if (current?.claimId === claimId) await tx.delete(key);
+      for (const joinKey of joinKeys) {
+        const joinClaim = await tx.get(joinKey);
+        if (joinClaim?.claimId === claimId) await tx.delete(joinKey);
+      }
     });
     await this.scheduleNextAlarm();
   }
