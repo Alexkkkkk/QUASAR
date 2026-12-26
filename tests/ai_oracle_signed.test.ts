@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { beginCell } from "@ton/core";
+import { Address, beginCell } from "@ton/core";
 import { keyPairFromSeed, sign } from "@ton/crypto";
 import {
   AI_DECISION_DOMAIN,
@@ -13,6 +13,10 @@ import {
 } from "../scripts/ai_oracle.js";
 
 const keyPair = keyPairFromSeed(Buffer.from("42".repeat(32), "hex"));
+const domain = {
+  contractAddress: Address.parse(`0:${"11".repeat(32)}`),
+  networkGlobalId: -3,
+};
 
 const cases: Array<{
   name: string;
@@ -46,7 +50,7 @@ test("signed-decision payload matches the independently encoded on-chain field o
       .storeUint(args.payloadHash!, 256)
       .endCell();
 
-    const actual = buildSignedDecisionCell(args);
+    const actual = buildSignedDecisionCell(args, domain);
     assert.equal(actual.hash().toString("hex"), expected.hash().toString("hex"), item.name);
   }
 });
@@ -61,7 +65,7 @@ test("signOracleDecision signs the exact cell hash with Ed25519", () => {
       value: item.value,
       payloadHash: 0x55n,
     };
-    const signed = signOracleDecision(args, keyPair);
+    const signed = signOracleDecision(args, keyPair, domain);
     const expectedSignature = sign(signed.payload.hash(), keyPair.secretKey);
 
     assert.equal(signed.signatureHex, expectedSignature.toString("hex"), item.name);
@@ -79,7 +83,7 @@ test("signed message body uses the pinned opcode and carries the same fields and
     value: 1,
     payloadHash: 0x9876n,
   };
-  const signed = signOracleDecision(args, keyPair);
+  const signed = signOracleDecision(args, keyPair, domain);
   const body = signed.body.beginParse();
 
   assert.equal(body.loadUint(32), SIGNED_DECISION_OPCODE);
@@ -95,6 +99,28 @@ test("signed message body uses the pinned opcode and carries the same fields and
 
 test("oracle public key is encoded as the contract's uint256 big-endian value", () => {
   assert.equal(publicKeyToUint256(keyPair), BigInt(`0x${keyPair.publicKey.toString("hex")}`));
+});
+
+test("signed-decision signatures bind the exact contract address and TON global ID", () => {
+  const args: SignedDecisionArgs = {
+    queryId: 1n,
+    nonce: 2n,
+    validUntil: 1_900_000_000,
+    action: "heartbeat",
+    value: 0,
+    payloadHash: 3n,
+  };
+  const expected = buildSignedDecisionCell(args, domain);
+  const otherContract = buildSignedDecisionCell(args, {
+    ...domain,
+    contractAddress: Address.parse(`0:${"22".repeat(32)}`),
+  });
+  const otherNetwork = buildSignedDecisionCell(args, {
+    ...domain,
+    networkGlobalId: -239,
+  });
+  assert.notEqual(expected.hash().toString("hex"), otherContract.hash().toString("hex"));
+  assert.notEqual(expected.hash().toString("hex"), otherNetwork.hash().toString("hex"));
 });
 
 test("signed-decision TTL accepts only the on-chain 1..600 second window", () => {
