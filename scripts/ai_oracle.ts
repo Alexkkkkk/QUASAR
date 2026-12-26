@@ -551,6 +551,9 @@ export const AI_DECISION_DOMAIN = 0x51a5c3d2;
 /** Explicit message opcode of `AiSignedDecision` in tolk/contracts/QuasarMaster.tolk. */
 export const SIGNED_DECISION_OPCODE = 0x7a1e5c01;
 
+/** Must match MAX_AI_DECISION_TTL_SECONDS in QuasarMaster.tolk. */
+export const MAX_AI_DECISION_TTL_SECONDS = 600;
+
 export const SIGNED_ORACLE_ACTIONS = {
   heartbeat: 0,
   setBurnShare: 1,
@@ -739,7 +742,7 @@ export async function main(
   // signing path out of the model call so an operator can relay a decision
   // without an API key and without a network call to xAI.
   if (argv[0] === "sign") {
-    return runSignCommand(argv.slice(1), { env, stdout, stderr });
+    return runSignCommand(argv.slice(1), { env, stdout, stderr, nowMs: deps.nowMs });
   }
 
   const promptParts: string[] = [];
@@ -899,6 +902,7 @@ export async function runSignCommand(
     env?: NodeJS.ProcessEnv;
     stdout?: (line: string) => void;
     stderr?: (line: string) => void;
+    nowMs?: number;
   } = {},
 ): Promise<number> {
   const env = deps.env ?? process.env;
@@ -930,9 +934,16 @@ export async function runSignCommand(
     const action = parseSignedActionArg(actionToken);
     const value = Number(argv[1] ?? "0");
     const nonce = BigInt(argv[2] ?? env.ORACLE_NONCE ?? "1");
-    const ttl = Number(argv[3] ?? "600");
-    const queryId = BigInt(env.ORACLE_QUERY_ID ?? String(Date.now()));
-    const validUntil = Math.floor(Date.now() / 1000) + ttl;
+    const ttl = Number(argv[3] ?? String(MAX_AI_DECISION_TTL_SECONDS));
+    if (!Number.isInteger(ttl) || ttl < 1 || ttl > MAX_AI_DECISION_TTL_SECONDS) {
+      throw new OracleConfigError(
+        `ttlSeconds must be an integer in range 1..${MAX_AI_DECISION_TTL_SECONDS}`,
+      );
+    }
+    const nowMs = deps.nowMs ?? Date.now();
+    const nowSeconds = Math.floor(nowMs / 1000);
+    const queryId = BigInt(env.ORACLE_QUERY_ID ?? String(nowMs));
+    const validUntil = nowSeconds + ttl;
 
     const signed = signOracleDecision({ queryId, nonce, validUntil, action, value }, keyPair);
     stdout(
