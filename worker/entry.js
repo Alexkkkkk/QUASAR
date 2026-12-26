@@ -4,6 +4,39 @@ const UPDATE_LEASE_MS = 10 * 60 * 1000;
 const UPDATE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const ALARM_RETRY_MS = 60 * 1000;
 
+function isTelegramMember(member) {
+  return ["creator", "administrator", "member"].includes(member?.status) ||
+    (member?.status === "restricted" && member?.is_member === true);
+}
+
+function collectJoinKeys(update) {
+  const keys = new Set();
+  const message = update?.message;
+  if (
+    (message?.chat?.type === "group" || message?.chat?.type === "supergroup") &&
+    Array.isArray(message.new_chat_members)
+  ) {
+    for (const user of message.new_chat_members) {
+      if (Number.isSafeInteger(user?.id) && !user.is_bot) {
+        keys.add(`join:${message.chat.id}:${user.id}`);
+      }
+    }
+  }
+
+  const membership = update?.chat_member;
+  if (
+    (membership?.chat?.type === "group" || membership?.chat?.type === "supergroup") &&
+    isTelegramMember(membership.new_chat_member) &&
+    !isTelegramMember(membership.old_chat_member)
+  ) {
+    const userId = membership.new_chat_member?.user?.id;
+    if (Number.isSafeInteger(userId) && !membership.new_chat_member.user.is_bot) {
+      keys.add(`join:${membership.chat.id}:${userId}`);
+    }
+  }
+  return [...keys];
+}
+
 // The Durable Object is the atomic receipt store for Telegram update_id.
 // It intentionally provides deduplication + at-least-once processing, not
 // exactly-once delivery to external Telegram APIs.
@@ -27,6 +60,7 @@ export class TelegramUpdateCoordinator {
     const key = `update:${update.update_id}`;
     const claimId = crypto.randomUUID();
     const now = Date.now();
+    const joinKeys = collectJoinKeys(update);
 
     // Arm recovery before writing a processing claim. If the isolate is
     // terminated immediately after the claim transaction, the alarm still
@@ -42,7 +76,19 @@ export class TelegramUpdateCoordinator {
       ) {
         return "processing";
       }
+      for (const joinKey of joinKeys) {
+        const joinClaim = await tx.get(joinKey);
+        if (
+          joinClaim?.status === "processing" &&
+          now - joinClaim.startedAt < UPDATE_LEASE_MS
+        ) {
+          return "processing";
+        }
+      }
       await tx.put(key, { status: "processing", startedAt: now, claimId });
+      for (const joinKey of joinKeys) {
+        await tx.put(joinKey, { status: "processing", startedAt: now, claimId });
+      }
       return "claimed";
     });
     await this.scheduleNextAlarm();
@@ -68,6 +114,10 @@ export class TelegramUpdateCoordinator {
             status: "completed",
             completedAt: Date.now(),
           });
+        }
+        for (const joinKey of joinKeys) {
+          const joinClaim = await tx.get(joinKey);
+          if (joinClaim?.claimId === claimId) await tx.delete(joinKey);
         }
       });
       await this.scheduleNextAlarm();
@@ -97,6 +147,7 @@ export class TelegramUpdateCoordinator {
   async scheduleNextAlarm() {
     const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
+    const joinClaims = await this.state.storage.list({ prefix: "join:" });
     const existingAlarm = await this.state.storage.getAlarm();
     // An alarm that has already fired must not be promoted to a fresh
     // near-immediate alarm when there are no remaining receipts.
@@ -109,8 +160,15 @@ export class TelegramUpdateCoordinator {
         nextAlarmAt = Math.min(nextAlarmAt, value.completedAt + UPDATE_RETENTION_MS);
       }
     }
+    for (const value of joinClaims.values()) {
+      if (value?.status === "processing" && Number.isFinite(value.startedAt)) {
+        nextAlarmAt = Math.min(nextAlarmAt, value.startedAt + UPDATE_LEASE_MS);
+      }
+    }
     // list() is bounded. Recheck frequently if a full page may hide earlier work.
-    if (records.size >= 1000) nextAlarmAt = Math.min(nextAlarmAt, now + ALARM_RETRY_MS);
+    if (records.size >= 1000 || joinClaims.size >= 1000) {
+      nextAlarmAt = Math.min(nextAlarmAt, now + ALARM_RETRY_MS);
+    }
     if (Number.isFinite(nextAlarmAt)) {
       await this.state.storage.setAlarm(Math.max(now + 1000, nextAlarmAt));
     }
@@ -119,7 +177,8 @@ export class TelegramUpdateCoordinator {
   async alarm() {
     const now = Date.now();
     const records = await this.state.storage.list({ prefix: "update:" });
-    for (const [key] of records) {
+    const joinClaims = await this.state.storage.list({ prefix: "join:" });
+    for (const [key] of [...records, ...joinClaims]) {
       // Re-read and delete under the same transaction. A webhook may reclaim
       // an expired lease after list() returns but before cleanup reaches it;
       // deleting the stale snapshot would erase that fresh claim.
