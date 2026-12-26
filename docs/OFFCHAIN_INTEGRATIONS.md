@@ -187,21 +187,28 @@ the relaying wallet can be a hot address with no privileges.
 | Item | Value |
 | --- | --- |
 | Message | `AISignedDecision`, explicit opcode `0x7a1e5c01` |
-| Signed cell | `domain(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
+| Signed cell | `domain(32) ‖ contractAddress(267) ‖ networkGlobalId(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
 | Domain tag | `0x51a5c3d2` (`AI_DECISION_DOMAIN`) |
 | Actions | `0` heartbeat, `1` setBurnShare (0..100), `2` pause (unpause needs `aiFullAutonomy`) |
-| Replay guard | strictly increasing `nonce` **and** `validUntil` expiry |
+| Replay guard | exact target contract address, TON `GLOBALID`, strictly increasing `nonce`, and `validUntil` expiry |
 | Key management | `SetAiOracleKey` / `ClearAiOracleKey`, owner-only; no key ⇒ `No oracle key` |
 
 ```bash
 npm run oracle:keygen -- --out ./oracle-private-key.json
+export ORACLE_CONTRACT_ADDRESS='<exact QuasarMaster address>'
+export ORACLE_NETWORK_GLOBAL_ID='-3' # mainnet: -239; testnet: -3
 npm run oracle:sign -- setBurnShare 70 <next_nonce> 600
 ```
 
 The keygen command requires an explicit new output path and creates the private
 file with mode `0600`; do not commit it or paste its contents into chat, logs,
-or CI. The signing command is local: it prints a body for a human-controlled
-relay and does not submit a transaction.
+or CI. The signing command is local: it requires the exact target contract address and
+the network's signed ConfigParam 19 / `GLOBALID`, prints a body for a
+human-controlled relay, and does not submit a transaction. The address and
+network ID are part of the signed preimage; omitting either fails closed. This
+changes the signature preimage, not the `AiSignedDecision` message ABI or
+contract storage layout. Signatures created with the previous preimage are
+invalid and must not be relayed.
 
 **Nonce handling is operationally significant.** Before signing, read the
 current `get_ai_nonce()` value from the target Master and use a strictly
