@@ -313,5 +313,6 @@ get fun `test AI oracle: invalid assessment signature is rejected without consum
     expect(maxValidity).toEqual(300);
     expect(paused).toEqual(false);
     expect(lastNonce).toEqual(0);
-    expect(oracle.getLatestAIAssessment().0).toEqual(false);
+    val (hasAssessment, _latest) = oracle.getLatestAIAssessment();
+    expect(hasAssessment).toEqual(false);
 }
