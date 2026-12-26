@@ -9,10 +9,14 @@ from pathlib import Path
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: assert_nonempty_mutation_report.py <mutation-log>", file=sys.stderr)
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--allow-empty"):
+        print(
+            "usage: assert_nonempty_mutation_report.py <mutation-log> [--allow-empty]",
+            file=sys.stderr,
+        )
         return 2
 
+    allow_empty = len(sys.argv) == 3
     report_path = Path(sys.argv[1])
     try:
         report = report_path.read_text(encoding="utf-8", errors="replace")
@@ -30,6 +34,15 @@ def main() -> int:
 
     mutant_count = int(counts[-1])
     if mutant_count < 1:
+        empty_scope = (
+            re.search(r"(?m)^\\s*Changed:\\s*0\\s*$", report) is not None
+            and re.search(r"(?im)^\\s*No mutation points found\\.?\\s*$", report) is not None
+        )
+        if allow_empty and empty_scope:
+            print(
+                "No QuasarMaster source diff in this change; mutation scope is not applicable.",
+            )
+            return 0
         print(
             "critical mutation run discovered zero mutants; refusing a vacuous pass",
             file=sys.stderr,
