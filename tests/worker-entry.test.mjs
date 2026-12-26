@@ -114,6 +114,8 @@ test("Durable Object serializes concurrent Telegram updates for the same group m
   };
 
   const firstPromise = coordinator.fetch(makeRequest(serviceMessage));
+  // Wait until the first request has entered the Telegram send path and still
+  // owns its join claim. The second update is then guaranteed to contend.
   for (let attempt = 0; attempt < 50 && sendMessageCalls === 0; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
@@ -136,4 +138,5 @@ test("Durable Object serializes concurrent Telegram updates for the same group m
   assert.ok(record.welcomeSentAt);
   const day = new Date().toISOString().slice(0, 10);
   assert.equal(await env.CACHE.get(`group:-100541:joins:${day}`), "1");
+  assert.equal(await env.CACHE.get("group:-100541:source:direct"), "1");
 });
