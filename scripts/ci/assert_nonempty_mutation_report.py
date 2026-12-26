@@ -9,10 +9,7 @@ from pathlib import Path
 
 
 def main() -> int:
-    if (
-        len(sys.argv) not in (2, 3)
-        or (len(sys.argv) == 3 and sys.argv[2] != "--allow-empty")
-    ):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--allow-empty"):
         print(
             "usage: assert_nonempty_mutation_report.py <mutation-log> [--allow-empty]",
             file=sys.stderr,
