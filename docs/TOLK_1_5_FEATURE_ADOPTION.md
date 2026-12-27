@@ -67,9 +67,11 @@ hash, gas, and complete CI results.
 `tolk/tests/tolk-1.5-control-flow.test.tolk` protects the new control-flow
 semantics without changing contract behavior:
 
-- `break` exits the nearest loop;
-- `continue` skips the current iteration;
-- a nested `break` does not terminate the outer loop.
+- `break` exits the nearest loop, including from a `match` arm;
+- `continue` skips the current iteration, including from a `match` arm;
+- a nested `break` does not terminate the outer loop;
+- `repeat` consumes the current repetition on `continue`;
+- `do while` evaluates its condition after a `continue`.
 
 These tests are compiler/language regression tests, not a reason to rewrite
 production loops that are already clear and bounded.
