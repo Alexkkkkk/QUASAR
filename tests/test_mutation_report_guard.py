@@ -58,8 +58,7 @@ def test_nonempty_mutation_report_with_inventory_passes(tmp_path: Path) -> None:
 
 def test_acton_summary_without_per_mutant_records_fails_closed(tmp_path: Path) -> None:
     report = (
-        "Changed: 1\nMutants: 10\nTotal mutants 10\n"
-        "Killed 9\nSurvived 1\n◆ Mutation Score 90.0%\n"
+        "Changed: 1\nMutants: 10\nTotal mutants 10\nKilled 9\nSurvived 1\n◆ Mutation Score 90.0%\n"
     )
     result = run_guard(tmp_path, report)
     assert result.returncode == 1
@@ -102,9 +101,9 @@ def test_every_survivor_requires_rule_and_source_location(tmp_path: Path) -> Non
 def test_missing_mutation_score_fails_closed(tmp_path: Path) -> None:
     result = run_guard(
         tmp_path,
-        "Changed: 1\nMutants: 10\n" + "\n".join(
-            f"Mutation {index} / 10 — KILLED" for index in range(1, 11)
-        ) + "\n",
+        "Changed: 1\nMutants: 10\n"
+        + "\n".join(f"Mutation {index} / 10 — KILLED" for index in range(1, 11))
+        + "\n",
     )
     assert result.returncode == 1
     assert "Mutation Score" in result.stderr
