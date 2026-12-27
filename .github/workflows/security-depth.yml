@@ -181,18 +181,24 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           path = Path("tests/integration/test_runner/mutate_tests.rs")
           source = path.read_text(encoding="utf-8")
-          source = source.replace(
-              ".arg(&overrides_path)",
-              ".arg(overrides_path.to_string_lossy().as_ref())",
+          source, arg_count = re.subn(
+              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
+              r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
+              source,
           )
-          source = source.replace(
-              "let stderr = String::from_utf8_lossy(&output.stderr);",
-              "let stderr = output.get_stderr();",
+          source, stderr_count = re.subn(
+              r'(?m)^(\s*)let stderr = String::from_utf8_lossy\(&output\.stderr\);$',
+              r'\1let stderr = output.get_stderr();',
+              source,
           )
-          if ".arg(&overrides_path)" in source or "String::from_utf8_lossy(&output.stderr)" in source:
-              raise SystemExit("Acton mutation regression compatibility patch did not apply")
+          if arg_count != 1 or stderr_count != 1:
+              raise SystemExit(
+                  f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}"
+              )
           path.write_text(source, encoding="utf-8")
           PY
       - name: Build pinned Acton mutation runner
