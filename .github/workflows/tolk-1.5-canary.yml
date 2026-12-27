@@ -30,10 +30,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Acton trunk (bundles Tolk 1.5.0)
+      - name: Install pinned Acton 1.5.0 (bundles Tolk 1.5.0)
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
-          version: trunk
+          version: 1.5.0
           working-directory: tolk
           save-cache: false
 
