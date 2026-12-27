@@ -59,7 +59,12 @@ Codec-регрессии находятся в
 [TON Docs](https://docs.ton.org/tolk/features/contract-abi).
 
 `tolk/tests/master-mint-bounce.test.tolk` проверяет owner-only mint и возврат
-`totalSupply` после bounce исходящего `InternalTransfer`.
+`totalSupply` после bounce исходящего `InternalTransfer`, включая два независимых
+pending mint, которые отклоняются и восстанавливают supply по отдельности.
+`ProposeWalletCode` сохранён в ABI, но active Tolk handler намеренно fail-closed:
+owner-вызов завершается exit 1172. Регрессия в
+`tolk/tests/quasar-master.test.tolk` фиксирует, что compiled wallet code не
+меняется. Это не поддерживаемая функция миграции и не 48-часовой apply flow.
 `tolk/tests/wallet-regression.test.tolk` проверяет отказ повторного pending
 queryId, wallet-side TEP-89 с минимальным gas budget и marker-first pool payout
 bounce с восстановлением баланса и `PayoutFailed`. Это дополнительные

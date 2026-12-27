@@ -106,6 +106,59 @@ fun bouncedPoolPayout(
     );
 }
 
+
+get fun `test master mint: independent pending mint bounces restore their own amounts`() {
+    testing.setNow(100);
+    val (master, owner) = setupMintMaster();
+    val firstReceiver = testing.treasury("master-mint-first-pending");
+    val secondReceiver = testing.treasury("master-mint-second-pending");
+    val firstAmount: coins = 1000;
+    val secondAmount: coins = 2000;
+
+    val firstCursor = testing.createTraceIterationCursor(
+        owner.address,
+        mintRequest(master, firstAmount, firstReceiver.address),
+    );
+    val firstRoot = firstCursor.executeN(1);
+    expect(firstRoot).toHaveSuccessfulTx<Mint>({ from: owner.address, to: master.address });
+    firstCursor.close();
+
+    val secondCursor = testing.createTraceIterationCursor(
+        owner.address,
+        mintRequest(master, secondAmount, secondReceiver.address),
+    );
+    val secondRoot = secondCursor.executeN(1);
+    expect(secondRoot).toHaveSuccessfulTx<Mint>({ from: owner.address, to: master.address });
+    secondCursor.close();
+    expect(master.getJettonData().totalSupply).toEqual(firstAmount + secondAmount);
+
+    val marker = beginCell().storeUint(QUASAR_MINT_TRANSFER_MARKER, 32).endCell().beginParse();
+    val firstWallet = master.getWalletAddress(firstReceiver.address);
+    val secondWallet = master.getWalletAddress(secondReceiver.address);
+    val firstBounce = bouncedInternalTransfer(
+        master,
+        18446744073709551615,
+        firstAmount,
+        marker,
+    );
+    val secondBounce = bouncedInternalTransfer(
+        master,
+        18446744073709551615,
+        secondAmount,
+        marker,
+    );
+
+    val firstResult = net.send(firstWallet, firstBounce);
+    expect(firstResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getJettonData().totalSupply).toEqual(secondAmount);
+
+    val secondResult = net.send(secondWallet, secondBounce);
+    expect(secondResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getJettonData().totalSupply).toEqual(0);
+    expect(master.getReserveBalance()).toEqual(0);
+    expect(master.getCustodyBalance()).toEqual(0);
+}
+
 get fun `test master mint: only owner can issue and a bounced mint restores supply`() {
     testing.setNow(100);
     val (master, owner) = setupMintMaster();
