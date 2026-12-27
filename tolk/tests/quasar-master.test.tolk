@@ -299,7 +299,10 @@ get fun `test quasar master: AI emergency pause is fail-safe and cannot change f
                 action: 2,
                 value: 0,
                 payloadHash: 0,
-                signature: beginCell().storeSlice(unpauseSignature).endCell().beginParse() as bits512,
+                signature: beginCell()
+                    .storeSlice(unpauseSignature)
+                    .endCell()
+                    .beginParse() as bits512,
             },
         }),
     );
