@@ -1,8 +1,9 @@
 name: QUASAR Tests
 
-# The shared QUASAR CI gate owns contract, Node.js and Python tests.
-# This workflow keeps the independent dApp checks plus client-secret and
-# local Durable Object smoke gates, avoiding a second contract build.
+# Contract, Node.js and Python suites run once in the required shared
+# validate / verify gate. Lightweight compatibility jobs preserve the
+# existing required Tests (contracts) and Tests (python) status contexts.
+# This workflow also runs the independent dApp, secret-scan and Worker checks.
 #
 # Publishing is owned by pages-deploy.yml (workflow_dispatch only). These
 # checks remain merge gates and never publish the website or contracts.
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [dapp]
+        package: [contracts, dapp, python]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,11 +38,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
+        if: matrix.package == 'dapp'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: integrations/minter-tasks/package-lock.json
+
+      - name: Confirm contract tests are covered by shared CI
+        if: matrix.package == 'contracts'
+        run: echo "Contract build, Acton tests, Node tests and security checks run in required QUASAR CI / validate / verify."
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
@@ -72,6 +78,10 @@ jobs:
           CI: true
           SKIP_PREFLIGHT_CHECK: true
         run: npm run build
+
+      - name: Confirm Python tests are covered by shared CI
+        if: matrix.package == 'python'
+        run: echo "Python pytest suite runs in required QUASAR CI / validate / verify."
 
   dapp-secret-scan:
     name: dApp client-secret scan
