@@ -49,9 +49,6 @@ jobs:
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
           working-directory: tolk
-      - name: Initialize Acton project
-        working-directory: tolk
-        run: acton init --stdlib-only
       - name: Download canonical Tolk artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -170,9 +167,6 @@ jobs:
         run: |
           acton --version
           test "$(acton --version | awk '{print $2}')" = "1.2.1"
-      - name: Initialize Acton project
-        working-directory: tolk
-        run: acton init --stdlib-only
       - name: Download canonical Tolk artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
