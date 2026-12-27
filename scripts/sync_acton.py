@@ -15,7 +15,6 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 import tomllib
 import uuid
 from contextlib import contextmanager
@@ -160,6 +159,8 @@ def prepare_build_cache(stage: Path, project: Path) -> Path:
     remain isolated and are still atomically published from the stage.
     """
     project_build = project / "build"
+    if project_build.is_symlink():
+        raise ValueError("tolk/build must be a real directory")
     project_build.mkdir(parents=True, exist_ok=True)
     cache = project_build / "cache"
     if cache.is_symlink() or (cache.exists() and not cache.is_dir()):
@@ -183,8 +184,16 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
     if not re.match(rf"acton {re.escape(pin)}(?:\s|$)", version):
         raise ValueError(f"expected Acton {pin}; got {version.strip()}")
     before = source_hashes(root)
-    with tempfile.TemporaryDirectory(prefix="quasar-tolk-") as temporary:
-        stage = Path(temporary) / "tolk"
+    project_build = project / "build"
+    if project_build.is_symlink():
+        raise ValueError("tolk/build must be a real directory")
+    project_build.mkdir(parents=True, exist_ok=True)
+    stage = project_build / "staging"
+    if stage.is_symlink():
+        raise ValueError("tolk/build/staging must not be a symbolic link")
+    if stage.exists():
+        shutil.rmtree(stage)
+    try:
         shutil.copytree(
             project,
             stage,
@@ -243,9 +252,14 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
             "artifacts": artifact_hashes(generated),
         }
         (generated / "sync-manifest.json").write_text(
-            json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+            json.dumps(manifest, indent=2, sort_keys=True) + "\\n"
         )
         publish(root, generated)
+    finally:
+        if stage.is_symlink():
+            raise ValueError("tolk/build/staging became a symbolic link during the build")
+        if stage.exists():
+            shutil.rmtree(stage)
     return check(root)
 
 
