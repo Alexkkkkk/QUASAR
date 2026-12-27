@@ -1,6 +1,7 @@
 import { CONTRACTS } from '../../src/data/contracts';
+import { normalizeRunGetMethodResponse, readInteger } from './toncenter-stack.js';
 
-const RPC_URL = 'https://testnet.toncenter.com/api/v2/jsonRPC';
+const RPC_URL = 'https://testnet.toncenter.com/api/v3/runGetMethod';
 const DEFI_ADDRESS = CONTRACTS.find((contract) => contract.name === 'QuasarDeFi').address;
 const FRESH_TTL_SECONDS = 20;
 const STALE_TTL_SECONDS = 86_400;
@@ -63,10 +64,9 @@ async function runGetterOnce(method, apiKey) {
       },
       signal: controller.signal,
       body: JSON.stringify({
-        id: `quasar-${method}`,
-        jsonrpc: '2.0',
-        method: 'runGetMethod',
-        params: { address: DEFI_ADDRESS, method, stack: [] },
+        address: DEFI_ADDRESS,
+        method,
+        stack: [],
       }),
     });
 
@@ -88,11 +88,14 @@ async function runGetterOnce(method, apiKey) {
       throw new RpcError('Toncenter временно ограничил частоту запросов (HTTP 429)', 429, retryAfter);
     }
 
-    const result = payload?.result;
-    if (!response.ok || !Array.isArray(result?.stack) || result.exit_code !== 0) {
-      throw new RpcError(payload?.error?.message ?? result?.description ?? `Toncenter HTTP ${response.status}`);
+    if (!response.ok) {
+      throw new RpcError(payload?.error?.message ?? payload?.description ?? `Toncenter HTTP ${response.status}`);
     }
-    return result.stack;
+    try {
+      return normalizeRunGetMethodResponse(payload);
+    } catch (error) {
+      throw new RpcError(error instanceof Error ? error.message : 'Toncenter вернул некорректный getter stack');
+    }
   } catch (error) {
     if (error instanceof RpcError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') {
@@ -112,15 +115,6 @@ async function runGetter(method, apiKey) {
     await new Promise((resolve) => setTimeout(resolve, Math.max(5_000, error.retryAfterSeconds * 1_000)));
     return runGetterOnce(method, apiKey);
   }
-}
-
-function readInteger(item, method) {
-  if (item === undefined) throw new RpcError(`${method}: в ответе нет ожидаемого значения`);
-  const value = Array.isArray(item) ? item[1] : item?.value;
-  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'bigint') {
-    throw new RpcError(`${method}: некорректный числовой ответ`);
-  }
-  return BigInt(value).toString();
 }
 
 async function loadSnapshot(apiKey) {
