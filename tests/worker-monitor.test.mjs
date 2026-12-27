@@ -61,12 +61,16 @@ test("monitor reports malformed getter data as failure and then reports recovery
 
   await runMonitor(environment);
   assert.equal(await environment.CACHE.get("monitor:last"), "error");
+  assert.equal(await environment.CACHE.get("getter:poolInfo", "json"), null, "malformed getter data must not enter the cache");
   assert.equal(sent.length, 1);
   assert.match(sent[0], /getter failure/i);
 
   malformed = false;
   await runMonitor(environment);
   assert.notEqual(await environment.CACHE.get("monitor:last"), "error");
+  const recoveredPool = await environment.CACHE.get("getter:poolInfo", "json");
+  assert.ok(recoveredPool);
+  assert.deepEqual(recoveredPool.stack, [["num", "0x0"], ["num", "0x0"], ["num", "0x0"]]);
   assert.equal(sent.length, 2);
   assert.match(sent[1], /recovered/i);
   assert.match(sent[1], /Getter: OK/);
