@@ -54,6 +54,56 @@ jobs:
             pr_json="$(gh pr view "${number}" --repo "${REPO}" \
               --json author,isDraft,mergeStateStatus,labels,statusCheckRollup,title)"
 
+            # A green rollup is not sufficient for privileged runtime,
+            # contract, deployment, or workflow changes. Those require a
+            # dedicated human-reviewed release path and can never be swept.
+            changed_files="$(gh api --paginate "repos/${REPO}/pulls/${number}/files?per_page=100" --jq '.[].filename')"
+            if ! CHANGED_FILES="${changed_files}" python3 - <<'PY'
+          import os
+          from pathlib import PurePosixPath
+
+          changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
+          protected_prefixes = (
+              ".github/workflows/",
+              ".github/actions/",
+              "worker/",
+              "tolk/contracts/",
+              "tolk/build/",
+              "docs/ai/",
+              "docs/abi/",
+              "deployment/",
+              "secrets/",
+          )
+          protected_exact = {
+              "AGENTS.md",
+              "GEMINI.md",
+              ".github/copilot-instructions.md",
+              "tolk/Acton.toml",
+              "package.json",
+              "package-lock.json",
+              "docs/build-hashes.json",
+              "website/deployment.json",
+              "scripts/security_check.ts",
+              "scripts/check_deployment.ts",
+              "scripts/hub_audit.ts",
+              "scripts/sync_action_pins.ts",
+          }
+          for path in changed:
+              if (
+                  path.startswith(protected_prefixes)
+                  or path in protected_exact
+                  or path.startswith("scripts/deploy")
+                  or PurePosixPath(path).name.startswith(".env")
+              ):
+                  print(f"protected path changed: {path}")
+                  raise SystemExit(1)
+          PY
+            then
+              echo "auto-merge blocked: PR changes protected runtime/deployment paths"
+              echo "::endgroup::"
+              continue
+            fi
+
             # Re-check the safety label immediately before acting.
             if jq -e 'any(.labels[]?; .name == "do-not-merge")' <<<"${pr_json}" >/dev/null; then
               echo "blocked by do-not-merge label"
@@ -135,7 +185,18 @@ jobs:
                 "Tests (dapp)",
                 "Tests (python)",
                 "review",
-                "f61-decision"
+                "f61-decision",
+                "Lint (typescript)",
+                "Lint (python)",
+                "verification-image",
+                "Build, typecheck and AI smoke tests",
+                "dApp client-secret scan",
+                "Worker Durable Object (local SQLite)",
+                "Prepare canonical Tolk artifacts",
+                "Tolk reproducible fuzz",
+                "Tolk line and branch coverage",
+                "Tolk critical mutation testing",
+                "Tolk security depth"
               ] as $required |
               ($rollup | length > 0) and
               all($rollup[];
