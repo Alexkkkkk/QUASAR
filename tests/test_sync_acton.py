@@ -196,6 +196,37 @@ class SyncActonTest(unittest.TestCase):
                 sync.publish(self.root, self.generated)
         self.assertEqual(sync.check(self.root), data)
 
+    def test_staged_build_reuses_persistent_acton_compiler_cache(self) -> None:
+        project_dir = self.root / "tolk"
+        first_stage = self.root / "stage-one" / "tolk"
+        second_stage = self.root / "stage-two" / "tolk"
+        first_stage.mkdir(parents=True)
+        second_stage.mkdir(parents=True)
+
+        cache = sync.prepare_build_cache(first_stage, project_dir)
+        self.assertEqual(cache, project_dir / "build" / "cache")
+        self.assertTrue((first_stage / "build" / "cache").is_symlink())
+        self.assertEqual((first_stage / "build" / "cache").resolve(), cache.resolve())
+        (cache / "compiler-entry").write_text("cached compiler output")
+
+        sync.prepare_build_cache(second_stage, project_dir)
+        self.assertTrue((second_stage / "build" / "cache").is_symlink())
+        self.assertEqual(
+            (second_stage / "build" / "cache" / "compiler-entry").read_text(),
+            "cached compiler output",
+        )
+
+    def test_staged_build_rejects_a_symlinked_persistent_cache(self) -> None:
+        project_dir = self.root / "tolk"
+        build = project_dir / "build"
+        build.mkdir()
+        cache = build / "cache"
+        cache.symlink_to(self.root / "outside-cache", target_is_directory=True)
+        stage = self.root / "stage" / "tolk"
+        stage.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "must be a real directory"):
+            sync.prepare_build_cache(stage, project_dir)
+
     def test_lock_rejects_concurrent_build_and_releases_after_exception(self) -> None:
         build = self.root / "tolk" / "build"
         with sync.sync_lock(build):
