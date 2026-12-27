@@ -216,6 +216,7 @@ jobs:
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           fi
+          set +e
           acton test \
             --mutate-contract QuasarMaster \
             --mutate \
