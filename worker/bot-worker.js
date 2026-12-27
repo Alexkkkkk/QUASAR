@@ -609,7 +609,8 @@ async function createGroupInvite(env, chatId, campaign, lang) {
     return send(env, chatId, lang === "en" ? "Could not create an invite link. Check that the bot is an admin." : "Не удалось создать ссылку. Проверьте, что бот назначен администратором группы.");
   }
 }
-async function groupGrowthReport(env, chatId, lang) {  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
+async function groupGrowthReport(env, chatId, lang) {
+  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
   let members = "n/a";
   try {
     const result = await telegram(env, "getChatMemberCount", { chat_id: chatId });
@@ -1209,3 +1210,270 @@ async function aiChatCommand(env, chatId, prompt, lang) {
     return send(
       env,
       chatId,
+      lang === "en"
+        ? "Usage: <code>/ai &lt;question&gt;</code>"
+        : "Использование: <code>/ai &lt;вопрос&gt;</code>",
+    );
+  }
+  if (!(await enforceBotAiLimit(env, chatId, lang, "chat", 10))) return;
+  const key = `aihist:${chatId}`;
+  const history = (await env.CACHE?.get(key, "json")) || [];
+  let reply;
+  try {
+    reply = await llm(env, [
+      { role: "system", content: AI_SYSTEM_PROMPTS[lang] || AI_SYSTEM_PROMPTS.ru },
+      ...sanitizeHistory(history),
+      { role: "user", content: value },
+    ]);
+  } catch (error) {
+    console.error("bot AI chat failed", error?.message || "unknown error");
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "🤖 AI is temporarily unavailable. Try again later."
+        : "🤖 AI временно недоступен. Попробуйте позже.",
+    );
+  }
+  history.push({ role: "user", content: value }, { role: "assistant", content: reply });
+  await env.CACHE?.put(key, JSON.stringify(history.slice(-8)), { expirationTtl: 86400 });
+  return send(env, chatId, esc(reply));
+}
+
+async function aiImageCommand(env, chatId, prompt, lang) {
+  const value = String(prompt || "").trim();
+  if (!value) {
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "Usage: <code>/image &lt;prompt&gt;</code>"
+        : "Использование: <code>/image &lt;описание&gt;</code>",
+    );
+  }
+  if (!(await enforceBotAiLimit(env, chatId, lang, "image", 3))) return;
+  const notice = await send(
+    env,
+    chatId,
+    lang === "en" ? "🎨 Generating image…" : "🎨 Генерирую изображение…",
+  );
+  try {
+    const result = await env.AI.run(AI_MODELS.image, { prompt: value.slice(0, 900), steps: 4 });
+    if (typeof result?.image !== "string" || !result.image)
+      throw new Error("model returned no image");
+    const bytes = Uint8Array.from(atob(result.image), (character) => character.charCodeAt(0));
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("caption", `🎨 ${esc(value.slice(0, 180))}`);
+    form.append("photo", new Blob([bytes], { type: "image/jpeg" }), "quasar-ai.jpg");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, {
+      method: "POST",
+      body: form,
+    });
+    const resultBody = await response.json().catch(() => null);
+    if (!response.ok || !resultBody?.ok)
+      throw new Error("Telegram could not send the generated image");
+  } catch (error) {
+    console.error("bot AI image failed", error?.message || "unknown error");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Image generation is temporarily unavailable."
+        : "⚠️ Генерация изображения временно недоступна.",
+    );
+  }
+  if (notice?.result?.message_id) {
+    await telegram(env, "deleteMessage", {
+      chat_id: chatId,
+      message_id: notice.result.message_id,
+    }).catch(() => {});
+  }
+}
+
+async function aiAudioBytes(result) {
+  if (typeof ReadableStream !== "undefined" && result instanceof ReadableStream) {
+    return new Uint8Array(await new Response(result).arrayBuffer());
+  }
+  if (result instanceof ArrayBuffer) return new Uint8Array(result);
+  if (ArrayBuffer.isView(result))
+    return new Uint8Array(result.buffer, result.byteOffset, result.byteLength);
+  if (typeof result?.audio === "string" && result.audio) {
+    return Uint8Array.from(atob(result.audio), (character) => character.charCodeAt(0));
+  }
+  throw new Error("TTS model returned no audio");
+}
+
+async function aiTtsCommand(env, chatId, text, lang) {
+  const value = String(text || "").trim();
+  if (!value) {
+    return send(
+      env,
+      chatId,
+      lang === "en"
+        ? "Usage: <code>/tts &lt;text&gt;</code> (English only)"
+        : "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.",
+    );
+  }
+  if (lang !== "en")
+    return send(
+      env,
+      chatId,
+      "Синтез речи сейчас поддерживает английский: отправьте /lang en, затем /tts &lt;text&gt;.",
+    );
+  if (!(await enforceBotAiLimit(env, chatId, lang, "tts", 3))) return;
+  try {
+    const result = await env.AI.run(AI_MODELS.tts, {
+      text: value.slice(0, 900),
+      speaker: "luna",
+      encoding: "mp3",
+    });
+    const bytes = await aiAudioBytes(result);
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("title", "QUASAR AI · TTS");
+    form.append("audio", new Blob([bytes], { type: "audio/mpeg" }), "quasar-tts.mp3");
+    const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendAudio`, {
+      method: "POST",
+      body: form,
+    });
+    const resultBody = await response.json().catch(() => null);
+    if (!response.ok || !resultBody?.ok) throw new Error("Telegram could not send generated audio");
+  } catch (error) {
+    console.error("bot AI TTS failed", error?.message || "unknown error");
+    await send(env, chatId, "⚠️ TTS is temporarily unavailable.");
+  }
+}
+
+async function readResponseBytes(response, maxBytes) {
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) throw new Error("file too large");
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > maxBytes) throw new Error("file too large");
+    return bytes;
+  }
+  const chunks = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > maxBytes) {
+      await reader.cancel();
+      throw new Error("file too large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function telegramFile(env, fileId, maxBytes) {
+  const info = await telegram(env, "getFile", { file_id: fileId });
+  const filePath = info.result?.file_path;
+  if (
+    typeof filePath !== "string" ||
+    !filePath ||
+    filePath.startsWith("/") ||
+    filePath.includes("..")
+  ) {
+    throw new Error("Telegram returned an invalid file path");
+  }
+  const response = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`);
+  if (!response.ok) throw new Error("Telegram file download failed");
+  return readResponseBytes(response, maxBytes);
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function aiTranscribe(env, message, lang) {
+  const chatId = message.chat.id;
+  const file = message.voice || message.audio;
+  if (!file?.file_id) return;
+  if (!(await enforceBotAiLimit(env, chatId, lang, "stt", 5))) return;
+  try {
+    const audio = await telegramFile(env, file.file_id, 20_000_000);
+    const result = await env.AI.run(AI_MODELS.stt, { audio });
+    const transcription = String(result?.text || "").trim();
+    await send(
+      env,
+      chatId,
+      transcription
+        ? `🎙 ${esc(transcription)}`
+        : lang === "en"
+          ? "🤷 Could not transcribe this recording."
+          : "🤷 Не удалось распознать речь.",
+    );
+  } catch (error) {
+    console.error("bot AI transcription failed", error?.message || "unknown error");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Speech transcription is temporarily unavailable."
+        : "⚠️ Распознавание речи временно недоступно.",
+    );
+  }
+}
+
+async function aiVisionMessage(env, message, lang) {
+  const chatId = message.chat.id;
+  const largest = (message.photo || []).at(-1);
+  if (!largest?.file_id) return;
+  if (!(await enforceBotAiLimit(env, chatId, lang, "vision", 5))) return;
+  try {
+    const image = await telegramFile(env, largest.file_id, 4_000_000);
+    const imageUrl = `data:image/jpeg;base64,${bytesToBase64(image)}`;
+    const result = await env.AI.run(AI_MODELS.vision, {
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text:
+                lang === "en"
+                  ? "Briefly describe this image."
+                  : "Кратко опиши, что изображено на этой картинке.",
+            },
+            { type: "image_url", image_url: { url: imageUrl } },
+          ],
+        },
+      ],
+      max_tokens: 512,
+      reasoning_effort: "low",
+    });
+    const reply = String(result?.response || "").trim();
+    await send(
+      env,
+      chatId,
+      reply
+        ? `👁 ${esc(reply)}`
+        : lang === "en"
+          ? "🤷 Could not describe this photo."
+          : "🤷 Не удалось описать фото.",
+    );
+  } catch (error) {
+    console.error("bot AI vision failed", error?.message || "unknown error");
+    await send(
+      env,
+      chatId,
+      lang === "en"
+        ? "⚠️ Image description is temporarily unavailable."
+        : "⚠️ Описание изображения временно недоступно.",
+    );
+  }
+}
