@@ -36,6 +36,29 @@ unreleased `trunk` build without a separate toolchain-upgrade review.
 | Gas snapshots and traces | Project scripts expose gas snapshot comparison and trace export for focused investigations. |
 | Mutation testing | Critical mutation testing is wired into security-depth CI; its score still needs meaningful source-diff evidence and review. |
 
+## Acton compiler cache
+
+Acton 1.2.1 includes a persistent, content-addressed Tolk build cache. Its cache
+keys include the linked compiler version and commit, compilation settings, and
+requested artifacts; source dependencies are re-hashed before reuse. QUASAR's
+canonical build intentionally compiles in a temporary staging directory so
+incomplete artifacts cannot replace the last verified generation. That staging
+used to discard Acton's `build/cache` on every run, preventing cache reuse.
+
+`scripts/sync_acton.py` now links only the staged `build/cache` directory to
+the project-local `tolk/build/cache`. Generated ABI/BoC/Fift/wrapper outputs
+remain isolated in the temporary stage and are still atomically published only
+after all checks pass. The persistent cache path must be a real directory, not
+a symlink. Offline unit tests verify reuse between stages and reject a
+symlinked cache target.
+
+The upstream `trunk` channel is tracked separately from the immutable stable
+pin. At the time of this update, upstream publishes a `trunk` pre-release built
+from commit `6a2a98a8b484ef2101bf8d23ecacce0ae23c789c`; it is not promoted to the
+production toolchain automatically. Upgrade only after comparing release notes,
+rebuilding all contracts, regenerating wrappers, and reviewing ABI, BoC, code
+hash, gas, and complete CI results.
+
 ## Tolk 1.5 regression coverage
 
 `tolk/tests/tolk-1.5-control-flow.test.tolk` protects the new control-flow
