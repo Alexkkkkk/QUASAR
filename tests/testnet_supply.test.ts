@@ -7,7 +7,10 @@ import {
 
 test("deployment supply parsing is exact", () => {
   const whole = expectedTestnetSupply({ totalSupply: 2, decimals: 9 });
-  const fractional = expectedTestnetSupply({ totalSupply: "2.125", decimals: 9 });
+  const fractional = expectedTestnetSupply({
+    totalSupply: "2.125",
+    decimals: 9,
+  });
   const sixDecimals = expectedTestnetSupply({
     totalSupply: "12.000001",
     decimals: 6,
