@@ -1,12 +1,13 @@
 name: QUASAR Tests
 
-# Matrix test suite over every package in the monorepo:
-#   contracts — Tolk/Acton build, security check, Acton emulation, ABI snapshots
-#   dapp      — Vitest unit tests (non-watch CLI) + production build
-#   python    — the unittest-based agent tests, executed through pytest
+# Canonical Tolk/Acton build and tests run once in QUASAR CI / canonical-build.
+# Node.js and Python suites run once in QUASAR CI / validate / verify.
+# Lightweight compatibility jobs preserve required Tests (contracts) and
+# Tests (python) status contexts while their real suites stay in those gates.
+# This workflow also runs the independent dApp, secret-scan and Worker checks.
 #
-# The GitHub Pages deploy workflow is intentionally disabled. These checks
-# remain required merge gates and do not publish the website or contracts.
+# Publishing is owned by pages-deploy.yml (workflow_dispatch only). These
+# checks remain merge gates and never publish the website or contracts.
 
 on:
   push:
@@ -38,37 +39,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        if: matrix.package != 'python'
+        if: matrix.package == 'dapp'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: ${{ matrix.package == 'dapp' && 'integrations/minter-tasks/package-lock.json' || 'package-lock.json' }}
+          cache-dependency-path: integrations/minter-tasks/package-lock.json
 
-      - name: Install dependencies (contracts)
+      - name: Confirm contract tests are covered by shared CI
         if: matrix.package == 'contracts'
-        run: npm ci --prefer-offline --no-audit --no-fund
-
-      - name: Set up Acton (contracts)
-        if: matrix.package == 'contracts'
-        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
-        with:
-          working-directory: tolk
-
-      - name: Initialize Acton project (contracts)
-        if: matrix.package == 'contracts'
-        working-directory: tolk
-        run: acton init --stdlib-only
-
-      - name: Build contracts and run security check
-        if: matrix.package == 'contracts'
-        run: |
-          npm run build
-          npm run security:check
-
-      - name: Run node:test suites
-        if: matrix.package == 'contracts'
-        run: node --import tsx --test tests/*.test.ts tests/*.test.mjs
+        run: echo "Canonical Tolk build and Acton tests run once in required QUASAR CI / canonical-build."
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
@@ -100,15 +80,9 @@ jobs:
           SKIP_PREFLIGHT_CHECK: true
         run: npm run build
 
-      - name: Set up Python test dependencies
+      - name: Confirm Python tests are covered by shared CI
         if: matrix.package == 'python'
-        run: python3 -m pip install --quiet -r requirements.txt pytest
-
-      - name: Run Python tests with pytest
-        if: matrix.package == 'python'
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python3 -m pytest tests -q
+        run: echo "Python pytest suite runs in required QUASAR CI / validate / verify."
 
   dapp-secret-scan:
     name: dApp client-secret scan
@@ -149,82 +123,3 @@ jobs:
 
       - name: Exercise Worker entrypoint and SQLite Durable Object locally
         run: bash worker/test-durable-object-local.sh
-
-  worker-durable-object-cloudflare:
-    name: Worker Durable Object (Cloudflare staging)
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 512 && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      WORKER_NAME: quasar-bot-pr512-staging
-      TEST_WEBHOOK_SECRET: quasar-pr512-${{ github.run_id }}-${{ github.run_attempt }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Validate Cloudflare credentials without printing them
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is missing; staging deployment was not attempted."
-            exit 1
-          fi
-          echo "::add-mask::$TEST_WEBHOOK_SECRET"
-          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            accounts="$(curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts)"
-            CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$accounts" | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or []; print(r[0].get("id", "") if d.get("success") is True and r else "")')"
-            if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-              echo "::error::Could not resolve Cloudflare account ID; set CLOUDFLARE_ACCOUNT_ID in Actions secrets."
-              exit 1
-            fi
-            echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
-            echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
-          fi
-
-      - name: Deploy isolated Durable Object staging Worker
-        working-directory: worker
-        run: npx --yes wrangler@3 deploy --config wrangler.staging.toml
-
-      - name: Set one-run test webhook secret
-        working-directory: worker
-        run: printf '%s' "$TEST_WEBHOOK_SECRET" | npx --yes wrangler@3 secret put WEBHOOK_SECRET --config wrangler.staging.toml >/dev/null
-
-      - name: Enable temporary workers.dev endpoint and resolve URL
-        shell: bash
-        run: |
-          set -euo pipefail
-          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
-          curl -fsS --max-time 30 -X POST -H "$auth" -H 'Content-Type: application/json' \
-            "$api/workers/scripts/$WORKER_NAME/subdomain" \
-            --data '{"enabled":true,"previews_enabled":false}' >/dev/null
-          subdomain="$(curl -fsS --max-time 30 -H "$auth" "$api/workers/subdomain" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("success") is True; print((d.get("result") or {}).get("subdomain", ""))')"
-          test -n "$subdomain"
-          echo "STAGING_WORKER_URL=https://$WORKER_NAME.$subdomain.workers.dev" >> "$GITHUB_ENV"
-
-      - name: Exercise hosted SQLite migration, binding and duplicate delivery
-        env:
-          LOCAL_MODE: "0"
-          WEBHOOK_SECRET: ${{ env.TEST_WEBHOOK_SECRET }}
-          UPDATE_ID_SEED: ${{ github.run_id }}
-        run: WORKER_BASE_URL="$STAGING_WORKER_URL" bash worker/test-durable-object-local.sh
-
-      - name: Disable temporary public staging endpoint
-        if: ${{ always() && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        shell: bash
-        run: |
-          curl -fsS --max-time 30 -X POST \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            -H 'Content-Type: application/json' \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME/subdomain" \
-            --data '{"enabled":false,"previews_enabled":false}' >/dev/null || true

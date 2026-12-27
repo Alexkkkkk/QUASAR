@@ -29,34 +29,34 @@ test("auto-merge requires explicit opt-in and rejects protected paths", async ()
   }
 });
 
-test("auto-merge requires the complete CI and security check set", async () => {
+test("auto-merge requires exactly the contexts the main ruleset mandates", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/auto-merge.yml", import.meta.url),
     "utf8",
   );
-  const required = [
-    "validate / verify",
-    "CodeQL",
-    "Tests (contracts)",
-    "Tests (dapp)",
-    "Tests (python)",
-    "review",
-    "f61-decision",
-    "Lint (typescript)",
-    "Lint (python)",
-    "verification-image",
-    "dApp client-secret scan",
-    "Worker Durable Object (local SQLite)",
-    "Prepare canonical Tolk artifacts",
-    "Tolk reproducible fuzz",
-    "Tolk line and branch coverage",
-    "Tolk critical mutation testing",
-    "Tolk security depth",
-    "Analyze (javascript-typescript)",
-    "Analyze (python)",
-  ];
+  const ruleset = JSON.parse(
+    await readFile(new URL("../docs/ai/ruleset-l3.json", import.meta.url), "utf8"),
+  ) as {
+    rules?: Array<{
+      type: string;
+      parameters?: { required_status_checks?: Array<{ context: string }> };
+    }>;
+  };
+  const rulesetContexts = (
+    ruleset.rules?.find((rule) => rule.type === "required_status_checks")?.parameters
+      ?.required_status_checks ?? []
+  ).map((entry) => entry.context);
+  assert.ok(rulesetContexts.length > 0, "ruleset-l3.json must declare required checks");
 
-  for (const check of required) {
-    assert.ok(workflow.includes(`"${check}"`), `missing required check: ${check}`);
-  }
+  // The jq gate is the single place the required list lives; anything else in
+  // the workflow (protected paths, labels, author rules) belongs to other tests.
+  const jqBlock = /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
+  assert.ok(jqBlock, "auto-merge.yml must declare the $required status list");
+  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+
+  assert.deepEqual(
+    [...workflowContexts].sort(),
+    [...rulesetContexts].sort(),
+    "auto-merge.yml required contexts must match the active main ruleset exactly",
+  );
 });

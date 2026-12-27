@@ -40,16 +40,14 @@ def main() -> int:
         print("mutation report has no completed Mutation Score summary", file=sys.stderr)
         return 1
 
+    # Acton also prefixes the empty-scope sentence with a Unicode circle glyph.
+    # Keep the explicit --allow-empty + Changed: 0 requirements fail-closed.
+    no_points_pattern = r"(?im)^\s*[^A-Za-z\n]*No mutation points found\.?\s*$"
+    no_points = re.search(no_points_pattern, report) is not None
+
     mutant_count = int(counts[-1])
     if mutant_count < 1:
-        empty_scope = (
-            re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None
-            and re.search(
-                r"(?im)^\s*No mutation points found\.?\s*$",
-                report,
-            )
-            is not None
-        )
+        empty_scope = re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None and no_points
         if allow_empty and empty_scope:
             print(
                 "No QuasarMaster source diff in this change; mutation scope is not applicable.",
@@ -61,7 +59,7 @@ def main() -> int:
         )
         return 1
 
-    if re.search(r"(?im)^\s*No mutation points found\.?\s*$", report):
+    if no_points:
         print("Acton reported no mutation points; refusing a vacuous pass", file=sys.stderr)
         return 1
 
