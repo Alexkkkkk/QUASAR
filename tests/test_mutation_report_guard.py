@@ -16,8 +16,8 @@ def event(kind: str, **fields: object) -> dict[str, object]:
 
 def session_events(
     *,
-    statuses: tuple[str, ...] = ("killed", "killed", "survived", "compile_error", "timed_out",
-                                 "killed", "killed", "killed", "killed", "killed"),
+    statuses: tuple[str, ...] = ("killed", "killed", "survived", "compile_error",
+                                 "killed", "killed", "killed", "killed", "killed", "killed"),
 ) -> list[dict[str, object]]:
     selected = list(range(1, len(statuses) + 1))
     records = []
@@ -82,7 +82,7 @@ def test_complete_acton_jsonl_inventory_passes(tmp_path: Path) -> None:
     result = run_guard(tmp_path, session_events())
     assert result.returncode == 0, result.stderr
     assert "10 mutants" in result.stdout
-    assert "killed=8, survived=1, compile_error=1, timed_out=1" in result.stdout
+    assert "killed=9, survived=1, compile_error=1, timed_out=0" in result.stdout
 
 
 def test_missing_completion_fails_closed(tmp_path: Path) -> None:
@@ -148,7 +148,11 @@ def test_survivor_requires_rule_and_source_location(tmp_path: Path) -> None:
 
 
 def test_timed_out_mutant_makes_run_inconclusive(tmp_path: Path) -> None:
-    result = run_guard(tmp_path, session_events())
+    result = run_guard(
+        tmp_path,
+        session_events(statuses=("killed", "killed", "survived", "compile_error", "timed_out",
+                                 "killed", "killed", "killed", "killed", "killed")),
+    )
     assert result.returncode == 1
     assert "timed-out mutant" in result.stderr
 
