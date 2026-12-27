@@ -20,72 +20,91 @@ def run_guard(tmp_path: Path, report: str, *args: str) -> subprocess.CompletedPr
     )
 
 
-def test_nonempty_mutation_report_passes(tmp_path: Path) -> None:
+def report_with_outcomes(*, survivor_count: int = 1, inventory: bool = True) -> str:
+    outcomes = [
+        f"Mutation {index} / 10 — {'SURVIVED' if index > 9 - survivor_count else 'KILLED'}"
+        for index in range(1, 11)
+    ]
+    lines = [
+        "Changed: 1",
+        "Mutants: 10",
+        *outcomes,
+        "Total mutants        10",
+        f"  Killed               {10 - survivor_count}",
+        f"  Survived             {survivor_count}",
+        "  Timed out            0",
+        "  Compile errors       0",
+        "  ◆ Mutation Score       90.0%",
+    ]
+    if survivor_count and inventory:
+        lines.extend(
+            [
+                "Survived Mutants",
+                "Mutation #10",
+                "Rule: replace comparison operator",
+                "at tolk/contracts/QuasarMaster.tolk:123",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
+def test_nonempty_mutation_report_with_inventory_passes(tmp_path: Path) -> None:
+    result = run_guard(tmp_path, report_with_outcomes())
+    assert result.returncode == 0
+    assert "10 mutant(s)" in result.stdout
+    assert "1 survivor(s)" in result.stdout
+    assert "Mutation Score 90.0%" in result.stdout
+
+
+def test_acton_summary_without_per_mutant_records_fails_closed(tmp_path: Path) -> None:
+    report = (
+        "Changed: 1\nMutants: 10\nTotal mutants 10\n"
+        "Killed 9\nSurvived 1\n◆ Mutation Score 90.0%\n"
+    )
+    result = run_guard(tmp_path, report)
+    assert result.returncode == 1
+    assert "per-mutant outcome records" in result.stderr
+
+
+def test_report_below_minimum_mutant_count_fails(tmp_path: Path) -> None:
     result = run_guard(
         tmp_path,
         "Changed: 1\nMutants: 2\nMutation Score: 50.0%\n",
     )
-    assert result.returncode == 0
-    assert "2 mutant(s)" in result.stdout
-    assert "Mutation Score 50.0%" in result.stdout
-
-
-def test_acton_aligned_mutation_score_format_passes(tmp_path: Path) -> None:
-    result = run_guard(
-        tmp_path,
-        "Changed: 1\nMutants: 458\n"
-        "Total mutants        458\n"
-        "  Killed               72\n"
-        "  Survived             329\n"
-        "  Compile errors       57\n"
-        "  ◆ Mutation Score       18.0%\n",
-    )
-    assert result.returncode == 0
-    assert "458 mutant(s)" in result.stdout
-    assert "Mutation Score 18.0%" in result.stdout
-
-
-def test_zero_mutants_fail_without_empty_scope_permission(tmp_path: Path) -> None:
-    result = run_guard(
-        tmp_path,
-        "Changed: 0\nMutants: 0\nMutation Score: 0.0%\nNo mutation points found.\n",
-    )
     assert result.returncode == 1
-    assert "zero mutants" in result.stderr
+    assert "at least 10" in result.stderr
 
 
-def test_empty_master_diff_is_explicitly_not_applicable(tmp_path: Path) -> None:
-    result = run_guard(
-        tmp_path,
-        "Changed: 0\nMutants: 0\nMutation Score: 0.0%\nNo mutation points found.\n",
-        "--allow-empty",
-    )
-    assert result.returncode == 0
-    assert "not applicable" in result.stdout
-
-
-def test_acton_unicode_empty_marker_is_accepted_only_for_empty_scope(tmp_path: Path) -> None:
-    report = "Changed: 0\nMutants: 0\n  ◆ Mutation Score       0.0%\n○ No mutation points found.\n"
-    denied = run_guard(tmp_path, report)
-    assert denied.returncode == 1
-    assert "zero mutants" in denied.stderr
-
-    allowed = run_guard(tmp_path, report, "--allow-empty")
-    assert allowed.returncode == 0
-    assert "not applicable" in allowed.stdout
-
-
-def test_allow_empty_does_not_hide_zero_mutants_for_changed_source(tmp_path: Path) -> None:
-    result = run_guard(
-        tmp_path,
-        "Changed: 1\nMutants: 0\nMutation Score: 0.0%\n",
-        "--allow-empty",
-    )
+def test_zero_mutants_fail_and_allow_empty_is_not_supported(tmp_path: Path) -> None:
+    report = "Changed: 0\nMutants: 0\nMutation Score: 0.0%\nNo mutation points found.\n"
+    result = run_guard(tmp_path, report)
     assert result.returncode == 1
-    assert "zero mutants" in result.stderr
+    assert "only 0 mutant(s)" in result.stderr
+
+    legacy = run_guard(tmp_path, report, "--allow-empty")
+    assert legacy.returncode == 2
+    assert "usage:" in legacy.stderr
+
+
+def test_survivor_summary_must_match_per_mutant_records(tmp_path: Path) -> None:
+    report = report_with_outcomes().replace("Survived             1", "Survived             2")
+    result = run_guard(tmp_path, report)
+    assert result.returncode == 1
+    assert "do not match" in result.stderr
+
+
+def test_every_survivor_requires_rule_and_source_location(tmp_path: Path) -> None:
+    result = run_guard(tmp_path, report_with_outcomes(inventory=False))
+    assert result.returncode == 1
+    assert "inventory is incomplete" in result.stderr
 
 
 def test_missing_mutation_score_fails_closed(tmp_path: Path) -> None:
-    result = run_guard(tmp_path, "Changed: 1\nMutants: 2\n")
+    result = run_guard(
+        tmp_path,
+        "Changed: 1\nMutants: 10\n" + "\n".join(
+            f"Mutation {index} / 10 — KILLED" for index in range(1, 11)
+        ) + "\n",
+    )
     assert result.returncode == 1
     assert "Mutation Score" in result.stderr
