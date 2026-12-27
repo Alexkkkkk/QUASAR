@@ -82,7 +82,7 @@ def test_complete_acton_jsonl_inventory_passes(tmp_path: Path) -> None:
     result = run_guard(tmp_path, session_events())
     assert result.returncode == 0, result.stderr
     assert "10 mutants" in result.stdout
-    assert "killed=9, survived=1, compile_error=1, timed_out=0" in result.stdout
+    assert "killed=8, survived=1, compile_error=1, timed_out=0" in result.stdout
 
 
 def test_missing_completion_fails_closed(tmp_path: Path) -> None:
