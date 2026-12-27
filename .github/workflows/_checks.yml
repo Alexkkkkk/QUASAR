@@ -79,7 +79,6 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: python3 -m pytest tests -q
 
-
       - name: Verify synchronized Tolk artifacts
         run: python3 scripts/sync_acton.py --check
 
