@@ -1793,7 +1793,6 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
     val lpBefore = fixture.defi.lpBalance(provider.address);
     val removeLp = (lpBefore / 2) as coins;
     val quote = fixture.defi.estimateRemoveLiquidity(removeLp as int);
-    val poolBefore = fixture.defi.poolInfo();
     val providerWallet = quasarWalletAddress(
         provider.address,
         fixture.qsrMaster.address,
