@@ -1,0 +1,52 @@
+name: QUASAR Agentic workflow compiler bootstrap
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/quasar-ci-doctor.md"
+      - ".github/workflows/quasar-issue-triage.md"
+      - ".github/workflows/gh-aw-compile-bootstrap.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quasar-gh-aw-compile-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    if: github.repository == 'Alexkkkkk/QUASAR' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the automation branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install the pinned GitHub Agentic Workflows compiler
+        run: gh extension install github/gh-aw --pin v1.4.8
+
+      - name: Compile and validate both agent workflows
+        run: |
+          set -euo pipefail
+          gh aw version
+          gh aw compile quasar-ci-doctor quasar-issue-triage
+          test -s .github/workflows/quasar-ci-doctor.lock.yml
+          test -s .github/workflows/quasar-issue-triage.lock.yml
+          echo "Both source workflows compiled successfully."
+
+      - name: Publish generated lock sources for trusted GitHub API commit
+        run: |
+          set -euo pipefail
+          for name in quasar-ci-doctor quasar-issue-triage; do
+            echo "GH_AW_LOCK_BEGIN:$name"
+            cat ".github/workflows/$name.lock.yml"
+            echo "GH_AW_LOCK_END:$name"
+          done

@@ -1,12 +1,8 @@
 name: QUASAR Tests
 
-# Matrix test suite over every package in the monorepo:
-#   contracts — Tolk/Acton build, security check, Acton emulation, ABI snapshots
-#   dapp      — type-check, dependency audit, unit tests and production build
-#   python    — the unittest-based agent tests, executed through pytest
-#
-# Companion gates in this file: the dApp client-secret scan and the local
-# SQLite Durable Object smoke test.
+# The shared QUASAR CI gate owns contract, Node.js and Python tests.
+# This workflow keeps the independent dApp checks plus client-secret and
+# local Durable Object smoke gates, avoiding a second contract build.
 #
 # Publishing is owned by pages-deploy.yml (workflow_dispatch only). These
 # checks remain merge gates and never publish the website or contracts.
@@ -33,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [contracts, dapp, python]
+        package: [dapp]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,37 +37,11 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        if: matrix.package != 'python'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: ${{ matrix.package == 'dapp' && 'integrations/minter-tasks/package-lock.json' || 'package-lock.json' }}
-
-      - name: Install dependencies (contracts)
-        if: matrix.package == 'contracts'
-        run: npm ci --prefer-offline --no-audit --no-fund
-
-      - name: Set up Acton (contracts)
-        if: matrix.package == 'contracts'
-        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
-        with:
-          working-directory: tolk
-
-      - name: Initialize Acton project (contracts)
-        if: matrix.package == 'contracts'
-        working-directory: tolk
-        run: acton init --stdlib-only
-
-      - name: Build contracts and run security check
-        if: matrix.package == 'contracts'
-        run: |
-          npm run build
-          npm run security:check
-
-      - name: Run node:test suites
-        if: matrix.package == 'contracts'
-        run: node --import tsx --test tests/*.test.ts tests/*.test.mjs
+          cache-dependency-path: integrations/minter-tasks/package-lock.json
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
@@ -102,16 +72,6 @@ jobs:
           CI: true
           SKIP_PREFLIGHT_CHECK: true
         run: npm run build
-
-      - name: Set up Python test dependencies
-        if: matrix.package == 'python'
-        run: python3 -m pip install --quiet -r requirements.txt pytest
-
-      - name: Run Python tests with pytest
-        if: matrix.package == 'python'
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python3 -m pytest tests -q
 
   dapp-secret-scan:
     name: dApp client-secret scan

@@ -186,9 +186,7 @@ jobs:
               [
                 "validate / verify",
                 "CodeQL",
-                "Tests (contracts)",
                 "Tests (dapp)",
-                "Tests (python)",
                 "review",
                 "f61-decision",
                 "Lint (typescript)",
@@ -227,7 +225,7 @@ jobs:
 
             if [[ "${is_draft}" == "true" ]]; then
               gh pr ready "${number}" --repo "${REPO}"
-              echo "draft promoted after every required context and the full rollup passed"
+              echo "draft promoted after all five required contexts and the full rollup passed"
             fi
 
             # This only arms GitHub native auto-merge. It does not bypass
