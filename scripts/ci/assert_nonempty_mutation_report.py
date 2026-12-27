@@ -9,9 +9,7 @@ from pathlib import Path
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 4) or (
-        len(sys.argv) == 4 and sys.argv[2] != "--minimum-mutants"
-    ):
+    if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--minimum-mutants"):
         print(
             "usage: assert_nonempty_mutation_report.py <mutation-log> [--minimum-mutants N]",
             file=sys.stderr,
