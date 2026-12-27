@@ -1,0 +1,202 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarHealthRegistry",
+  "getters": [
+    {
+      "arguments": [],
+      "methodId": 122271,
+      "name": "getHealthRegistryConfig",
+      "returns": {
+        "items": [
+          {
+            "optional": false,
+            "type": "address"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          }
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "moduleId",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        }
+      ],
+      "methodId": 126795,
+      "name": "getModuleHealth",
+      "returns": {
+        "optional": true,
+        "type": "struct:ModuleHealthRecord"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 78425,
+      "name": "getProtocolHealth",
+      "returns": {
+        "items": [
+          {
+            "optional": false,
+            "type": "uint32"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          },
+          {
+            "optional": false,
+            "type": "uint32"
+          }
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [
+        {
+          "name": "moduleId",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        },
+        {
+          "name": "reporter",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "SetHealthReporter",
+      "opcode": "0x51485201"
+    },
+    {
+      "fields": [
+        {
+          "name": "moduleId",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "checkedAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "validUntil",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        },
+        {
+          "name": "invariantHash",
+          "type": {
+            "optional": false,
+            "type": "uint256"
+          }
+        }
+      ],
+      "name": "SubmitModuleHealth",
+      "opcode": "0x51485202"
+    }
+  ],
+  "schemaVersion": 4,
+  "types": {
+    "ModuleHealthRecord": {
+      "fields": [
+        {
+          "name": "reporter",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        },
+        {
+          "name": "checkedAt",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "validUntil",
+          "type": {
+            "optional": false,
+            "type": "uint32"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "optional": false,
+            "type": "uint8"
+          }
+        },
+        {
+          "name": "invariantHash",
+          "type": {
+            "optional": false,
+            "type": "uint256"
+          }
+        },
+        {
+          "name": "reportHash",
+          "type": {
+            "optional": false,
+            "type": "uint256"
+          }
+        }
+      ]
+    }
+  }
+}

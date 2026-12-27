@@ -185,6 +185,136 @@ get fun `test quasar master: legacy AI pause and price messages reject non-oracl
     expect(master.getFeeConfig().burnShare).toEqual(50);
 }
 
+get fun `test quasar master: AI emergency pause is fail-safe and cannot change fees or unpause`() {
+    testing.setNow(22000);
+    val (master, owner) = setupMaster();
+    val oracle = testing.treasury("quasar-master-ai-failsafe-oracle");
+    val relayer = testing.treasury("quasar-master-ai-failsafe-relayer");
+    val keyPair = aiDecisionTestKeyPair();
+
+    val setOracle = master.sendAiSetOracle(
+        owner.address,
+        oracle.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(setOracle).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: keyPair.publicKey },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    // The unsigned legacy pause lane is retired: an authorised oracle address
+    // alone is not enough, every pause must be a signed AiSignedDecision.
+    val legacyPause = net.send(
+        oracle.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 1,
+                pause: true,
+                severity: 3,
+                reason: "critical-risk-alert",
+            },
+        }),
+    );
+    expect(legacyPause).toHaveFailedTx<AiEmergencyPause>({
+        from: oracle.address,
+        to: master.address,
+        exitCode: 1241,
+    });
+    expect(master.isPaused()).toEqual(false);
+    expect(master.isTradingEnabled()).toEqual(true);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val pausePayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(22600, 32)
+        .storeUint(2, 8)
+        .storeUint(1, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val pauseSignature = crypto.rawSign(keyPair.privateKey, pausePayload.hash());
+    val pause = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 22600,
+                action: 2,
+                value: 1,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(pauseSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(pause).toHaveSuccessfulTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+    });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+    expect(master.getFeeConfig().feeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    // Resuming trading is never an AI action: the signed pause lane rejects 0.
+    val unpausePayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(2, 64)
+        .storeUint(2, 64)
+        .storeUint(22600, 32)
+        .storeUint(2, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val unpauseSignature = crypto.rawSign(keyPair.privateKey, unpausePayload.hash());
+    val unpause = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 2,
+                nonce: 2,
+                validUntil: 22600,
+                action: 2,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeSlice(unpauseSignature)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(unpause).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1233,
+    });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+}
+
 get fun `test quasar master: signed AI authority begins disabled and uninitialized`() {
     val (master, _) = setupMaster();
     expect(master.getAiOracleKey()).toEqual(0);

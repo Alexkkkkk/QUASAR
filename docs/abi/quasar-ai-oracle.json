@@ -1,0 +1,104 @@
+{
+  "compiler": {
+    "name": "tolk",
+    "version": "1.5.0"
+  },
+  "contract": "QuasarAIOracle",
+  "getters": [
+    {
+      "arguments": [],
+      "methodId": 75542,
+      "name": "getAIOracleConfig",
+      "returns": {
+        "items": [
+          {"optional": false, "type": "address"},
+          {"optional": false, "type": "uint256"},
+          {"optional": false, "type": "uint32"},
+          {"optional": false, "type": "bool"},
+          {"optional": false, "type": "uint64"}
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 75014,
+      "name": "getLatestAIAssessment",
+      "returns": {
+        "items": [
+          {"optional": false, "type": "bool"},
+          {"optional": false, "type": "struct:AiOracleAssessment"}
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 89338,
+      "name": "getPendingAISigner",
+      "returns": {
+        "items": [
+          {"optional": false, "type": "uint256"},
+          {"optional": false, "type": "uint32"},
+          {"optional": false, "type": "uint32"}
+        ],
+        "optional": false,
+        "type": "tuple"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "fields": [],
+      "name": "ActivateAiSigner",
+      "opcode": "0x51414904"
+    },
+    {
+      "fields": [],
+      "name": "CancelAiSignerRotation",
+      "opcode": "0x51414905"
+    },
+    {
+      "fields": [
+        {"name": "paused", "type": {"optional": false, "type": "bool"}}
+      ],
+      "name": "SetAiPaused",
+      "opcode": "0x51414903"
+    },
+    {
+      "fields": [
+        {"name": "publicKey", "type": {"optional": false, "type": "uint256"}}
+      ],
+      "name": "SetAiSigner",
+      "opcode": "0x51414902"
+    },
+    {
+      "fields": [
+        {"name": "nonce", "type": {"optional": false, "type": "uint64"}},
+        {"name": "validUntil", "type": {"optional": false, "type": "uint32"}},
+        {"name": "actionHash", "type": {"optional": false, "type": "uint256"}},
+        {"name": "riskScore", "type": {"optional": false, "type": "uint16"}},
+        {"name": "confidence", "type": {"optional": false, "type": "uint16"}},
+        {"name": "modelHash", "type": {"optional": false, "type": "uint256"}},
+        {"name": "signature", "type": {"optional": false, "type": "cell"}}
+      ],
+      "name": "SubmitAiAssessment",
+      "opcode": "0x51414901"
+    }
+  ],
+  "schemaVersion": 4,
+  "types": {
+    "AiOracleAssessment": {
+      "fields": [
+        {"name": "nonce", "type": {"optional": false, "type": "uint64"}},
+        {"name": "validUntil", "type": {"optional": false, "type": "uint32"}},
+        {"name": "actionHash", "type": {"optional": false, "type": "uint256"}},
+        {"name": "riskScore", "type": {"optional": false, "type": "uint16"}},
+        {"name": "confidence", "type": {"optional": false, "type": "uint16"}},
+        {"name": "modelHash", "type": {"optional": false, "type": "uint256"}}
+      ]
+    }
+  }
+}

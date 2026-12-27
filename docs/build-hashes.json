@@ -7,12 +7,20 @@
   "note": "Hashes identify reproducible fresh-deployment Tolk artifacts. They do not establish state or address compatibility with legacy Tact deployments.",
   "artifacts": [
     {
+      "file": "tolk/build/synchronized/abi/QuasarAIOracle.json",
+      "sha256": "e99995a3df5be375038dd65158eab6ce37364fe6ba906a576bc492267e3da70f"
+    },
+    {
       "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
       "sha256": "5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
       "sha256": "dd8ba8bc9a2025284dbd75a19d08a74ea5b9e6a35b8cd5873f26c9c8e2026be1"
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarHealthRegistry.json",
+      "sha256": "acc7c5b4c5e747e903fdb1438fe87180cd99da3f45f3371f9a3a6a0af0dadc05"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMaster.json",
@@ -39,12 +47,20 @@
       "sha256": "d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3"
     },
     {
+      "file": "tolk/build/synchronized/boc/QuasarAIOracle.boc",
+      "sha256": "e46450a3727fded85c7947420ae9f3e5ddf375685b6d668f97b7fdf7bfcf0a6e"
+    },
+    {
       "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
       "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
       "sha256": "8b3c3efcdc3cd6470518b00dba771b502387078109ea18bcf9afac561a093565"
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarHealthRegistry.boc",
+      "sha256": "77d266b37624d75c091f858ec071dde5e214d822f30bfccec9a876f864cdc57d"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
