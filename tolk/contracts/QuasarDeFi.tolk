@@ -1647,7 +1647,7 @@ fun onInternalMessage(in: InMessage) {
             assert (
                 contract.getOriginalBalance() + in.valueCoins >=
                 s.tonReserve + s.tonClaimsHeld + QUASAR_STORAGE_RESERVE + TON_CLAIM_FEE_RESERVE +
-                    grams("0.02")
+                grams("0.02")
             ) throw 1269;
             s.save();
             val wallet = quasarWalletAddress(
