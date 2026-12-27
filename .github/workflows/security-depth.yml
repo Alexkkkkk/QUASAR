@@ -150,7 +150,7 @@ jobs:
           path = Path("tests/integration/test_runner/mutate_tests.rs")
           source = path.read_text(encoding="utf-8")
           source, arg_count = re.subn(
-              r'(?m)^(\s*)\.arg\(&overrides_path\),
+              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
               r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
               source,
           )
