@@ -406,10 +406,12 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     этих констант, а Master и AI принимают только те же значения. Это убирает
     ложную возможность записать в Master значение, которое кошелёк не сможет
     применить.
-  - Миграция: изменение политики требует `ProposeWalletCode` → 48h →
-    `Apply Wallet Code`; существующие кошельки не меняют адрес и код задним
-    числом. После миграции новые кошельки получают новую политику, поэтому
-    обновление должно сопровождаться планом для уже созданных кошельков.
+  - Граница активного Tolk target: wallet-code migration намеренно
+    fail-closed. `ProposeWalletCode` остаётся в ABI, но owner-вызов завершается
+    exit 1172; в этой версии нет работающего `Apply Wallet Code` пути. Старый
+    Tact migration design не является доступной функцией текущего Tolk target.
+    Любое будущее включение требует отдельного protocol generation, пересчёта
+    Master/DeFi/Wallet addresses и плана для уже созданных кошельков.
   - Проверка: `scripts/security_check.ts` и source regression guard проверяют
     единый источник констант, производные caps и запрет рассинхронизированной
     конфигурации.
@@ -709,6 +711,11 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     `qsrSwapByPayout` для обратного поиска payout → swap. Глобальный lock
     удалён: ни один незавершённый swap не блокирует AddLiquidity/RemoveLiquidity/
     SwapToTon/SwapToQsr/buyback.
+  - Дополнительное hardening issue #411: каждый `ResolveQsrSwap` требует не
+    менее 0.05 TON от вызывающего и проверяет, что после 0.02 TON query envelope,
+    fee reserve, storage reserve, `tonReserve` и `tonClaimsHeld` остаются
+    покрыты. Недофинансированный probe отклоняется до отправки сообщения; pool
+    reserves не используются для оплаты permissionless повторных probes.
   - Legacy cutover: decoder принимает recovery-блоки v1 и v2, нормализует
     single-slot swap в map и активный `deferredBuyback` в `heldBuybacks`;
     добавлены fixtures старого cell layout (v1 и v2) с проверкой, что
