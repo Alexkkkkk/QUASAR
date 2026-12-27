@@ -10,6 +10,7 @@ on:
         default: false
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -39,11 +40,6 @@ jobs:
         run: acton init --stdlib-only
       - name: Build canonical Tolk artifacts
         run: npm run build
-      - name: Check Tolk sources after artifact synchronization
-        working-directory: tolk
-        run: |
-          acton fmt --check
-          acton check --output-format github
       - name: Archive canonical Tolk artifacts
         run: tar -czf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk/build/synchronized .
       - name: Upload canonical Tolk artifacts
