@@ -2286,6 +2286,20 @@ get fun `test quasar defi: ResolveQsrSwap settles a stuck payout only after the 
     });
 
     testing.setNow(testing.getNow() + 3601);
+    val beforeUnderfundedProbe = fixture.defi.poolInfo();
+    val underfunded = fixture
+        .defi
+        .sendResolveQsrSwap(
+            provider.address,
+            1,
+            { bounce: false, value: grams("0.01") },
+        );
+    expect(underfunded).toHaveFailedTx<ResolveQsrSwap>({
+        to: fixture.defi.address,
+        exitCode: 1268,
+    });
+    expect(fixture.defi.poolInfo()).toEqual(beforeUnderfundedProbe);
+
     val probe = fixture
         .defi
         .sendResolveQsrSwap(

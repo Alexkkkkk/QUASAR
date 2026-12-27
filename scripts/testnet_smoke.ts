@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { Address, Cell, beginCell } from "@ton/core";
+import {
+  assertTestnetSupplyMatchesDeployment,
+  type DeploymentSupplyMetadata,
+} from "./lib/testnet_supply.js";
 
 type JsonRpcResponse = {
   ok?: boolean;
@@ -10,7 +14,7 @@ type JsonRpcResponse = {
   error?: { message?: string };
 };
 
-type DeploymentMetadata = {
+type DeploymentMetadata = DeploymentSupplyMetadata & {
   network?: string;
   contracts?: { master?: { address?: string; name?: string; ownerAddress?: string } };
 };
@@ -106,15 +110,11 @@ async function main() {
   if (totalSupply < 0n || totalSupply > max) {
     throw new Error(`totalSupply must be within [0, ${max}], got ${totalSupply}`);
   }
-  const expectedSupply = process.env.EXPECTED_TESTNET_TOTAL_SUPPLY;
-  if (expectedSupply !== undefined) {
-    if (!/^[0-9]+$/.test(expectedSupply)) {
-      throw new Error("EXPECTED_TESTNET_TOTAL_SUPPLY must be a non-negative integer");
-    }
-    if (totalSupply !== BigInt(expectedSupply)) {
-      throw new Error(`totalSupply: expected ${expectedSupply}, got ${totalSupply}`);
-    }
-  }
+  const expectedSupply = assertTestnetSupplyMatchesDeployment(
+    totalSupply,
+    metadata,
+    process.env.EXPECTED_TESTNET_TOTAL_SUPPLY,
+  );
   console.log(
     JSON.stringify(
       {
@@ -123,6 +123,7 @@ async function main() {
         getters: {
           get_jetton_data: {
             totalSupply: totalSupply.toString(),
+            expectedTotalSupply: expectedSupply.toString(),
             mintable,
             admin: admin.toRawString(),
           },
