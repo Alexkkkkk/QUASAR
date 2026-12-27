@@ -25,13 +25,13 @@ def main() -> int:
         print(f"mutation report is unavailable: {exc}", file=sys.stderr)
         return 2
 
-    counts = re.findall(r"(?m)^\\s*Mutants:\\s*(\\d+)\\s*$", report)
+    counts = re.findall(r"(?m)^\s*Mutants:\s*(\d+)\s*$", report)
     if not counts:
         print("mutation report has no final 'Mutants: N' summary", file=sys.stderr)
         return 1
 
     scores = re.findall(
-        r"(?m)^\\s*[^A-Za-z\\n]*Mutation Score\\s*:?\\s*(\\d+(?:\\.\\d+)?)%\\s*$",
+        r"(?m)^\s*[^A-Za-z\n]*Mutation Score\s*:?\s*(\d+(?:\.\d+)?)%\s*$",
         report,
     )
     if not scores:
@@ -48,7 +48,7 @@ def main() -> int:
         return 1
 
     records = re.findall(
-        r"(?im)^\\s*[^\\n]*Mutation\\s+\\d+\\s*/\\s*\\d+[^\\n]*\\b(KILLED|SURVIVED|TIMED OUT|COMPILE ERROR)\\s*$",
+        r"(?im)^\s*[^\n]*Mutation\s+\d+\s*/\s*\d+[^\n]*\b(KILLED|SURVIVED|TIMED OUT|COMPILE ERROR)\s*$",
         report,
     )
     if len(records) < mutant_count:
@@ -60,7 +60,7 @@ def main() -> int:
         return 1
 
     survived = sum(status.upper() == "SURVIVED" for status in records)
-    summary_survived = re.findall(r"(?m)^\\s*[^\\n]*Survived\\s+(\\d+)\\s*$", report)
+    summary_survived = re.findall(r"(?m)^\s*[^\n]*Survived\s+(\d+)\s*$", report)
     if summary_survived and int(summary_survived[-1]) != survived:
         print("per-mutant survivor records do not match the summary count", file=sys.stderr)
         return 1
@@ -68,7 +68,7 @@ def main() -> int:
     if survived:
         survivor_section = report.split("Survived Mutants", 1)[-1]
         detail_blocks = re.findall(
-            r"(?ms)^\\s*[^\\n]*Mutation\\s+#\\d+.*?^\\s*Rule:.*?^\\s*at\\s+[^\\n]+",
+            r"(?ms)^\s*[^\n]*Mutation\s+#\d+.*?^\s*Rule:.*?^\s*at\s+[^\n]+",
             survivor_section,
         )
         if len(detail_blocks) < survived:
