@@ -75,8 +75,12 @@ fun sumUntilMatchBreak(): int {
     while (current < 5) {
         current += 1;
         match (current) {
-            3 => { break; }
-            else => { total += current; }
+            3 => {
+                break;
+            }
+            else => {
+                total += current;
+            }
         }
     }
     return total;
@@ -88,8 +92,12 @@ fun sumWithMatchContinue(): int {
     while (current < 5) {
         current += 1;
         match (current) {
-            2 => { continue; }
-            else => { total += current; }
+            2 => {
+                continue;
+            }
+            else => {
+                total += current;
+            }
         }
     }
     return total;
