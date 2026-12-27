@@ -151,6 +151,30 @@ def publish(root: Path, generated: Path) -> None:
         link.unlink(missing_ok=True)
 
 
+def prepare_build_cache(stage: Path, project: Path) -> Path:
+    """Reuse Acton's content-addressed compiler cache across isolated stages.
+
+    The staged build directory is temporary, so without this link Acton's
+    documented build/cache is thrown away after every synchronization.
+    Keep only the compiler cache persistent; generated contract artifacts
+    remain isolated and are still atomically published from the stage.
+    """
+    project_build = project / "build"
+    project_build.mkdir(parents=True, exist_ok=True)
+    cache = project_build / "cache"
+    if cache.is_symlink() or (cache.exists() and not cache.is_dir()):
+        raise ValueError("tolk/build/cache must be a real directory")
+    cache.mkdir(parents=True, exist_ok=True)
+
+    staged_build = stage / "build"
+    staged_build.mkdir(parents=True, exist_ok=True)
+    staged_cache = staged_build / "cache"
+    if staged_cache.exists() or staged_cache.is_symlink():
+        raise ValueError("staged Acton cache path already exists")
+    staged_cache.symlink_to(cache.resolve(), target_is_directory=True)
+    return cache
+
+
 def synchronize(root: Path, acton: str = "acton") -> dict:
     project = root / "tolk"
     config = tomllib.loads((project / "Acton.toml").read_text())
@@ -171,6 +195,7 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
         (stage / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         if (project / ".acton").is_dir():
             shutil.copytree(project / ".acton", stage / ".acton")
+        prepare_build_cache(stage, project)
         run([acton, "fmt", "--check"], stage)
         run([acton, "build"], stage)
         generated = stage / OUTPUT
