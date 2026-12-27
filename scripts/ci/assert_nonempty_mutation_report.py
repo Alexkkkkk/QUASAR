@@ -32,7 +32,12 @@ def main() -> int:
         )
         return 1
 
-    if "Mutation Score:" not in report:
+    # Acton 1.2.1 prints a column-aligned "Mutation Score       18.0%"
+    # summary (without a colon); accept both that canonical format and the
+    # colon-delimited format used by older report fixtures.
+    score_pattern = r"(?m)^\s*Mutation Score\s*:?\s*(\d+(?:\.\d+)?)%\s*$"
+    scores = re.findall(score_pattern, report)
+    if not scores:
         print("mutation report has no completed Mutation Score summary", file=sys.stderr)
         return 1
 
@@ -61,7 +66,10 @@ def main() -> int:
         print("Acton reported no mutation points; refusing a vacuous pass", file=sys.stderr)
         return 1
 
-    print(f"Non-vacuous critical mutation report verified: {mutant_count} mutant(s)")
+    print(
+        f"Non-vacuous critical mutation report verified: {mutant_count} mutant(s), "
+        f"Mutation Score {scores[-1]}%"
+    )
     return 0
 
 

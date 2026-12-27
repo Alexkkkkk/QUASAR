@@ -27,6 +27,22 @@ def test_nonempty_mutation_report_passes(tmp_path: Path) -> None:
     )
     assert result.returncode == 0
     assert "2 mutant(s)" in result.stdout
+    assert "Mutation Score 50.0%" in result.stdout
+
+
+def test_acton_aligned_mutation_score_format_passes(tmp_path: Path) -> None:
+    result = run_guard(
+        tmp_path,
+        "Changed: 1\nMutants: 458\n"
+        "Total mutants        458\n"
+        "  Killed               72\n"
+        "  Survived             329\n"
+        "  Compile errors       57\n"
+        "  Mutation Score       18.0%\n",
+    )
+    assert result.returncode == 0
+    assert "458 mutant(s)" in result.stdout
+    assert "Mutation Score 18.0%" in result.stdout
 
 
 def test_zero_mutants_fail_without_empty_scope_permission(tmp_path: Path) -> None:
