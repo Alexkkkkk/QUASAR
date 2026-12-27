@@ -176,6 +176,25 @@ jobs:
           test -d packages/studio-ui/dist/.embedded
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
+      - name: Adapt QUASAR mutation regression to pinned Acton test helpers
+        working-directory: .quasar-acton
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("tests/integration/test_runner/mutate_tests.rs")
+          source = path.read_text(encoding="utf-8")
+          source = source.replace(
+              ".arg(&overrides_path)",
+              ".arg(overrides_path.to_string_lossy().as_ref())",
+          )
+          source = source.replace(
+              "let stderr = String::from_utf8_lossy(&output.stderr);",
+              "let stderr = output.get_stderr();",
+          )
+          if ".arg(&overrides_path)" in source or "String::from_utf8_lossy(&output.stderr)" in source:
+              raise SystemExit("Acton mutation regression compatibility patch did not apply")
+          path.write_text(source, encoding="utf-8")
+          PY
       - name: Build pinned Acton mutation runner
         working-directory: .quasar-acton
         run: cargo build --locked --release --bin acton
