@@ -16,7 +16,7 @@
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
-      "sha256": "d2f4423e5b640a49eb046367ade20883d0d62dc213d0858038c5ed41652cbca8"
+      "sha256": "dd8ba8bc9a2025284dbd75a19d08a74ea5b9e6a35b8cd5873f26c9c8e2026be1"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarHealthRegistry.json",
@@ -56,7 +56,7 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
-      "sha256": "ade963e6bca1c629b655c89f20dc03dbaddf51c253732fa1d335c99b9a09de8f"
+      "sha256": "8b3c3efcdc3cd6470518b00dba771b502387078109ea18bcf9afac561a093565"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarHealthRegistry.boc",
@@ -87,5 +87,9 @@
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
+<<<<<<< HEAD
   "generatedAt": "2026-12-25T17:29:27.462Z"
+=======
+  "generatedAt": "2026-12-27T10:44:43.723Z"
+>>>>>>> origin/main
 }

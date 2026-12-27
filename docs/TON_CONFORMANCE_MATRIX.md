@@ -19,7 +19,7 @@ Escrow-схема выплат QSR заменяет прямую пересыл�
 | --- | --- | --- | --- |
 | Приём выплаты | `PoolPayout` списывает баланс в escrow и атомарно отвечает `PayoutEscrowed`; при невозможности ответа транзакция откатывается и `PoolPayout` bounce'ится в DeFi | `PayoutEscrowed` — единственный терминальный успех QSR-ноги; `PayoutFailed` возвращает резерв и переводит swap в status 2 | — |
 | Доставка | `ClaimPoolPayout` (beneficiary или permissionless на beneficiary), `TokenExcesses` подтверждает доставку и удаляет escrow, bounce сохраняет escrow и сбрасывает только маркер попытки | — | — |
-| Наблюдаемость | `QueryPoolPayout` → `PoolPayoutState` (0 нет, 1 escrow, 2 claim в полёте) | `ResolveQsrSwap` после `QSR_SWAP_TIMEOUT` опрашивает escrow и не двигает стоимость | — |
+| Наблюдаемость | `QueryPoolPayout` → `PoolPayoutState` (0 нет, 1 escrow, 2 claim в полёте) | `ResolveQsrSwap` после `QSR_SWAP_TIMEOUT` опрашивает escrow; каждый probe требует ≥0.05 TON от вызывающего и сохраняет pool/storage reserves | — |
 | Buyback | — | `TokenNotification` всегда кредитует резерв; исполнимый buyback → `BuybackTon`, неисполнимый → `heldBuybacks` + `BuybackHeld`; `ExecuteHeldBuyback` | `BuybackHeld` терминально очищает `buybackSwapPending` без кредита пула; `BuybackTon` при `pending == 0` принимает proceeds исполненного held-buyback и отправляет их в treasury |
 
 Ссылки: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
@@ -59,7 +59,12 @@ Codec-регрессии находятся в
 [TON Docs](https://docs.ton.org/tolk/features/contract-abi).
 
 `tolk/tests/master-mint-bounce.test.tolk` проверяет owner-only mint и возврат
-`totalSupply` после bounce исходящего `InternalTransfer`.
+`totalSupply` после bounce исходящего `InternalTransfer`, включая два независимых
+pending mint, которые отклоняются и восстанавливают supply по отдельности.
+`ProposeWalletCode` сохранён в ABI, но active Tolk handler намеренно fail-closed:
+owner-вызов завершается exit 1172. Регрессия в
+`tolk/tests/quasar-master.test.tolk` фиксирует, что compiled wallet code не
+меняется. Это не поддерживаемая функция миграции и не 48-часовой apply flow.
 `tolk/tests/wallet-regression.test.tolk` проверяет отказ повторного pending
 queryId, wallet-side TEP-89 с минимальным gas budget и marker-first pool payout
 bounce с восстановлением баланса и `PayoutFailed`. Это дополнительные

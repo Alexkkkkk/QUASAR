@@ -925,7 +925,8 @@ contract QuasarDeFi {
 const DEFI_SCALE: int257 = 1000000000
 const QSR_BUYBACK_MARKER = 0x5f4a3b21
 // A swap is expected to settle within one message round trip. The probe below
-// is a read-only backstop for a lost acknowledgement and never moves value.
+// is a read-only backstop for a lost acknowledgement: it never moves pool assets,
+// and its TON query envelope and fee budget are funded by the caller.
 const QSR_SWAP_TIMEOUT = 3600
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 const DAY_YEAR = 31536000
@@ -1640,6 +1641,14 @@ fun onInternalMessage(in: InMessage) {
             val swap = qsrSwapOf(s.pendingQsrSwaps, msg.swapId as int257);
             assert (swap != null && swap.status == 1) throw 1264;
             assert (blockchain.now() - swap.createdAt >= QSR_SWAP_TIMEOUT) throw 1265;
+            // Each permissionless probe must bring enough TON to fund the
+            // outbound wallet query and its fees without consuming pool assets.
+            assert (in.valueCoins >= TON_CLAIM_CALL_MIN_VALUE) throw 1268;
+            assert (
+                contract.getOriginalBalance() + in.valueCoins >=
+                s.tonReserve + s.tonClaimsHeld + QUASAR_STORAGE_RESERVE + TON_CLAIM_FEE_RESERVE +
+                grams("0.02")
+            ) throw 1269;
             s.save();
             val wallet = quasarWalletAddress(
                 contract.getAddress(),
