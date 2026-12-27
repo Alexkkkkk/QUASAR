@@ -11,6 +11,7 @@ test("auto-merge requires explicit opt-in and rejects protected paths", async ()
   assert.ok(workflow.includes('index("automerge")'));
   assert.ok(workflow.includes('index("do-not-merge")'));
   assert.ok(workflow.includes("protected path changed"));
+  assert.ok(workflow.includes("unable to resolve changed files; fail closed"));
   assert.ok(workflow.includes("pulls/${number}/files"));
   assert.ok(workflow.includes("--auto --squash"));
 
