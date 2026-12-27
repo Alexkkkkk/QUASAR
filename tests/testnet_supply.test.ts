@@ -42,9 +42,22 @@ test("explicit expected supply is an additional assertion, not an override", () 
 });
 
 test("invalid or imprecise published supply metadata fails closed", () => {
-  assert.throws(() => expectedTestnetSupply({ totalSupply: "2.0000000001", decimals: 9 }), /more than 9 decimal places/);
-  assert.throws(() => expectedTestnetSupply({ totalSupply: "-2", decimals: 9 }), /non-negative decimal amount/);
-  assert.throws(() => expectedTestnetSupply({ totalSupply: "2e0", decimals: 9 }), /non-negative decimal amount/);
+  assert.throws(
+    () => expectedTestnetSupply({ totalSupply: "2.0000000001", decimals: 9 }),
+    /more than 9 decimal places/,
+  );
+  assert.throws(
+    () => expectedTestnetSupply({ totalSupply: "-2", decimals: 9 }),
+    /non-negative decimal amount/,
+  );
+  assert.throws(
+    () => expectedTestnetSupply({ totalSupply: "2e0", decimals: 9 }),
+    /non-negative decimal amount/,
+  );
   assert.throws(() => expectedTestnetSupply({ totalSupply: 2 }), /decimals must be an integer/);
   assert.throws(() => expectedTestnetSupply({ decimals: 9 }), /totalSupply is required/);
+  assert.throws(
+    () => expectedTestnetSupply({ totalSupply: 2.5, decimals: 9 }),
+    /safe integer/,
+  );
 });

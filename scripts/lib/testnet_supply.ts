@@ -4,8 +4,11 @@ export type DeploymentSupplyMetadata = {
 };
 
 function parseDecimalSupply(value: string | number, decimals: number): bigint {
+  if (typeof value === "number" && !Number.isSafeInteger(value)) {
+    throw new Error("numeric deployment totalSupply must be a safe integer; use a decimal string otherwise");
+  }
   const text = String(value);
-  if (!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(text)) {
+  if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(text)) {
     throw new Error("deployment totalSupply must be a non-negative decimal amount");
   }
   const [whole, fraction = ""] = text.split(".");
@@ -18,13 +21,14 @@ function parseDecimalSupply(value: string | number, decimals: number): bigint {
 }
 
 export function expectedTestnetSupply(metadata: DeploymentSupplyMetadata): bigint {
-  if (!Number.isInteger(metadata.decimals) || metadata.decimals! < 0 || metadata.decimals! > 18) {
+  const decimals = metadata.decimals;
+  if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
     throw new Error("deployment decimals must be an integer between 0 and 18");
   }
   if (metadata.totalSupply === undefined) {
     throw new Error("deployment totalSupply is required for testnet reconciliation");
   }
-  return parseDecimalSupply(metadata.totalSupply, metadata.decimals!);
+  return parseDecimalSupply(metadata.totalSupply, decimals);
 }
 
 export function assertTestnetSupplyMatchesDeployment(
