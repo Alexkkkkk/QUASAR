@@ -71,6 +71,9 @@ jobs:
       - name: Run Node.js test suites
         run: node --import tsx --test tests/*.test.ts tests/*.test.mjs
 
+      - name: Type-check scripts and tests
+        run: npx tsc --noEmit
+
       - name: Install Python test dependencies
         run: python3 -m pip install --quiet -r requirements.txt pytest
 
