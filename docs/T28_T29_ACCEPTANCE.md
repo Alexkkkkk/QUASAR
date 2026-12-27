@@ -80,6 +80,25 @@ Current mechanism to verify:
 
 Do not close T29-J when only the sequential slice in #574 passes. Every subcase above needs a named passing Acton test, full state assertions, and relevant transaction/storage evidence.
 
+## J2 source-schema cross-check (Tolk)
+
+Verified against the current PR base source `tolk/contracts/QuasarDeFi.tolk` (blob SHA `f5db518c51b1002ec09eec593d628a526a95d0a4`); the same blob is present on this PR branch. The corresponding `QuasarMaster.tolk` and `QuasarMasterRecords.tolk` do not define the DeFi pending TON payout storage record. J2 storage fixtures therefore target `QuasarDeFi.tolk`, not Master storage.
+
+The persisted layout is more specific than the shorthand above:
+
+- `QuasarDeFiStorage.pendingTonPayouts` is `map<int257, Cell<PendingTonPayoutWire>>`; its dictionary key is an `int257` payout/attempt key.
+- `PendingTonPayoutWire` contains `kind: int257`, `beneficiary: address`, `tonOut: int257`, and `tail: Cell<PendingTonPayoutTail>`.
+- The nested `PendingTonPayoutTail` stores, in order, `qsrAmount: int257`, `lpAmount: int257`, `qsrSettled: bool`, `rollbackAmount: int257`, `claimId: uint64`, `activeAttemptId: uint64`, and `stage: uint8`. These are not direct fields of the outer wire struct.
+- `tonPayoutSeq: uint64` and `tonClaimsHeld: coins` are separate storage fields, not members of `PendingTonPayoutWire` or its tail. The recovery cell is versioned (versions 1–4 accepted by the loader; current pack writes version 4).
+
+Decoder behavior verified in `PendingTonPayoutWire.toPendingTonPayout`:
+- It first reads the legacy three-field tail (`qsrAmount`, `lpAmount`, `qsrSettled`).
+- It accepts the extended suffix only when exactly 393 bits remain, then reads `rollbackAmount`, `claimId`, `activeAttemptId`, and `stage`.
+- Otherwise it requires zero remaining bits and zero remaining refs; `tail.assertEnd()` follows. Thus truncated suffixes, extra bits, and extra refs are rejection cases, not evidence of an automatic recovery path.
+- This decoder-level check does not by itself prove that every malformed outer dictionary key, outer wire cell, counter mismatch, or cross-record accounting inconsistency is rejected safely. Those remain explicit fixture/test obligations.
+
+J2 fixtures must preserve this actual nesting and serialization order. Cover legacy three-field tails separately from current extended tails; vary the dictionary key independently from `claimId` and `activeAttemptId`; corrupt outer wire fields and nested tail fields independently; include malformed refs/bits and counter/liability mismatches. For each case, capture the exact serialized cells and prove the transaction/load path rejects or recovers deterministically without a partial state write. Do not infer that `tonPayoutSeq` is validated against all live dictionary keys unless a test demonstrates it.
+
 ## Explicit current coverage gap
 
 PR #573, if its tests pass, covers duplicate delivery of the **same** bounce/query ID before retry and replay of that original ID after a successful retry. It does **not** cover two or more distinct attempt IDs resolving to the same claim, attempt-ID collision/reuse, out-of-order callbacks from different attempts, or concurrent distinct attempts. These are separate required cases T28-J and T29-J. Do not infer that T-28/T-29 are closed from PR #573 or mark the tracking items complete until these cases have named passing tests and transaction-trace evidence.
