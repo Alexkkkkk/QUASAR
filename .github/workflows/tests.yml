@@ -1,8 +1,9 @@
 name: QUASAR Tests
 
-# Contract, Node.js and Python suites run once in the required shared
-# validate / verify gate. Lightweight compatibility jobs preserve the
-# existing required Tests (contracts) and Tests (python) status contexts.
+# Canonical Tolk/Acton build and tests run once in QUASAR CI / canonical-build.
+# Node.js and Python suites run once in QUASAR CI / validate / verify.
+# Lightweight compatibility jobs preserve required Tests (contracts) and
+# Tests (python) status contexts while their real suites stay in those gates.
 # This workflow also runs the independent dApp, secret-scan and Worker checks.
 #
 # Publishing is owned by pages-deploy.yml (workflow_dispatch only). These
@@ -47,7 +48,7 @@ jobs:
 
       - name: Confirm contract tests are covered by shared CI
         if: matrix.package == 'contracts'
-        run: echo "Contract build, Acton tests, Node tests and security checks run in required QUASAR CI / validate / verify."
+        run: echo "Canonical Tolk build and Acton tests run once in required QUASAR CI / canonical-build."
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
