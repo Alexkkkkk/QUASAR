@@ -32,11 +32,12 @@ test("explicit expected supply is an additional assertion, not an override", () 
     2_000_000_000n,
   );
   assert.throws(
-    () => assertTestnetSupplyMatchesDeployment(
-      2_000_000_000n,
-      { totalSupply: "2", decimals: 9 },
-      "1999999999",
-    ),
+    () =>
+      assertTestnetSupplyMatchesDeployment(
+        2_000_000_000n,
+        { totalSupply: "2", decimals: 9 },
+        "1999999999",
+      ),
     /disagrees with deployment metadata/,
   );
 });

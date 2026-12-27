@@ -5,7 +5,9 @@ export type DeploymentSupplyMetadata = {
 
 function parseDecimalSupply(value: string | number, decimals: number): bigint {
   if (typeof value === "number" && !Number.isSafeInteger(value)) {
-    throw new Error("numeric deployment totalSupply must be a safe integer; use a decimal string otherwise");
+    throw new Error(
+      "numeric deployment totalSupply must be a safe integer; use a decimal string otherwise",
+    );
   }
   const text = String(value);
   if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(text)) {
@@ -22,7 +24,12 @@ function parseDecimalSupply(value: string | number, decimals: number): bigint {
 
 export function expectedTestnetSupply(metadata: DeploymentSupplyMetadata): bigint {
   const decimals = metadata.decimals;
-  if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
+  if (
+    typeof decimals !== "number" ||
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 18
+  ) {
     throw new Error("deployment decimals must be an integer between 0 and 18");
   }
   if (metadata.totalSupply === undefined) {
