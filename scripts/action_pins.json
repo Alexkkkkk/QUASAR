@@ -21,7 +21,8 @@
     "docker/setup-buildx-action": "v4.4.1",
     "docker/login-action": "v4.8.0",
     "docker/build-push-action": "v7.4.0",
-    "actions/github-script": "v9.0.0"
+    "actions/github-script": "v9.0.0",
+    "mozilla-actions/sccache-action": "v0.0.11"
   },
   "workflowGlobs": [
     ".github/workflows/*.yml",

@@ -81,6 +81,10 @@
     "actions/github-script": {
       "tag": "v9.0.0",
       "sha": "3a2844b7e9c422d3c10d287c895573f7108da1b3"
+    },
+    "mozilla-actions/sccache-action": {
+      "tag": "v0.0.11",
+      "sha": "fc920bf0ec8de6ee65d409111f7ec508035751ba"
     }
   }
 }
