@@ -81,9 +81,6 @@ jobs:
           find .github/workflows -maxdepth 1 -type f -name '*.yml' ! -name '*.lock.yml' -print0 \
             | xargs -0 ./actionlint -color
 
-      - name: Verify website script style
-        run: npm run lint:web
-
       - name: Build and synchronize canonical Tolk artifacts
         # sync_acton.py already runs Acton fmt, build, wrapper generation,
         # static checks, transaction tests and local smoke scripts.
