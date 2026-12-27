@@ -166,6 +166,14 @@ jobs:
         run: |
           cargo xtask sync-artifacts
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
+      - name: Install pinned Bun and build embedded Studio UI
+        working-directory: .quasar-acton
+        run: |
+          npm install --global bun@1.4.4
+          test "$(bun --version)" = "1.4.4"
+          bun install --frozen-lockfile
+          bun --filter @acton/studio-ui build
+          test -d packages/studio-ui/dist/.embedded
       - name: Build pinned Acton mutation runner
         working-directory: .quasar-acton
         run: cargo build --locked --release --bin acton
