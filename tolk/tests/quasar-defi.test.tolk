@@ -1769,7 +1769,10 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
     // Duplicate delivery of the same bounce must be idempotent.
     val duplicateBounce = bouncedDeFiCallback(
         fixture.defi,
-        TonPayout { queryId: 1, amount: tonIn }.toCell(),
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
         tonIn,
     );
     val duplicateTrace = net.send(provider.address, duplicateBounce);
@@ -1797,7 +1800,10 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
     // Replaying the original attempt after a successful retry is stale and inert.
     val staleBounce = bouncedDeFiCallback(
         fixture.defi,
-        TonPayout { queryId: 1, amount: tonIn }.toCell(),
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
         tonIn,
     );
     val staleTrace = net.send(provider.address, staleBounce);
@@ -1878,7 +1884,10 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
     // Duplicate delivery of the same bounce must be idempotent.
     val duplicateBounce = bouncedDeFiCallback(
         fixture.defi,
-        TonPayout { queryId: 1, amount: quote.tonReserve as coins }.toCell(),
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
         quote.tonReserve as coins,
     );
     val duplicateTrace = net.send(provider.address, duplicateBounce);
@@ -1906,7 +1915,10 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
     // Replaying the original attempt after a successful retry is stale and inert.
     val staleBounce = bouncedDeFiCallback(
         fixture.defi,
-        TonPayout { queryId: 1, amount: quote.tonReserve as coins }.toCell(),
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
         quote.tonReserve as coins,
     );
     val staleTrace = net.send(provider.address, staleBounce);
