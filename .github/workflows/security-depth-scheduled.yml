@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  canonical-build:
+    uses: ./.github/workflows/_canonical-build.yml
   security-depth:
+    needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
-    with:
-      reuse_canonical_artifacts: false

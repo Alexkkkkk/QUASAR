@@ -19,17 +19,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  canonical-build:
+    uses: ./.github/workflows/_canonical-build.yml
+
   validate:
+    needs: canonical-build
     uses: ./.github/workflows/_checks.yml
     with:
       ref: ${{ github.sha }}
 
   security-depth:
     name: security-depth
-    needs: validate
+    needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
-    with:
-      reuse_canonical_artifacts: true
 
   # Builds the verification image and EXPLICITLY runs it (issue #387): a
   # successful `docker build` alone does not prove the preflight CMD works.

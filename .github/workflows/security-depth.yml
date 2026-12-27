@@ -2,59 +2,14 @@ name: QUASAR security depth
 
 on:
   workflow_call:
-    inputs:
-      reuse_canonical_artifacts:
-        description: Reuse the canonical Tolk archive produced by QUASAR CI.
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   actions: read
   contents: read
 
 jobs:
-  prepare:
-    name: Prepare canonical Tolk artifacts
-    if: ${{ !inputs.reuse_canonical_artifacts }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
-      - name: Set up Acton
-        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
-        with:
-          working-directory: tolk
-      - name: Initialize Acton project
-        working-directory: tolk
-        run: acton init --stdlib-only
-      - name: Build canonical Tolk artifacts
-        run: npm run build
-      - name: Archive canonical Tolk artifacts
-        run: tar -czf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk/build/synchronized .
-      - name: Upload canonical Tolk artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: quasar-tolk-canonical-${{ github.run_id }}
-          if-no-files-found: error
-          path: ${{ runner.temp }}/quasar-tolk-canonical.tar.gz
-          retention-days: 1
-          overwrite: true
-
   fuzz:
     name: Tolk reproducible fuzz
-    needs: prepare
-    if: ${{ always() && (needs.prepare.result == 'success' || (inputs.reuse_canonical_artifacts && needs.prepare.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -68,26 +23,19 @@ jobs:
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
           working-directory: tolk
-      - name: Initialize Acton project
-        working-directory: tolk
-        run: acton init --stdlib-only
       - name: Download canonical Tolk artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: quasar-tolk-canonical-${{ github.run_id }}
           path: ${{ runner.temp }}
-      - name: Extract canonical Tolk artifacts
-        run: |
-          mkdir -p tolk/build/synchronized
-          tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk/build/synchronized
+      - name: Extract canonical Tolk artifacts and Acton stdlib
+        run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Run reproducible fuzz suite
         working-directory: tolk
         run: acton test --fuzz-seed 20261024
 
   coverage:
     name: Tolk line and branch coverage
-    needs: prepare
-    if: ${{ always() && (needs.prepare.result == 'success' || (inputs.reuse_canonical_artifacts && needs.prepare.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -109,10 +57,8 @@ jobs:
         with:
           name: quasar-tolk-canonical-${{ github.run_id }}
           path: ${{ runner.temp }}
-      - name: Extract canonical Tolk artifacts
-        run: |
-          mkdir -p tolk/build/synchronized
-          tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk/build/synchronized
+      - name: Extract canonical Tolk artifacts and Acton stdlib
+        run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Enforce line and branch coverage floor
         working-directory: tolk
         run: |
@@ -132,8 +78,6 @@ jobs:
 
   mutation:
     name: Tolk critical mutation testing
-    needs: prepare
-    if: ${{ always() && (needs.prepare.result == 'success' || (inputs.reuse_canonical_artifacts && needs.prepare.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -234,10 +178,8 @@ jobs:
         with:
           name: quasar-tolk-canonical-${{ github.run_id }}
           path: ${{ runner.temp }}
-      - name: Extract canonical Tolk artifacts
-        run: |
-          mkdir -p tolk/build/synchronized
-          tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk/build/synchronized
+      - name: Extract canonical Tolk artifacts and Acton stdlib
+        run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Run critical mutation testing for Master
         working-directory: tolk
         run: |
@@ -298,21 +240,19 @@ jobs:
   depth:
     name: Tolk security depth
     if: always()
-    needs: [prepare, fuzz, coverage, mutation]
+    needs: [fuzz, coverage, mutation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Enforce all security-depth jobs
         env:
-          PREPARE_RESULT: ${{ inputs.reuse_canonical_artifacts && 'success' || needs.prepare.result }}
           FUZZ_RESULT: ${{ needs.fuzz.result }}
           COVERAGE_RESULT: ${{ needs.coverage.result }}
           MUTATION_RESULT: ${{ needs.mutation.result }}
         run: |
           set -euo pipefail
-          printf 'prepare=%s fuzz=%s coverage=%s mutation=%s\n' \
-            "$PREPARE_RESULT" "$FUZZ_RESULT" "$COVERAGE_RESULT" "$MUTATION_RESULT"
-          test "$PREPARE_RESULT" = success
+          printf 'fuzz=%s coverage=%s mutation=%s\n' \
+            "$FUZZ_RESULT" "$COVERAGE_RESULT" "$MUTATION_RESULT"
           test "$FUZZ_RESULT" = success
           test "$COVERAGE_RESULT" = success
           test "$MUTATION_RESULT" = success
