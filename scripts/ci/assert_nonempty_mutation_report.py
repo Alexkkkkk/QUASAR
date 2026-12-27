@@ -32,10 +32,9 @@ def main() -> int:
         )
         return 1
 
-    # Acton 1.2.1 prints a column-aligned "Mutation Score       18.0%"
-    # summary (without a colon); accept both that canonical format and the
-    # colon-delimited format used by older report fixtures.
-    score_pattern = r"(?m)^\s*Mutation Score\s*:?\s*(\d+(?:\.\d+)?)%\s*$"
+    # Acton 1.2.1 prefixes its aligned score row with a decorative glyph.
+    # Accept both that format and the colon-delimited legacy fixture.
+    score_pattern = r"(?m)^\s*[^A-Za-z\n]*Mutation Score\s*:?\s*(\d+(?:\.\d+)?)%\s*$"
     scores = re.findall(score_pattern, report)
     if not scores:
         print("mutation report has no completed Mutation Score summary", file=sys.stderr)

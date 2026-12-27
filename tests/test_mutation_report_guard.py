@@ -38,7 +38,7 @@ def test_acton_aligned_mutation_score_format_passes(tmp_path: Path) -> None:
         "  Killed               72\n"
         "  Survived             329\n"
         "  Compile errors       57\n"
-        "  Mutation Score       18.0%\n",
+        "  ◆ Mutation Score       18.0%\n",
     )
     assert result.returncode == 0
     assert "458 mutant(s)" in result.stdout
