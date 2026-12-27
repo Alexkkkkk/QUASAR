@@ -153,8 +153,9 @@ def publish(root: Path, generated: Path) -> None:
 def prepare_build_cache(stage: Path, project: Path) -> Path:
     """Reuse Acton's content-addressed compiler cache across isolated stages.
 
-    The staged build directory is temporary, so without this link Acton's
-    documented build/cache is thrown away after every synchronization.
+    The stable staging root keeps Acton's path-based cache keys identical
+    across runs. Without this link, its documented build/cache is also thrown
+    away after every synchronization.
     Keep only the compiler cache persistent; generated contract artifacts
     remain isolated and are still atomically published from the stage.
     """
