@@ -285,8 +285,16 @@ async function getInfo(env, method, lang) {
   const key = `getter:${method}`;
   try {
     const cached = await env.CACHE?.get(key, "json");
-    if (cached && cached.expiresAt > Date.now())
-      return formatGetter(method, cached.stack, lang, true);
+    if (cached && cached.expiresAt > Date.now()) {
+      try {
+        return formatGetter(method, cached.stack, lang, true, cached.fetchedAt);
+      } catch (error) {
+        // Do not let a malformed cached stack keep the monitor in an error state
+        // until its TTL expires; discard it and fetch a fresh getter response.
+        await env.CACHE?.delete?.(key);
+        console.error("getter cache invalid", method, error?.message || "");
+      }
+    }
     const response = await fetch("https://testnet.toncenter.com/api/v2/runGetMethod", {
       method: "POST",
       headers: {
@@ -302,9 +310,13 @@ async function getInfo(env, method, lang) {
     const expectedItems = method === "poolInfo" ? 3 : 6;
     if (stack.length !== expectedItems)
       throw new Error(`${method} returned ${stack.length} stack items; expected ${expectedItems}`);
-    const value = { stack, expiresAt: Date.now() + CACHE_TTL * 1000 };
+    const fetchedAt = new Date().toISOString();
+    // Validate every stack item before caching it. Length alone does not prove
+    // that Toncenter returned a usable getter value.
+    const formatted = formatGetter(method, stack, lang, false, fetchedAt);
+    const value = { stack, fetchedAt, expiresAt: Date.now() + CACHE_TTL * 1000 };
     await env.CACHE?.put(key, JSON.stringify(value), { expirationTtl: CACHE_TTL });
-    return formatGetter(method, stack, lang, false);
+    return formatted;
   } catch (error) {
     console.error("getter request failed", method, error?.message || "");
     return null;
@@ -322,10 +334,15 @@ function formatUnits(value, decimals = 9) {
   const fraction = (value % scale).toString().padStart(decimals, "0").replace(/0+$/, "");
   return `${whole}${fraction ? `.${fraction}` : ""}`;
 }
-function formatGetter(method, stack, lang, cached) {
+function formatGetter(method, stack, lang, cached, fetchedAt = null) {
   const vals = stack.map(intFromStack);
   const label = method === "poolInfo" ? t(lang, "pool") : t(lang, "farm");
-  const heading = `${label}${cached ? (lang === "en" ? " (cached, 60 s)" : " (из кэша, 60 с)") : ""}`;
+  const fetchedTime = typeof fetchedAt === "string" && Number.isFinite(Date.parse(fetchedAt)) ? fetchedAt : null;
+  const ageSeconds = fetchedTime ? Math.max(0, Math.floor((Date.now() - Date.parse(fetchedTime)) / 1000)) : null;
+  const provenance = fetchedTime
+    ? (lang === "en" ? `\nGetter: OK · fetched ${fetchedTime} · age ${ageSeconds}s` : `\nGetter: OK · получено ${fetchedTime} · возраст ${ageSeconds} с`)
+    : (lang === "en" ? "\nGetter: OK · fetch time unavailable" : "\nGetter: OK · время получения неизвестно");
+  const heading = `${label}${cached ? (lang === "en" ? " (cached)" : " (из кэша)") : ""}${provenance}`;
   if (method === "poolInfo")
     return `${heading}\n${lang === "en" ? "LP supply" : "Выпуск LP"}: <code>${formatUnits(vals[0] || 0n)}</code>\n${lang === "en" ? "TON reserve" : "Резерв TON"}: <code>${formatUnits(vals[1] || 0n)}</code>\n${lang === "en" ? "QSR reserve" : "Резерв QSR"}: <code>${formatUnits(vals[2] || 0n)}</code>`;
   const date = (seconds) => {
@@ -341,7 +358,7 @@ function formatGetter(method, stack, lang, cached) {
       ? [
           "LP staked",
           "Reward rate",
-          "Last update",
+          "Farm accounting update",
           "Accrued reward per LP",
           "Farm start",
           "Farm end",
@@ -349,7 +366,7 @@ function formatGetter(method, stack, lang, cached) {
       : [
           "В стейке LP",
           "Скорость наград",
-          "Обновлено",
+          "Обновление учёта фарминга",
           "Накопленная награда на LP",
           "Начало фарминга",
           "Конец фарминга",
@@ -405,11 +422,11 @@ async function sendDigest(env) {
     const lang = await getLang(env, chatId);
     const pool =
       poolRaw?.expiresAt > Date.now()
-        ? formatGetter("poolInfo", poolRaw.stack, lang, false)
+        ? formatGetter("poolInfo", poolRaw.stack, lang, false, poolRaw.fetchedAt)
         : t(lang, "unavailable");
     const farm =
       farmRaw?.expiresAt > Date.now()
-        ? formatGetter("farmInfo", farmRaw.stack, lang, false)
+        ? formatGetter("farmInfo", farmRaw.stack, lang, false, farmRaw.fetchedAt)
         : t(lang, "unavailable");
     try {
       await send(
