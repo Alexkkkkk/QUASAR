@@ -1,0 +1,20 @@
+name: QUASAR security depth (scheduled)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: security-depth-scheduled-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-depth:
+    uses: ./.github/workflows/security-depth.yml
+    with:
+      reuse_canonical_artifacts: false

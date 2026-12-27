@@ -24,6 +24,13 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
+  security-depth:
+    name: security-depth
+    needs: validate
+    uses: ./.github/workflows/security-depth.yml
+    with:
+      reuse_canonical_artifacts: true
+
   # Builds the verification image and EXPLICITLY runs it (issue #387): a
   # successful `docker build` alone does not prove the preflight CMD works.
   # The full deployment preflight already runs at image build time; running
