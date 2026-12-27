@@ -9,8 +9,7 @@ on:
     workflows:
       - "QUASAR CI"
       - "QUASAR Tests"
-      - "QUASAR Lint"
-      - "QUASAR security depth"
+      - "QUASAR security depth (scheduled)"
     types: [completed]
   issue_comment:
     types: [created] # команда /fix в issue или PR

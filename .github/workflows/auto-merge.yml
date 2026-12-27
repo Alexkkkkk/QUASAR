@@ -178,9 +178,12 @@ jobs:
 
             is_draft="$(jq -r '.isDraft' <<<"${pr_json}")"
 
-            # Require every canonical protected-branch context for BOTH draft
-            # promotion and native auto-merge. A partial rollup (e.g. CodeQL only)
-            # must never be enough to arm the queue.
+            # Require exactly the contexts the active "QUASAR main protection"
+            # ruleset mandates (docs/ai/ruleset-l3.json), for BOTH draft
+            # promotion and native auto-merge. A partial rollup (e.g. CodeQL
+            # only) must never be enough to arm the queue, and a list that drifts
+            # from the ruleset would block every PR forever — so
+            # tests/auto_merge_gate.test.ts pins it to the ruleset JSON.
             checks_ok="$(jq -r '
               .statusCheckRollup as $rollup |
               [
@@ -190,19 +193,7 @@ jobs:
                 "Tests (dapp)",
                 "Tests (python)",
                 "review",
-                "f61-decision",
-                "Lint (typescript)",
-                "Lint (python)",
-                "verification-image",
-                "dApp client-secret scan",
-                "Worker Durable Object (local SQLite)",
-                "Prepare canonical Tolk artifacts",
-                "Tolk reproducible fuzz",
-                "Tolk line and branch coverage",
-                "Tolk critical mutation testing",
-                "Tolk security depth",
-                "Analyze (javascript-typescript)",
-                "Analyze (python)"
+                "f61-decision"
               ] as $required |
               ($rollup | length > 0) and
               all($rollup[];
