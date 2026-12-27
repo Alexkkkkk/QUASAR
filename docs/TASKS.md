@@ -707,6 +707,11 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     `qsrSwapByPayout` для обратного поиска payout → swap. Глобальный lock
     удалён: ни один незавершённый swap не блокирует AddLiquidity/RemoveLiquidity/
     SwapToTon/SwapToQsr/buyback.
+  - Дополнительное hardening issue #411: каждый `ResolveQsrSwap` требует не
+    менее 0.05 TON от вызывающего и проверяет, что после 0.02 TON query envelope,
+    fee reserve, storage reserve, `tonReserve` и `tonClaimsHeld` остаются
+    покрыты. Недофинансированный probe отклоняется до отправки сообщения; pool
+    reserves не используются для оплаты permissionless повторных probes.
   - Legacy cutover: decoder принимает recovery-блоки v1 и v2, нормализует
     single-slot swap в map и активный `deferredBuyback` в `heldBuybacks`;
     добавлены fixtures старого cell layout (v1 и v2) с проверкой, что
