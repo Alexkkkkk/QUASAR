@@ -31,6 +31,13 @@ can be overridden with `TESTNET_MASTER_ADDRESS` and `TESTNET_OWNER_ADDRESS`.
 the published metadata; it cannot override a mismatch. A supply drift requires
 independent testnet evidence and an explicit metadata update, never a repeated mint.
 
+For the CI-hosted live check, use **GitHub Actions → QUASAR readiness →
+Run workflow** and select the branch under review (for this change:
+`autofix/411-testnet-supply-smoke`). That workflow runs deterministic
+`deployment:preflight` first, then this read-only testnet getter smoke and
+published Pages JSON checks. Do not report the live smoke as passed until that
+workflow completes successfully on the exact candidate commit.
+
 This verifier is deliberately read-only. A real mint requires a separately
 approved disposable testnet wallet and an explicit broadcast workflow run; it
 must not be added to the ordinary CI gate.
