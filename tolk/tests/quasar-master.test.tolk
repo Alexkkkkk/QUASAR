@@ -65,6 +65,21 @@ get fun `test quasar master: empty internal message is a harmless top-up`() {
     expect(result).toHaveSuccessfulTx({ from: owner.address, to: master.address });
 }
 
+get fun `test quasar master: wallet-code migration remains explicitly disabled`() {
+    val (master, owner) = setupMaster();
+    val attempted = master.sendAny(
+        owner.address,
+        ProposeWalletCode { newWalletCode: beginCell().storeUint(1, 1).endCell() }.toCell(),
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(attempted).toHaveFailedTx<ProposeWalletCode>({
+        from: owner.address,
+        to: master.address,
+        exitCode: 1172,
+    });
+    expect(master.getJettonData().jettonWalletCode).toEqual(quasarWalletCompiledCode());
+}
+
 get fun `test quasar master: wallet getter uses compiled wallet code and exact owner master pair`() {
     val (master, owner) = setupMaster();
     val walletOwner = testing.treasury("quasar-master-wallet-owner");

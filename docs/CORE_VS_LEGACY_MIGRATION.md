@@ -13,6 +13,22 @@ QuasarMasterCore:
 kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei
 ```
 
+## QuasarDeFi source candidate — issue #411 (not deployed)
+
+The caller-funded `ResolveQsrSwap` hardening changes the fresh-build QuasarDeFi
+code cell hash to `0443B88B1D474F6F1A78FEDEEFAAFB792448CB8684199F6EB4FEED6B15242E42`.
+The previous pinned source build at the PR base had code cell hash
+`052567918DC0228048A18756F5122B2764792F520955EE9836D424B2A177747B`; this
+comparison is between build artifacts, **not** a claim about the live testnet
+contract's currently installed code hash.
+
+The recorded testnet QuasarDeFi address remains
+`kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY`. This PR does not deploy or
+upgrade that address. A fresh `StateInit` using the candidate code derives a
+different address; do not rewrite `website/deployment.json` or publish a new
+address until a separately approved deployment and read-only post-deploy
+verification establish the actual chain state.
+
 `QuasarMasterCore` is a **base deployable core**, not a full replacement for the
 legacy `QuasarMaster`. Its entire public surface is:
 
