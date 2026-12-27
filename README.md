@@ -147,7 +147,7 @@ npm test
 | `npm run test:tolk` | Запустить Acton emulator tests напрямую. |
 | `npm run test:tolk:fuzz` | Fuzz suite с закреплённым seed `20261024`. |
 | `npm run test:tolk:coverage` | Coverage run с установленным минимумом 50%. |
-| `npm run test:tolk:mutation` | Critical mutation run для `QuasarMaster`; минимальный процент пойманных мутаций настроен как `0%`, поэтому результат не является порогом качества. |
+| `npm run test:tolk:mutation` | Critical mutation run для `QuasarMaster`; минимальный процент пойманных мутаций установлен на `10%`; отчёт должен быть непустым и пройти этот ненулевой порог. |
 | `npm run test:tolk:gas` / `npm run test:tolk:gas:check` | Записать / сверить gas snapshot. |
 
 ### ABI, безопасность и release checks
@@ -170,7 +170,7 @@ npm test
 
 Pull request проходит проверки сборки и Acton tests, source security, ABI, Node.js/Python suites и отдельные dApp checks. Подробности находятся в [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) и [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для mutation-команды минимальный процент пойманных мутаций равен нулю. Эти проверки полезны для регрессий, но не заменяют независимый аудит или проверку специалистом.
+[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для mutation-команды установлен ненулевой порог пойманных мутаций `10%`. Эти проверки полезны для регрессий, но не заменяют независимый аудит или проверку специалистом.
 
 Dockerfile собирает verification image и выполняет deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) может публиковать этот образ в GHCR при соответствующем push; образ не содержит ключей и не отправляет транзакции.
 
