@@ -17,8 +17,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Acton is a self-contained CLI; setup-acton supplies its own Node 24 runtime.
-      # This Tolk-only job consumes canonical artifacts and needs no root npm install.
       - name: Set up Acton
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
@@ -43,8 +41,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Acton is a self-contained CLI; setup-acton supplies its own Node 24 runtime.
-      # This Tolk-only job consumes canonical artifacts and needs no root npm install.
       - name: Set up Acton
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
@@ -98,9 +94,6 @@ jobs:
           rustup default 1.98.1
           rustc --version
           cargo --version
-      # Reuse only toolchain/dependency build inputs. The cache key is scoped
-      # to the pinned Rust toolchain and Acton lockfiles; PR cache writes remain
-      # isolated by GitHub's cache scope from the protected default branch.
       - name: Cache pinned Acton Rust and Bun dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -111,7 +104,6 @@ jobs:
           key: quasar-acton-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
           restore-keys: |
             quasar-acton-${{ runner.os }}-rust-1.98.1-
-
       - name: Install pinned sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -128,7 +120,6 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Verify sccache
         run: sccache --show-stats
-
       - name: Install native build prerequisites
         run: |
           sudo apt-get update
@@ -156,23 +147,20 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-
           path = Path("tests/integration/test_runner/mutate_tests.rs")
           source = path.read_text(encoding="utf-8")
           source, arg_count = re.subn(
-              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
-              r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
+              r'(?m)^(\\s*)\\.arg\\(&overrides_path\\)$',
+              r'\\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
               source,
           )
           source, stderr_count = re.subn(
-              r'(?m)^(\s*)let stderr = String::from_utf8_lossy\(&output\.stderr\);$',
-              r'\1let stderr = output.get_stderr();',
+              r'(?m)^(\\s*)let stderr = String::from_utf8_lossy\\(&output\\.stderr\\);$',
+              r'\\1let stderr = output.get_stderr();',
               source,
           )
           if arg_count != 1 or stderr_count != 1:
-              raise SystemExit(
-                  f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}"
-              )
+              raise SystemExit(f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}")
           path.write_text(source, encoding="utf-8")
           PY
       - name: Build pinned Acton mutation runner
@@ -186,7 +174,6 @@ jobs:
       - name: Report Rust compiler cache statistics
         if: always()
         run: sccache --show-stats
-
       - name: Verify locally built Acton
         run: |
           acton --version
@@ -203,6 +190,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
+          rm -rf build/mutation-sessions
+          mkdir -p build/mutation-sessions
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             mutation_base="origin/$GITHUB_BASE_REF"
             mutation_workers=2
@@ -213,16 +202,11 @@ jobs:
             mutation_base=""
             mutation_workers=1
           fi
-
           mutation_scope=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             if ! git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarMaster.tolk; then
-              # Changed Master lines get a focused diff-based run.
               mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
             else
-              # Docs, CI, test-only, and other non-Master PRs still measure
-              # the complete critical Master mutation set. Never treat zero
-              # generated mutants as an acceptable security-depth result.
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
@@ -232,7 +216,6 @@ jobs:
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           fi
-
           acton test \
             --mutate-contract QuasarMaster \
             --mutate \
@@ -242,9 +225,15 @@ jobs:
             --mutation-timeout 120 \
             --mutation-minimum-percent 10 \
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
-
+          shopt -s nullglob
+          sessions=(build/mutation-sessions/*.jsonl)
+          if [[ ${#sessions[@]} -ne 1 ]]; then
+            echo "Expected exactly one Acton JSONL mutation session; found ${#sessions[@]}" >&2
+            exit 1
+          fi
+          cp "${sessions[0]}" "$RUNNER_TEMP/quasar-security/mutation-session.jsonl"
           python3 ../scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/mutation.log" \
+            "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" \
             --minimum-mutants 10
       - name: Upload mutation report
         if: always()
@@ -252,8 +241,9 @@ jobs:
         with:
           name: quasar-security-mutation-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: warn
-          path: ${{ runner.temp }}/quasar-security/mutation.log
-
+          path: |
+            ${{ runner.temp }}/quasar-security/mutation.log
+            ${{ runner.temp }}/quasar-security/mutation-session.jsonl
   depth:
     name: Tolk security depth
     if: always()
@@ -268,7 +258,7 @@ jobs:
           MUTATION_RESULT: ${{ needs.mutation.result }}
         run: |
           set -euo pipefail
-          printf 'fuzz=%s coverage=%s mutation=%s\n' \
+          printf 'fuzz=%s coverage=%s mutation=%s\\n' \
             "$FUZZ_RESULT" "$COVERAGE_RESULT" "$MUTATION_RESULT"
           test "$FUZZ_RESULT" = success
           test "$COVERAGE_RESULT" = success
