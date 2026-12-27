@@ -1,0 +1,72 @@
+name: QUASAR Tolk mutation testing
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tolk-mutation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Mutation testing / ${{ matrix.contract }}
+    if: github.repository == 'Alexkkkkk/QUASAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        contract:
+          - QuasarWallet
+          - QuasarMasterCore
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned stable Acton toolchain
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          version: 1.2.1
+          working-directory: tolk
+          save-cache: true
+
+      - name: Initialize Acton standard library
+        working-directory: tolk
+        run: acton init --stdlib-only
+
+      - name: Build canonical contracts and generate wrappers
+        working-directory: tolk
+        run: |
+          set -euo pipefail
+          acton build
+          acton wrapper --all --output-dir build/synchronized/wrappers
+
+      - name: Run critical and major mutation tests
+        working-directory: tolk
+        env:
+          CONTRACT: ${{ matrix.contract }}
+        run: |
+          set -euo pipefail
+          acton test \
+            --mutate \
+            --mutate-contract "$CONTRACT" \
+            --mutation-levels critical,major \
+            --mutation-workers 2
+
+      - name: Upload mutation session evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-tolk-mutation-${{ matrix.contract }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tolk/build/mutation-sessions/
+            tolk/build/synchronized/
+          if-no-files-found: warn
+          retention-days: 14
