@@ -135,6 +135,8 @@ jobs:
           sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
       - name: Sync Acton native artifacts and verify pinned inputs
         working-directory: .quasar-acton
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cargo xtask sync-artifacts
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
