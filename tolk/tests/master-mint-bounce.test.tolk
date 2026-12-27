@@ -106,7 +106,6 @@ fun bouncedPoolPayout(
     );
 }
 
-
 get fun `test master mint: independent pending mint bounces restore their own amounts`() {
     testing.setNow(100);
     val (master, owner) = setupMintMaster();

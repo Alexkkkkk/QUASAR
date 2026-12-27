@@ -63,9 +63,7 @@ get fun `test quasar master: wallet-code migration remains explicitly disabled`(
     val (master, owner) = setupMaster();
     val attempted = master.sendAny(
         owner.address,
-        ProposeWalletCode {
-            newWalletCode: beginCell().storeUint(1, 1).endCell(),
-        }.toCell(),
+        ProposeWalletCode { newWalletCode: beginCell().storeUint(1, 1).endCell() }.toCell(),
         { bounce: false, value: grams("0.1") },
     );
     expect(attempted).toHaveFailedTx<ProposeWalletCode>({
