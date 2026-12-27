@@ -34,6 +34,7 @@ Current mechanism to verify:
 | T28-G | Two independent users have pending swaps/refunds concurrently | Each callback settles only its own record; no cross-user or cross-swap accounting |
 | T28-H | Owner calls SweepTon while refund liabilities are pending/held | Sweep cannot consume claim liabilities, reserve, or storage/fee floor |
 | T28-I | Storage decode of legacy state and current state with pending/refund records | Legacy records decode unchanged; current records round-trip with all IDs/status/amounts intact |
+| T28-J | Two or more distinct attempt IDs are delivered for the same claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second entitlement; stale/out-of-order callbacks leave claim amount, status, held TON, and reserves unchanged |
 
 ## T-29 — RemoveLiquidity TON leg and LP entitlement
 
@@ -55,6 +56,11 @@ Current mechanism to verify:
 | T29-G | SweepTon while one or more removal claims are held | All held claims and reserve/storage floors remain protected |
 | T29-H | Zero-QSR removal and SwapToTon bounce regressions | Existing zero-QSR and swap-to-TON behavior remains unchanged |
 | T29-I | Legacy and current storage decoding with pending removal claims | Old storage decodes; new claim/attempt state round-trips without ABI drift |
+| T29-J | Two or more distinct attempt IDs are delivered for the same removal claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second LP/TON entitlement; stale/out-of-order callbacks leave claim amount, LP accounting, held TON, and reserves unchanged |
+
+## Explicit current coverage gap
+
+PR #573, if its tests pass, covers duplicate delivery of the **same** bounce/query ID before retry and replay of that original ID after a successful retry. It does **not** cover two or more distinct attempt IDs resolving to the same claim, attempt-ID collision/reuse, out-of-order callbacks from different attempts, or concurrent distinct attempts. These are separate required cases T28-J and T29-J. Do not infer that T-28/T-29 are closed from PR #573 or mark the tracking items complete until these cases have named passing tests and transaction-trace evidence.
 
 ## Evidence required to close
 
