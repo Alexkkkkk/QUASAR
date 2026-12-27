@@ -126,7 +126,11 @@ DeFi                      pool wallet                     beneficiary
 `ResolveQsrSwap{swapId}` (permissionless после `QSR_SWAP_TIMEOUT`) отправляет
 `QueryPoolPayout` на кошелёк пула и закрывает запись только при подтверждённом
 escrow (`state = 1`) или при `state = 0` (escrow уже доставлен и удалён). При
-`state = 2` (claim в полёте) запись сохраняется. Стоимость не двигается.
+`state = 2` (claim в полёте) запись сохраняется. Probe требует минимум 0.05 TON
+от вызывающего и проверяет, что входящий value покрывает 0.02 TON query envelope,
+fee reserve, storage reserve, `tonReserve` и `tonClaimsHeld`. Недофинансированный
+вызов завершается до отправки сообщения. Pool assets не оплачивают permissionless
+probe; сам probe не меняет QSR/TON reserve accounting.
 
 ## 5. Buyback
 
