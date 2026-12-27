@@ -36,7 +36,16 @@ Current mechanism to verify:
 | T28-I | Storage decode of legacy state and current state with pending/refund records | Legacy records decode unchanged; current records round-trip with all IDs/status/amounts intact |
 | T28-J | Two or more distinct attempt IDs are delivered for the same claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second entitlement; stale/out-of-order callbacks leave claim amount, status, held TON, and reserves unchanged |
 
-**T28-J status: OPEN — no passing named Acton test yet.** PR #574 adds initial sequential distinct-attempt and superseded-callback regressions; closure still requires green CI, collision/reuse boundary coverage, and trace evidence.
+**T28-J status: OPEN — partial sequential-attempt regression only; no closure claim.** PR #574 adds an initial sequential distinct-attempt/superseded-callback test. The following subcases remain independently OPEN:
+
+| Subcase | Scenario | Status |
+|---|---|---|
+| T28-J1 | Attempt-ID reuse/collision at allocator boundary, including counter wrap or exhaustion; verify no active or historical ID aliases a live claim | **OPEN** |
+| T28-J2 | Corrupted, truncated, or inconsistent persisted attempt/claim storage; verify safe rejection or deterministic recovery without duplicate entitlement or reserve mutation | **OPEN** |
+| T28-J3 | Non-sequential and out-of-order callbacks from multiple distinct attempts, including delayed callback after later attempts have started/completed | **OPEN** |
+| T28-J4 | Concurrent creation/delivery of distinct attempts for one claim; prove exactly one active attempt and one entitlement | **OPEN** |
+
+Do not close T28-J when only the sequential slice in #574 passes. Every subcase above needs a named passing Acton test, full state assertions, and relevant transaction/storage evidence.
 
 ## T-29 — RemoveLiquidity TON leg and LP entitlement
 
@@ -60,7 +69,16 @@ Current mechanism to verify:
 | T29-I | Legacy and current storage decoding with pending removal claims | Old storage decodes; new claim/attempt state round-trips without ABI drift |
 | T29-J | Two or more distinct attempt IDs are delivered for the same removal claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second LP/TON entitlement; stale/out-of-order callbacks leave claim amount, LP accounting, held TON, and reserves unchanged |
 
-**T29-J status: OPEN — no passing named Acton test yet.** PR #574 adds initial sequential distinct-attempt and superseded-callback regressions; closure still requires green CI, collision/reuse boundary coverage, and trace evidence.
+**T29-J status: OPEN — partial sequential-attempt regression only; no closure claim.** PR #574 adds an initial sequential distinct-attempt/superseded-callback test. The following subcases remain independently OPEN:
+
+| Subcase | Scenario | Status |
+|---|---|---|
+| T29-J1 | Attempt-ID reuse/collision at allocator boundary, including counter wrap or exhaustion; verify no active or historical ID aliases a live removal claim | **OPEN** |
+| T29-J2 | Corrupted, truncated, or inconsistent persisted attempt/claim storage; verify safe rejection or deterministic recovery without duplicate LP/TON entitlement or reserve mutation | **OPEN** |
+| T29-J3 | Non-sequential and out-of-order callbacks from multiple distinct attempts, including delayed callback after later attempts have started/completed | **OPEN** |
+| T29-J4 | Concurrent creation/delivery of distinct attempts for one removal claim; prove exactly one active attempt and one LP/TON entitlement | **OPEN** |
+
+Do not close T29-J when only the sequential slice in #574 passes. Every subcase above needs a named passing Acton test, full state assertions, and relevant transaction/storage evidence.
 
 ## Explicit current coverage gap
 
