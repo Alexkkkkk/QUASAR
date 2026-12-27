@@ -1,0 +1,70 @@
+# T-28 / T-29 — adversarial acceptance matrix
+
+Status: **OPEN — evidence gap, not a claim that the current mechanism is absent.**
+
+This document makes the remaining T-28 and T-29 release checks explicit. The current Tolk implementation already contains retryable TON claims, payout-attempt identifiers, authenticated callbacks, and rollback paths. Existing Acton tests cover important first-bounce and retry paths. This matrix targets the residual repeated-bounce, stale/replay, parallelism, accounting, and storage-compatibility cases. Passing emulator tests is necessary but does not replace independent review or deployed adversarial testing.
+
+## Scope and invariant rules
+
+- Contract under test: `tolk/contracts/QuasarDeFi.tolk`.
+- Primary suite: `tolk/tests/quasar-defi.test.tolk`.
+- Do not change contract logic merely to satisfy a test expectation. First establish the expected TON message/bounce semantics from the transaction trace and current implementation.
+- Preserve ABI, storage decoder compatibility, generated artifacts, build hashes, and existing deployment-generation boundaries.
+- Each negative callback test must assert both the rejected/ignored transaction result and unchanged relevant state.
+- Compare balances and reserves using actual amounts delivered/returned by the trace, accounting for TON forwarding and bounce fees. Never assume a bounced amount equals the original send amount.
+
+## T-28 — SwapToQsr / TON refund settlement
+
+Current mechanism to verify:
+- A QSR swap retains pending swap state and payout correlation.
+- A failed QSR payout can return QSR plus fee and let the beneficiary choose a QSR retry or TON refund.
+- A TON refund is represented as a retryable claim and is protected from reserve sweeping.
+- Stale or duplicate callbacks are intended not to mutate state.
+
+### Required adversarial cases
+
+| ID | Scenario | Required assertions |
+|---|---|---|
+| T28-A | First QSR payout fails; beneficiary retries QSR to a new destination; retry succeeds | Same swap economics and QSR entitlement; one successful delivery; pending state closes exactly once |
+| T28-B | First QSR payout fails; beneficiary chooses TON refund; TON payout bounces once; claim is retried successfully | No QSR retry can also settle; TON liability remains claimable; reserve/held balance reconciles |
+| T28-C | TON refund bounces repeatedly across at least two distinct attempt IDs | Each bounce creates/updates only the active claim; amount tracks actual returned TON net of fees; no duplicate entitlement |
+| T28-D | Replay an earlier QSR failure callback after retry has started or completed | Old attempt cannot roll back or replace the newer attempt; all balances and status unchanged |
+| T28-E | Replay an earlier TON bounce after a newer attempt has started or completed | Stale attempt cannot increase claim amount, reopen a completed claim, or alter current attempt |
+| T28-F | Callback with wrong sender, beneficiary, query ID, attempt ID, destination, or amount | Reject or ignore according to protocol; no accounting mutation |
+| T28-G | Two independent users have pending swaps/refunds concurrently | Each callback settles only its own record; no cross-user or cross-swap accounting |
+| T28-H | Owner calls SweepTon while refund liabilities are pending/held | Sweep cannot consume claim liabilities, reserve, or storage/fee floor |
+| T28-I | Storage decode of legacy state and current state with pending/refund records | Legacy records decode unchanged; current records round-trip with all IDs/status/amounts intact |
+
+## T-29 — RemoveLiquidity TON leg and LP entitlement
+
+Current mechanism to verify:
+- QSR payout and TON payout are separately correlated.
+- A bounced TON leg is retained as a retryable claim.
+- QSR-leg failure has a rollback path for LP balance/supply and farm stake.
+
+### Required adversarial cases
+
+| ID | Scenario | Required assertions |
+|---|---|---|
+| T29-A | Remove liquidity; QSR leg succeeds; TON leg bounces; retry to new destination succeeds | LP burn is not repeated; exactly one TON entitlement is delivered; claim closes once |
+| T29-B | TON payout bounces repeatedly across fresh attempt IDs | Same entitlement is retained; amount reflects actual bounced TON net of fees; no duplicate claim |
+| T29-C | Replay old TON bounce after a newer attempt succeeds | Completed claim remains completed; no claim recreation or balance increase |
+| T29-D | Wrong sender, beneficiary, query ID, attempt ID, destination, or amount on bounce/callback | Reject/ignore without changing LP, reserves, claim amount, or payout status |
+| T29-E | Parallel liquidity add/deposit while a removal TON claim is pending | Independent deposit and claim accounting remain correct; no shared-lock or reserve corruption |
+| T29-F | QSR payout fails before successful settlement | Restore LP balance, LP supply, reserves, and the exact prior farm stake once; do not accrue rewards for time incorrectly treated as staked |
+| T29-G | SweepTon while one or more removal claims are held | All held claims and reserve/storage floors remain protected |
+| T29-H | Zero-QSR removal and SwapToTon bounce regressions | Existing zero-QSR and swap-to-TON behavior remains unchanged |
+| T29-I | Legacy and current storage decoding with pending removal claims | Old storage decodes; new claim/attempt state round-trips without ABI drift |
+
+## Evidence required to close
+
+For each case:
+1. Add or identify a named Acton test in `tolk/tests/quasar-defi.test.tolk`.
+2. Assert transaction sender/destination/opcode, success or exit code, and the full relevant state tuple before/after.
+3. For TON bounce cases, capture trace evidence for the actual returned value and attempt correlation.
+4. Run targeted Acton tests, then the complete `cd tolk && acton fmt --check && acton test` suite on pinned Acton.
+5. Run repository build, ABI verification, storage/migration checks, TypeScript/Python suites, and all required CI.
+6. Review changed code, ABI snapshots, storage compatibility, generated hashes, and artifact parity.
+7. Record exact command results and commit SHA here or in the linked PR.
+
+**Do not mark T-28 or T-29 closed based only on the existence of a retry function or a single successful retry test.** Closure requires the applicable matrix above, full CI, and independent security review. No mainnet deployment or real-fund use is authorized by this document.
