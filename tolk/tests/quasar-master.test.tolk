@@ -255,6 +255,36 @@ get fun `test quasar master: signed AI decisions require enabled authority and a
         exitCode: 1230,
     });
 
+    // A decision expiring at the current block time is already expired.
+    val expiresNow = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 6,
+                nonce: 1,
+                validUntil: 1000,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(expiresNow).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+    expect(master.getAiNonce()).toEqual(0);
+    expect(master.getAiSignedDecisionCount()).toEqual(0);
+
     val nonIncreasingNonce = net.send(
         relayer.address,
         createMessage({
