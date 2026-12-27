@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { format, resolveConfig } from "prettier";
 import {
   assertTestnetSupplyMatchesDeployment,
   expectedTestnetSupply,
@@ -28,11 +26,7 @@ test("smoke rejects supply that differs from deployment metadata", () => {
 
 test("explicit expected supply cannot override deployment metadata", () => {
   const metadata = { totalSupply: "2", decimals: 9 };
-  const expected = assertTestnetSupplyMatchesDeployment(
-    2_000_000_000n,
-    metadata,
-    "2000000000",
-  );
+  const expected = assertTestnetSupplyMatchesDeployment(2_000_000_000n, metadata, "2000000000");
   const mismatch = () =>
     assertTestnetSupplyMatchesDeployment(2_000_000_000n, metadata, "1999999999");
 
@@ -41,8 +35,7 @@ test("explicit expected supply cannot override deployment metadata", () => {
 });
 
 test("invalid deployment supply metadata fails closed", () => {
-  const tooPrecise = () =>
-    expectedTestnetSupply({ totalSupply: "2.0000000001", decimals: 9 });
+  const tooPrecise = () => expectedTestnetSupply({ totalSupply: "2.0000000001", decimals: 9 });
   const negative = () => expectedTestnetSupply({ totalSupply: "-2", decimals: 9 });
   const exponent = () => expectedTestnetSupply({ totalSupply: "2e0", decimals: 9 });
   const missingDecimals = () => expectedTestnetSupply({ totalSupply: 2 });
@@ -55,12 +48,4 @@ test("invalid deployment supply metadata fails closed", () => {
   assert.throws(missingDecimals, /decimals must be an integer/);
   assert.throws(missingSupply, /totalSupply is required/);
   assert.throws(unsafeNumber, /safe integer/);
-});
-
-test("temporary Prettier diagnostic", async () => {
-  const path = "tests/testnet_supply.test.ts";
-  const source = await readFile(new URL("./testnet_supply.test.ts", import.meta.url), "utf8");
-  const options = await resolveConfig(path);
-  const formatted = await format(source, { ...options, filepath: path });
-  assert.fail(formatted);
 });
