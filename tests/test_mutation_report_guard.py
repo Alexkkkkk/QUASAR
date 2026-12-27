@@ -65,11 +65,7 @@ def test_empty_master_diff_is_explicitly_not_applicable(tmp_path: Path) -> None:
 
 
 def test_acton_unicode_empty_marker_is_accepted_only_for_empty_scope(tmp_path: Path) -> None:
-    report = (
-        "Changed: 0\nMutants: 0\n"
-        "  ◆ Mutation Score       0.0%\n"
-        "○ No mutation points found.\n"
-    )
+    report = "Changed: 0\nMutants: 0\n  ◆ Mutation Score       0.0%\n○ No mutation points found.\n"
     denied = run_guard(tmp_path, report)
     assert denied.returncode == 1
     assert "zero mutants" in denied.stderr

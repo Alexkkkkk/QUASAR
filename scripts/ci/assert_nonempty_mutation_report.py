@@ -47,10 +47,7 @@ def main() -> int:
 
     mutant_count = int(counts[-1])
     if mutant_count < 1:
-        empty_scope = (
-            re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None
-            and no_points
-        )
+        empty_scope = re.search(r"(?m)^\s*Changed:\s*0\s*$", report) is not None and no_points
         if allow_empty and empty_scope:
             print(
                 "No QuasarMaster source diff in this change; mutation scope is not applicable.",
