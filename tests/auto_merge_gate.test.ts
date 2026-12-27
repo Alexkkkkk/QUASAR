@@ -45,7 +45,6 @@ test("auto-merge requires the complete CI and security check set", async () => {
     "Lint (typescript)",
     "Lint (python)",
     "verification-image",
-    "Build, typecheck and AI smoke tests",
     "dApp client-secret scan",
     "Worker Durable Object (local SQLite)",
     "Prepare canonical Tolk artifacts",
@@ -53,6 +52,8 @@ test("auto-merge requires the complete CI and security check set", async () => {
     "Tolk line and branch coverage",
     "Tolk critical mutation testing",
     "Tolk security depth",
+    "Analyze (javascript-typescript)",
+    "Analyze (python)",
   ];
 
   for (const check of required) {

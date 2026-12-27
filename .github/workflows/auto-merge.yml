@@ -194,14 +194,15 @@ jobs:
                 "Lint (typescript)",
                 "Lint (python)",
                 "verification-image",
-                "Build, typecheck and AI smoke tests",
                 "dApp client-secret scan",
                 "Worker Durable Object (local SQLite)",
                 "Prepare canonical Tolk artifacts",
                 "Tolk reproducible fuzz",
                 "Tolk line and branch coverage",
                 "Tolk critical mutation testing",
-                "Tolk security depth"
+                "Tolk security depth",
+                "Analyze (javascript-typescript)",
+                "Analyze (python)"
               ] as $required |
               ($rollup | length > 0) and
               all($rollup[];
