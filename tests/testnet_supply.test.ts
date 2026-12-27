@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { format, resolveConfig } from "prettier";
 import {
   assertTestnetSupplyMatchesDeployment,
   expectedTestnetSupply,
@@ -53,4 +55,12 @@ test("invalid deployment supply metadata fails closed", () => {
   assert.throws(missingDecimals, /decimals must be an integer/);
   assert.throws(missingSupply, /totalSupply is required/);
   assert.throws(unsafeNumber, /safe integer/);
+});
+
+test("temporary Prettier diagnostic", async () => {
+  const path = "tests/testnet_supply.test.ts";
+  const source = await readFile(new URL("./testnet_supply.test.ts", import.meta.url), "utf8");
+  const options = await resolveConfig(path);
+  const formatted = await format(source, { ...options, filepath: path });
+  assert.fail(formatted);
 });
