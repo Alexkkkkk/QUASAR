@@ -147,6 +147,21 @@ jobs:
           rustup default 1.98.1
           rustc --version
           cargo --version
+      # Reuse only toolchain/dependency build inputs. The cache key is scoped
+      # to the pinned Rust toolchain and Acton lockfiles; PR cache writes remain
+      # isolated by GitHub's cache scope from the protected default branch.
+      - name: Cache pinned Acton Rust and Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git/db
+            ~/.bun/install/cache
+            .quasar-acton/target
+          key: quasar-acton-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
+          restore-keys: |
+            quasar-acton-${{ runner.os }}-rust-1.98.1-
+
       - name: Install native build prerequisites
         run: |
           sudo apt-get update
