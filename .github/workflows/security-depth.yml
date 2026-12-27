@@ -239,7 +239,7 @@ jobs:
             "${mutation_scope[@]}" \
             --mutation-workers "$mutation_workers" \
             --mutation-timeout 120 \
-            --mutation-minimum-percent 0 \
+            --mutation-minimum-percent 10 \
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
 
           python3 ../scripts/ci/assert_nonempty_mutation_report.py \
