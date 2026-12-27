@@ -36,6 +36,8 @@ Current mechanism to verify:
 | T28-I | Storage decode of legacy state and current state with pending/refund records | Legacy records decode unchanged; current records round-trip with all IDs/status/amounts intact |
 | T28-J | Two or more distinct attempt IDs are delivered for the same claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second entitlement; stale/out-of-order callbacks leave claim amount, status, held TON, and reserves unchanged |
 
+**T28-J status: OPEN — no passing named Acton test yet.** PR #574 adds initial sequential distinct-attempt and superseded-callback regressions; closure still requires green CI, collision/reuse boundary coverage, and trace evidence.
+
 ## T-29 — RemoveLiquidity TON leg and LP entitlement
 
 Current mechanism to verify:
@@ -57,6 +59,8 @@ Current mechanism to verify:
 | T29-H | Zero-QSR removal and SwapToTon bounce regressions | Existing zero-QSR and swap-to-TON behavior remains unchanged |
 | T29-I | Legacy and current storage decoding with pending removal claims | Old storage decodes; new claim/attempt state round-trips without ABI drift |
 | T29-J | Two or more distinct attempt IDs are delivered for the same removal claim (including collision/reuse, out-of-order callbacks, and a callback for a superseded attempt) | Exactly one active attempt is accepted; IDs cannot alias or create a second LP/TON entitlement; stale/out-of-order callbacks leave claim amount, LP accounting, held TON, and reserves unchanged |
+
+**T29-J status: OPEN — no passing named Acton test yet.** PR #574 adds initial sequential distinct-attempt and superseded-callback regressions; closure still requires green CI, collision/reuse boundary coverage, and trace evidence.
 
 ## Explicit current coverage gap
 
