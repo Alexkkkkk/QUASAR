@@ -22,7 +22,7 @@ def run_guard(tmp_path: Path, report: str, *args: str) -> subprocess.CompletedPr
 
 def report_with_outcomes(*, survivor_count: int = 1, inventory: bool = True) -> str:
     outcomes = [
-        f"Mutation {index} / 10 — {'SURVIVED' if index > 9 - survivor_count else 'KILLED'}"
+        f"Mutation {index} / 10 — {'SURVIVED' if index > 10 - survivor_count else 'KILLED'}"
         for index in range(1, 11)
     ]
     lines = [
