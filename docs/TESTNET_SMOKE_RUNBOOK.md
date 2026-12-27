@@ -18,14 +18,18 @@ npm run testnet:smoke
 The command reads `website/deployment.json` and verifies:
 
 - `get_jetton_data` returns a non-negative supply that does not exceed
-  `get_max_supply`, plus mintability and the documented owner; an exact supply
-  can be required with `EXPECTED_TESTNET_TOTAL_SUPPLY` when a rehearsal needs
-  that invariant;
+  `get_max_supply`, plus mintability and the documented owner;
+- the raw on-chain supply must exactly match `totalSupply` converted using
+  `decimals` from `website/deployment.json`; missing, malformed, or
+  imprecise metadata fails closed;
 - `get_max_supply` is positive and matches the deployed core contract;
 - `get_wallet_address(owner)` returns a valid workchain-0 wallet address.
 
 The endpoint can be overridden with `TESTNET_RPC_URL`, and the address or owner
 can be overridden with `TESTNET_MASTER_ADDRESS` and `TESTNET_OWNER_ADDRESS`.
+`EXPECTED_TESTNET_TOTAL_SUPPLY` is an additional assertion and must agree with
+the published metadata; it cannot override a mismatch. A supply drift requires
+independent testnet evidence and an explicit metadata update, never a repeated mint.
 
 This verifier is deliberately read-only. A real mint requires a separately
 approved disposable testnet wallet and an explicit broadcast workflow run; it
