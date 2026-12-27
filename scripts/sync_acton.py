@@ -252,7 +252,7 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
             "artifacts": artifact_hashes(generated),
         }
         (generated / "sync-manifest.json").write_text(
-            json.dumps(manifest, indent=2, sort_keys=True) + "\\n"
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n"
         )
         publish(root, generated)
     finally:
