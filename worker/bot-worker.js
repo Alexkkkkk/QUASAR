@@ -609,8 +609,7 @@ async function createGroupInvite(env, chatId, campaign, lang) {
     return send(env, chatId, lang === "en" ? "Could not create an invite link. Check that the bot is an admin." : "Не удалось создать ссылку. Проверьте, что бот назначен администратором группы.");
   }
 }
-async function groupGrowthReport(env, chatId, lang) {
-  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
+async function groupGrowthReport(env, chatId, lang) {  if (!env.CACHE) return send(env, chatId, lang === "en" ? "Storage is unavailable." : "Хранилище недоступно.");
   let members = "n/a";
   try {
     const result = await telegram(env, "getChatMemberCount", { chat_id: chatId });
@@ -1010,3 +1009,203 @@ async function readBodyLimited(request, maxBytes) {
       const error = new Error("request body too large");
       error.status = 413;
       throw error;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
+async function apiRoute(request, env, path) {
+  const origin = request.headers.get("origin") || "";
+  const origins = allowedOrigins(env);
+  if (request.method === "GET" && path === "/api/health") {
+    const headers =
+      origin && origins.has(origin)
+        ? { "access-control-allow-origin": origin, vary: "Origin" }
+        : {};
+    return jsonResponse({ ok: true, ai: Boolean(env.AI?.run) }, 200, headers);
+  }
+  if (!origin || !origins.has(origin)) {
+    return jsonResponse({ error: "origin not allowed" }, 403);
+  }
+  const cors = {
+    ...CORS_HEADERS,
+    "access-control-allow-origin": origin,
+    vary: "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const respond = (data, status = 200, extra = {}) =>
+    jsonResponse(data, status, { ...cors, ...extra });
+  if (request.method !== "POST")
+    return respond({ error: "method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (path !== "/api/ai/chat" && path !== "/api/ai/image" && path !== "/api/ai/insights")
+    return respond({ error: "not found" }, 404);
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > AI_MAX_BODY_BYTES) return respond({ error: "request body too large" }, 413);
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return respond({ error: "content-type must be application/json" }, 415);
+  }
+  if (!env.BOT_TOKEN) return respond({ error: "AI authentication is not configured" }, 503);
+  const identity = await verifyTelegramInitData(
+    request.headers.get("x-telegram-init-data") || "",
+    env.BOT_TOKEN,
+  );
+  if (!identity) return respond({ error: "Open the Mini App in Telegram to use AI." }, 401);
+
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipRetry = takeAiRateLimit(`api:ip:${ip}`, 30);
+  if (ipRetry)
+    return respond({ error: "Too many AI requests from this network. Try again later." }, 429, {
+      "retry-after": String(ipRetry),
+    });
+  const userRetry = takeAiRateLimit(`api:user:${identity.userId}`, 10);
+  if (userRetry)
+    return respond({ error: "AI request limit reached. Try again in a minute." }, 429, {
+      "retry-after": String(userRetry),
+    });
+  if (path === "/api/ai/image") {
+    const imageRetry = takeAiRateLimit(`api:image:${identity.userId}`, 3);
+    if (imageRetry)
+      return respond({ error: "Image generation limit reached. Try again in a minute." }, 429, {
+        "retry-after": String(imageRetry),
+      });
+  }
+  if (path === "/api/ai/insights") {
+    const insightRetry = takeAiRateLimit(`api:insights:${identity.userId}`, 6);
+    if (insightRetry)
+      return respond({ error: "AI insights limit reached. Try again in a minute." }, 429, {
+        "retry-after": String(insightRetry),
+      });
+  }
+  if (!env.AI?.run) return respond({ error: "Workers AI is not configured." }, 503);
+
+  let body;
+  try {
+    const raw = await readBodyLimited(request, AI_MAX_BODY_BYTES);
+    body = JSON.parse(raw);
+  } catch (error) {
+    return respond(
+      { error: error?.status === 413 ? "request body too large" : "invalid JSON body" },
+      error?.status || 400,
+    );
+  }
+  try {
+    if (path === "/api/ai/chat") return respond(await aiChatApi(body, env));
+    if (path === "/api/ai/insights") return respond(await aiInsightsApi(body, env));
+    return respond(await aiImageApi(body, env));
+  } catch (error) {
+    if (error?.status === 400) return respond({ error: error.message }, 400);
+    console.error("ai api failed", error?.message || "unknown error");
+    return respond({ error: "AI service is temporarily unavailable." }, 502);
+  }
+}
+
+function sanitizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => item && (item.role === "user" || item.role === "assistant"))
+    .filter((item) => typeof item.content === "string" && item.content.trim())
+    .slice(-8)
+    .map((item) => ({
+      role: item.role,
+      content: item.content.trim().slice(0, AI_MAX_MESSAGE_LENGTH),
+    }));
+}
+
+async function llm(env, messages) {
+  const result = await env.AI.run(AI_MODELS.chat, { messages, max_tokens: AI_MAX_TOKENS });
+  const response =
+    typeof result === "string" ? result : result?.response || result?.result?.response;
+  if (typeof response !== "string" || !response.trim()) throw new Error("empty AI response");
+  return response.trim();
+}
+
+async function aiChatApi(body, env) {
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
+  if (prompt.length > AI_MAX_MESSAGE_LENGTH)
+    throw Object.assign(new Error("prompt too long"), { status: 400 });
+  const messages = [
+    { role: "system", content: AI_SYSTEM_PROMPTS.ru },
+    ...sanitizeHistory(body?.messages),
+    { role: "user", content: prompt },
+  ];
+  return { reply: await llm(env, messages) };
+}
+
+async function aiImageApi(body, env) {
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt) throw Object.assign(new Error("prompt is required"), { status: 400 });
+  if (prompt.length > 900) throw Object.assign(new Error("prompt too long"), { status: 400 });
+  const result = await env.AI.run(AI_MODELS.image, { prompt, steps: 4 });
+  if (typeof result?.image !== "string" || !result.image)
+    throw new Error("model returned no image");
+  return { image: `data:image/jpeg;base64,${result.image}` };
+}
+
+function sanitizeMetrics(raw) {
+  if (typeof raw !== "object" || raw === null) return "";
+  const pick = (value, max = 120) =>
+    typeof value === "string" ? value.trim().slice(0, max) : "";
+  const lines = [
+    `Snapshot time: ${pick(raw.fetchedAt) || "unknown"} (UTC)`,
+    `Pool TON reserve: ${pick(raw.tonReserve) || "н/д"}`,
+    `Pool QSR reserve: ${pick(raw.qsrReserve) || "н/д"}`,
+    `LP supply: ${pick(raw.lpSupply) || "н/д"}`,
+    `Farming staked QSR: ${pick(raw.farmStaked) || "н/д"}`,
+    `Data stale: ${raw.stale === true ? "yes" : "no"}`,
+  ];
+  if (typeof raw.balances === "object" && raw.balances !== null) {
+    for (const [name, entry] of Object.entries(raw.balances).slice(0, 8)) {
+      if (typeof entry !== "object" || entry === null) continue;
+      lines.push(
+        `${name}: TON=${pick(entry.ton, 40) || "н/д"} QSR=${pick(entry.qsr, 40) || "н/д"}${
+          entry.error ? ` error=${pick(entry.error, 80)}` : ""
+        }`,
+      );
+    }
+  }
+  return lines.join("\n");
+}
+
+async function aiInsightsApi(body, env) {
+  const metrics = sanitizeMetrics(body?.metrics);
+  if (!metrics)
+    throw Object.assign(new Error("metrics payload is required"), { status: 400 });
+  const messages = [
+    { role: "system", content: AI_INSIGHTS_PROMPT },
+    { role: "user", content: metrics },
+  ];
+  const insight = await llm(env, messages);
+  return { insight, generatedAt: new Date().toISOString() };
+}
+
+async function enforceBotAiLimit(env, chatId, lang, operation, maxPerMinute) {
+  const generalRetry = takeAiRateLimit(`bot:all:${chatId}`, 12);
+  const operationRetry = takeAiRateLimit(`bot:${operation}:${chatId}`, maxPerMinute);
+  const retry = Math.max(generalRetry, operationRetry);
+  if (!retry) return true;
+  await send(
+    env,
+    chatId,
+    lang === "en"
+      ? "AI request limit reached. Please try again in a minute."
+      : "Слишком много запросов к AI. Попробуйте через минуту.",
+  );
+  return false;
+}
+
+async function aiChatCommand(env, chatId, prompt, lang) {
+  const value = String(prompt || "")
+    .trim()
+    .slice(0, AI_MAX_MESSAGE_LENGTH);
+  if (!value) {
+    return send(
+      env,
+      chatId,
