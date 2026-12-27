@@ -41,16 +41,19 @@ unreleased `trunk` build without a separate toolchain-upgrade review.
 Acton 1.2.1 includes a persistent, content-addressed Tolk build cache. Its cache
 keys include the linked compiler version and commit, compilation settings, and
 requested artifacts; source dependencies are re-hashed before reuse. QUASAR's
-canonical build intentionally compiles in a temporary staging directory so
-incomplete artifacts cannot replace the last verified generation. That staging
-used to discard Acton's `build/cache` on every run, preventing cache reuse.
+canonical build compiles in the stable, project-local staging directory
+`tolk/build/staging` so incomplete artifacts cannot replace the last verified
+generation. A fixed staging path is important because Acton's cache keys include
+the normalized source path as well as compiler identity and build settings.
+The staging directory is cleaned after each run and recreated at the same path;
+this keeps cache keys stable without retaining generated outputs.
 
-`scripts/sync_acton.py` now links only the staged `build/cache` directory to
-the project-local `tolk/build/cache`. Generated ABI/BoC/Fift/wrapper outputs
-remain isolated in the temporary stage and are still atomically published only
-after all checks pass. The persistent cache path must be a real directory, not
-a symlink. Offline unit tests verify reuse between stages and reject a
-symlinked cache target.
+`scripts/sync_acton.py` links only the staged `build/cache` directory to the
+project-local `tolk/build/cache`. Generated ABI/BoC/Fift/wrapper outputs remain
+isolated in the staging tree and are still atomically published only after all
+checks pass. The persistent cache path must be a real directory, not a symlink.
+Offline unit tests verify reuse between stages and reject a symlinked cache
+target.
 
 The upstream `trunk` channel is tracked separately from the immutable stable
 pin. At the time of this update, upstream publishes a `trunk` pre-release built
