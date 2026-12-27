@@ -187,21 +187,28 @@ the relaying wallet can be a hot address with no privileges.
 | Item | Value |
 | --- | --- |
 | Message | `AISignedDecision`, explicit opcode `0x7a1e5c01` |
-| Signed cell | `domain(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
+| Signed cell | `domain(32) ‖ contractAddress(267) ‖ networkGlobalId(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
 | Domain tag | `0x51a5c3d2` (`AI_DECISION_DOMAIN`) |
 | Actions | `0` heartbeat, `1` setBurnShare (0..100), `2` pause (unpause needs `aiFullAutonomy`) |
-| Replay guard | strictly increasing `nonce` **and** `validUntil` expiry |
+| Replay guard | exact target contract address, TON `GLOBALID`, strictly increasing `nonce`, and `validUntil` expiry |
 | Key management | `SetAiOracleKey` / `ClearAiOracleKey`, owner-only; no key ⇒ `No oracle key` |
 
 ```bash
 npm run oracle:keygen -- --out ./oracle-private-key.json
+export ORACLE_CONTRACT_ADDRESS='<exact QuasarMaster address>'
+export ORACLE_NETWORK_GLOBAL_ID='-3' # mainnet: -239; testnet: -3
 npm run oracle:sign -- setBurnShare 70 <next_nonce> 600
 ```
 
 The keygen command requires an explicit new output path and creates the private
 file with mode `0600`; do not commit it or paste its contents into chat, logs,
-or CI. The signing command is local: it prints a body for a human-controlled
-relay and does not submit a transaction.
+or CI. The signing command is local: it requires the exact target contract address and
+the network's signed ConfigParam 19 / `GLOBALID`, prints a body for a
+human-controlled relay, and does not submit a transaction. The address and
+network ID are part of the signed preimage; omitting either fails closed. This
+changes the signature preimage, not the `AiSignedDecision` message ABI or
+contract storage layout. Signatures created with the previous preimage are
+invalid and must not be relayed.
 
 **Nonce handling is operationally significant.** Before signing, read the
 current `get_ai_nonce()` value from the target Master and use a strictly
@@ -211,13 +218,11 @@ nonce 1 is rejected on-chain with exit code 1230. Never reuse a nonce; coordinat
 signers so concurrent operators cannot issue the same next nonce. The contract
 stores the accepted nonce only after signature verification.
 
-The signing lane now enforces a hard 600-second maximum TTL on both sides:
-`QuasarMaster` rejects decisions whose `validUntil` is expired or more than 600
-seconds in the future, and `runSignCommand` rejects TTL values outside 1..600.
-The contract also requires AI mode to be enabled before accepting a signed
-decision. This is a replay/authorization freshness bound, not a substitute for
-key rotation, governance review, or monitoring. `validUntil` remains a uint32
-Unix timestamp.
+The default signing TTL is 600 seconds. The contract rejects both expired decisions
+and decisions whose `validUntil` exceeds `blockchain.now() + 600` seconds. The
+CLI enforces the same 1–600 second window before signing, so the off-chain and
+on-chain policy boundaries match. `validUntil` remains a uint32 Unix timestamp;
+the signed cell builder checks its wire range before signing.
 
 The signed route is not the entire legacy AI surface. The legacy direct AI
 receivers still authorize by configured sender address; do not infer that every

@@ -27,7 +27,7 @@
  * the test suite can run with no network access.
  */
 
-import { beginCell, Cell } from "@ton/core";
+import { Address, beginCell, Cell } from "@ton/core";
 import {
   getSecureRandomBytes,
   keyPairFromSeed,
@@ -365,7 +365,7 @@ export function createGrokProvider(
  * The bounded vocabulary the on-chain risk controls understand. A model may
  * only ever produce one of these; anything else is a malformed decision.
  */
-export const ORACLE_ACTIONS = ["hold", "buyback", "distribute", "pause"] as const;
+export const ORACLE_ACTIONS = ["hold", "rebalance", "buyback", "distribute", "pause"] as const;
 export type OracleAction = (typeof ORACLE_ACTIONS)[number];
 
 export type OracleDecision = {
@@ -392,6 +392,7 @@ export function oracleDecisionSystemPrompt(): string {
     '  "confidence": number 0-1',
     `  "rationale": string, at most ${MAX_RATIONALE_LENGTH} characters`,
     "When deterministic signal analysis is supplied, do not understate its risk score.",
+    'Use "rebalance" only to recommend a measured, bounded increase in burn share; do not provide numeric targets.',
     'If the data is insufficient, use action "hold", a low confidence, and say what is missing.',
   ].join("\n");
 }
@@ -526,13 +527,21 @@ function decisionBlockedBySignals(signalAnalysis: OracleSignalAnalysis): OracleD
     signalAnalysis.blockers.length > 0
       ? signalAnalysis.blockers.join("; ")
       : `signal status is ${signalAnalysis.status}`;
+  const criticalRisk =
+    signalAnalysis.status === "ready" &&
+    signalAnalysis.riskScore !== null &&
+    signalAnalysis.riskScore >= 85 &&
+    signalAnalysis.confidence >= 0.9;
   return {
-    action: "hold",
-    // Unknown/incomplete telemetry is represented conservatively as the
-    // maximum score; signalAnalysis.riskScore remains null when unmeasurable.
+    // A severe, fresh, high-confidence deterministic signal can request a
+    // one-way pause without waiting for model inference. Unknown/stale data
+    // still fails closed as hold.
+    action: criticalRisk ? "pause" : "hold",
     riskScore: signalAnalysis.riskScore ?? 100,
-    confidence: 0,
-    rationale: `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
+    confidence: criticalRisk ? signalAnalysis.confidence : 0,
+    rationale: criticalRisk
+      ? `Deterministic critical-risk gate authorized an emergency pause: ${reasons}.`
+      : `Deterministic risk gate blocked inference: ${reasons}. Human review required.`,
     signalAnalysis,
   };
 }
@@ -551,8 +560,20 @@ export const AI_DECISION_DOMAIN = 0x51a5c3d2;
 /** Explicit message opcode of `AiSignedDecision` in tolk/contracts/QuasarMaster.tolk. */
 export const SIGNED_DECISION_OPCODE = 0x7a1e5c01;
 
-/** Must match MAX_AI_DECISION_TTL_SECONDS in QuasarMaster.tolk. */
-export const MAX_AI_DECISION_TTL_SECONDS = 600;
+/** On-chain maximum validity window for a signed AI decision. */
+export const MAX_SIGNED_DECISION_TTL_SECONDS = 600;
+
+export function validateSignedDecisionTtl(ttlSeconds: number): void {
+  if (
+    !Number.isInteger(ttlSeconds) ||
+    ttlSeconds < 1 ||
+    ttlSeconds > MAX_SIGNED_DECISION_TTL_SECONDS
+  ) {
+    throw new OracleConfigError(
+      `signed decision TTL must be an integer from 1 to ${MAX_SIGNED_DECISION_TTL_SECONDS} seconds`,
+    );
+  }
+}
 
 export const SIGNED_ORACLE_ACTIONS = {
   heartbeat: 0,
@@ -560,6 +581,13 @@ export const SIGNED_ORACLE_ACTIONS = {
   pause: 2,
 } as const;
 export type SignedOracleAction = keyof typeof SIGNED_ORACLE_ACTIONS;
+
+export type SignedDecisionDomain = {
+  /** Exact target QuasarMaster address; prevents cross-contract signature replay. */
+  contractAddress: Address;
+  /** TON ConfigParam 19 / GLOBALID; prevents cross-network signature replay. */
+  networkGlobalId: number;
+};
 
 export type SignedDecisionArgs = {
   queryId: bigint;
@@ -575,6 +603,37 @@ export type SignedDecisionArgs = {
 
 const U64_MAX = (1n << 64n) - 1n;
 const U256_MAX = (1n << 256n) - 1n;
+
+function requireInt32(value: number, label: string): number {
+  if (!Number.isInteger(value) || value < -0x8000_0000 || value > 0x7fff_ffff) {
+    throw new OracleConfigError(`${label} must be a signed int32`);
+  }
+  return value;
+}
+
+function resolveSignedDecisionDomain(env: NodeJS.ProcessEnv): SignedDecisionDomain {
+  const rawAddress = env.ORACLE_CONTRACT_ADDRESS?.trim();
+  if (!rawAddress) {
+    throw new OracleConfigError(
+      "missing ORACLE_CONTRACT_ADDRESS — set the exact QuasarMaster address",
+    );
+  }
+  let contractAddress: Address;
+  try {
+    contractAddress = Address.parse(rawAddress);
+  } catch {
+    throw new OracleConfigError("ORACLE_CONTRACT_ADDRESS must be a valid TON address");
+  }
+  const rawGlobalId = env.ORACLE_NETWORK_GLOBAL_ID?.trim();
+  if (!rawGlobalId) {
+    throw new OracleConfigError(
+      "missing ORACLE_NETWORK_GLOBAL_ID — set TON ConfigParam 19 / GLOBALID",
+    );
+  }
+  const networkGlobalId = Number(rawGlobalId);
+  requireInt32(networkGlobalId, "ORACLE_NETWORK_GLOBAL_ID");
+  return { contractAddress, networkGlobalId };
+}
 
 function requireUint(value: bigint, max: bigint, label: string): bigint {
   if (value < 0n || value > max) {
@@ -604,11 +663,15 @@ export function resolveSignedAction(action: SignedOracleAction | number): number
 
 /**
  * The exact cell whose hash is signed:
- *   domain(32) queryId(64) nonce(64) validUntil(32) action(8) value(16) payloadHash(256)
+ *   domain(32) contractAddress(267) networkGlobalId(32) queryId(64) nonce(64)
+ *   validUntil(32) action(8) value(16) payloadHash(256)
  * Reordering or adding a field here breaks signature verification on-chain —
  * tests/ai_oracle_signed.test.ts round-trips both sides.
  */
-export function buildSignedDecisionCell(args: SignedDecisionArgs): Cell {
+export function buildSignedDecisionCell(
+  args: SignedDecisionArgs,
+  domain: SignedDecisionDomain,
+): Cell {
   const action = resolveSignedAction(args.action);
   const value = args.value;
   if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
@@ -620,8 +683,11 @@ export function buildSignedDecisionCell(args: SignedDecisionArgs): Cell {
     );
   }
   const payloadHash = requireUint(args.payloadHash ?? 0n, U256_MAX, "payloadHash");
+  const networkGlobalId = requireInt32(domain.networkGlobalId, "networkGlobalId");
   return beginCell()
     .storeUint(AI_DECISION_DOMAIN, 32)
+    .storeAddress(domain.contractAddress)
+    .storeInt(networkGlobalId, 32)
     .storeUint(requireUint(args.queryId, U64_MAX, "queryId"), 64)
     .storeUint(requireUint(args.nonce, U64_MAX, "nonce"), 64)
     .storeUint(args.validUntil, 32)
@@ -640,12 +706,16 @@ export type SignedDecision = {
   body: Cell;
 };
 
-/** Build and sign one decision with the oracle's Ed25519 key. */
-export function signOracleDecision(args: SignedDecisionArgs, keyPair: KeyPair): SignedDecision {
+/** Build and sign one decision with the oracle's Ed25519 key and explicit network domain. */
+export function signOracleDecision(
+  args: SignedDecisionArgs,
+  keyPair: KeyPair,
+  domain: SignedDecisionDomain,
+): SignedDecision {
   if (!keyPair?.secretKey) {
     throw new OracleConfigError("signing requires an Ed25519 key pair (seed or secret key)");
   }
-  const payload = buildSignedDecisionCell(args);
+  const payload = buildSignedDecisionCell(args, domain);
   const hash = payload.hash();
   // TON verifies an Ed25519 signature over the 256-bit cell hash (CHKSIGNU),
   // which is exactly `sign(cell.hash(), secretKey)`.
@@ -815,6 +885,8 @@ export async function main(
 }
 
 export const ORACLE_SIGNING_KEY_ENV = "ORACLE_SIGNING_KEY";
+export const ORACLE_CONTRACT_ADDRESS_ENV = "ORACLE_CONTRACT_ADDRESS";
+export const ORACLE_NETWORK_GLOBAL_ID_ENV = "ORACLE_NETWORK_GLOBAL_ID";
 
 /**
  * Map a CLI token to a signed action. A bare number is accepted so the operator
@@ -912,7 +984,7 @@ export async function runSignCommand(
   const actionToken = argv[0];
   if (!actionToken) {
     stderr(
-      "usage: npm run oracle:sign -- <heartbeat|setBurnShare|pause> <value> [nonce] [ttlSeconds]",
+      "usage: ORACLE_CONTRACT_ADDRESS=<address> ORACLE_NETWORK_GLOBAL_ID=<id> npm run oracle:sign -- <heartbeat|setBurnShare|pause> <value> [nonce] [ttlSeconds]",
     );
     return 2;
   }
@@ -934,18 +1006,18 @@ export async function runSignCommand(
     const action = parseSignedActionArg(actionToken);
     const value = Number(argv[1] ?? "0");
     const nonce = BigInt(argv[2] ?? env.ORACLE_NONCE ?? "1");
-    const ttl = Number(argv[3] ?? String(MAX_AI_DECISION_TTL_SECONDS));
-    if (!Number.isInteger(ttl) || ttl < 1 || ttl > MAX_AI_DECISION_TTL_SECONDS) {
-      throw new OracleConfigError(
-        `ttlSeconds must be an integer in range 1..${MAX_AI_DECISION_TTL_SECONDS}`,
-      );
-    }
+    const ttl = Number(argv[3] ?? "600");
+    validateSignedDecisionTtl(ttl);
     const nowMs = deps.nowMs ?? Date.now();
-    const nowSeconds = Math.floor(nowMs / 1000);
     const queryId = BigInt(env.ORACLE_QUERY_ID ?? String(nowMs));
-    const validUntil = nowSeconds + ttl;
+    const validUntil = Math.floor(nowMs / 1000) + ttl;
+    const domain = resolveSignedDecisionDomain(env);
 
-    const signed = signOracleDecision({ queryId, nonce, validUntil, action, value }, keyPair);
+    const signed = signOracleDecision(
+      { queryId, nonce, validUntil, action, value },
+      keyPair,
+      domain,
+    );
     stdout(
       JSON.stringify(
         {
@@ -957,6 +1029,8 @@ export async function runSignCommand(
           domain: `0x${AI_DECISION_DOMAIN.toString(16)}`,
           opcode: `0x${SIGNED_DECISION_OPCODE.toString(16)}`,
           signerPublicKey: publicKeyToUint256(keyPair).toString(),
+          contractAddress: domain.contractAddress.toRawString(),
+          networkGlobalId: domain.networkGlobalId,
           payloadHash: signed.payloadHashHex,
           signature: signed.signatureHex,
           bodyBase64: signed.body.toBoc().toString("base64"),

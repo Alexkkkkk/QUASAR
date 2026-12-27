@@ -37,7 +37,7 @@
     "oracle:sign": "tsx scripts/ai_oracle.ts sign",
     "oracle:signals:test": "node --import tsx --test tests/oracle_signals.test.ts tests/ai_oracle_signals.test.ts",
     "oracle:smoke": "tsx scripts/ai_oracle.ts",
-    "oracle:test": "node --import tsx --test tests/ai_oracle.test.ts",
+    "oracle:test": "node --import tsx --test tests/ai_oracle.test.ts tests/ai_oracle_signed.test.ts",
     "pins:check": "tsx scripts/sync_action_pins.ts --check",
     "pins:sync": "tsx scripts/sync_action_pins.ts",
     "security:check": "tsx scripts/security_check.ts",
