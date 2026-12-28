@@ -93,7 +93,7 @@ Exact messages, opcodes, fields and getters are defined by the Tolk sources and 
 | [`scripts/`](scripts/) | Build, artifact synchronization, ABI checks, deployment and off-chain tools. |
 | [`tests/`](tests/) | Repository Node.js and Python tests. |
 | [`docs/`](docs/) | ABI, operational runbooks, specifications and historical material. |
-| [`website/`](website/) | Static TON Connect UI and tracked Git deployment config; only the core testnet deployment is published. |
+| [`website/`](website/) | Static TON Connect UI and tracked Git deployment config; publishes testnet addresses for `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock`. |
 | [`examples/`](examples/) | Standalone educational Acton projects; excluded from the QUASAR build. |
 | [`integrations/minter-tasks/`](integrations/minter-tasks/) | Separate web app with its own `package.json`, lockfile and license. |
 | [`.github/workflows/`](.github/workflows/) | CI, tests, security checks, Pages and manually gated deployment workflows. |
@@ -142,7 +142,7 @@ After `setup-toolchain.sh`, add the CLI to the current shell's `PATH`: `source $
 | `npm run test:tolk` | Run Acton emulator tests directly. |
 | `npm run test:tolk:fuzz` | Fuzz suite with the pinned seed `20261024`. |
 | `npm run test:tolk:coverage` | Coverage run with a 50% minimum. |
-| `npm run test:tolk:mutation` | Critical mutation run for `QuasarMaster`; the configured minimum caught-mutation rate is `0%`, so the result is not a quality threshold. |
+| `npm run test:tolk:mutation` | Diagnostic critical mutation run for `QuasarMaster`; the `0%` floor is not a quality gate or security sign-off. |
 | `npm run test:tolk:gas` / `npm run test:tolk:gas:check` | Write / verify the gas snapshot. |
 
 ### ABI, security and release checks
@@ -171,7 +171,7 @@ The Dockerfile builds a verification image and runs deployment preflight. [`depl
 
 ## Deployment and security
 
-The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) now publishes the confirmed `QuasarDeFi` and `QuasarAdminTimelock` module addresses with their transaction hashes; `QuasarWallet` remains unpublished because this evidence pack does not establish its activation transaction. No mainnet addresses exist.
+The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) publishes testnet addresses for `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock`. The `QuasarDeFi` and `QuasarAdminTimelock` entries include confirmed transaction hashes; the `QuasarMasterCore` entry does not include an activation transaction hash. `QuasarWallet` is intentionally omitted because its activation transaction is not established by the evidence pack. No mainnet addresses exist.
 
 Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
 
