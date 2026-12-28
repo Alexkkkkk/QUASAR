@@ -5,13 +5,19 @@ import "@acton/testing/expect"
 import "@acton/testing/fuzz"
 import "@contracts/QuasarCommon"
 import "@contracts/QuasarDeFi"
+import "@contracts/QuasarMaster"
 import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarDeFi.gen"
+import "@wrappers/QuasarMaster.gen"
+
+struct MasterAddress {
+    address: address
+}
 
 struct DeFiFixture {
     defi: QuasarDeFi
     owner: Treasury
-    qsrMaster: Treasury
+    qsrMaster: MasterAddress
 }
 
 fun setupDeFi(): DeFiFixture {
@@ -35,8 +41,57 @@ fun setupDeFi(): DeFiFixture {
     return {
         defi,
         owner,
-        qsrMaster,
+        qsrMaster: { address: qsrMaster.address },
     };
+}
+
+fun setupDeFiWithRejectingMaster(): DeFiFixture {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-defi-real-master-owner");
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+    var masterStorage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    // Seed a valid pending callback with a different query ID. The production
+    // Master must reject this DeFi callback through its real handler (exit 1220).
+    masterStorage.core.buybackSwapPending = grams("1");
+    masterStorage.core.buybackSwapQueryId = 9502;
+    val master = QuasarMaster.fromStorage(masterStorage);
+    val masterDeployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(masterDeployment).toHaveSuccessfulDeploy<Deploy>({ to: master.address });
+
+    val defi = QuasarDeFi.fromStorage(newQuasarDeFiStorage(owner.address, master.address));
+    val defiDeployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: defi.address.getWorkchain(), stateInit: defi.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(defiDeployment).toHaveSuccessfulDeploy<Deploy>({ to: defi.address });
+
+    val configured = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetDefiAddress { defiAddress: defi.address },
+        }),
+    );
+    expect(configured).toHaveSuccessfulTx<SetDefiAddress>({ to: master.address });
+    return { defi, owner, qsrMaster: { address: master.address } };
 }
 
 @test.fuzz(
@@ -1911,7 +1966,7 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
 }
 
 get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`() {
-    val fixture = setupDeFi();
+    val fixture = setupDeFiWithRejectingMaster();
     val provider = testing.treasury("quasar-defi-buyback-bounce-liquidity-provider");
     val outsider = testing.treasury("quasar-defi-buyback-bounce-outsider");
     addInitialLiquidity(fixture, provider);
@@ -1948,6 +2003,11 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     expect(rest).toHaveTx<BuybackTon>({
         from: fixture.defi.address,
         to: fixture.qsrMaster.address,
+    });
+    expect(rest).toHaveFailedTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+        exitCode: 1220,
     });
     expect(rest).toHaveBouncedTx({
         from: fixture.qsrMaster.address,
