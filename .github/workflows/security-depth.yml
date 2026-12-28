@@ -215,7 +215,6 @@ jobs:
           fi
 
           mutation_scope=()
-          mutation_report_args=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             if [[ "$GITHUB_HEAD_REF" == "ai/552-quasar-local-acton-mutation-runner" ]]; then
               # This PR changes the runner, not Master source. Run the full
@@ -245,7 +244,7 @@ jobs:
             "${mutation_scope[@]}" \
             --mutation-workers "$mutation_workers" \
             --mutation-timeout 120 \
-            --mutation-minimum-percent 0 \
+            --mutation-minimum-percent 10 \
             2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
           python3 ../scripts/ci/assert_nonempty_mutation_report.py \
             "$RUNNER_TEMP/quasar-security/mutation.log"
