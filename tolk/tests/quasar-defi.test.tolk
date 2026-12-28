@@ -91,7 +91,11 @@ fun setupDeFiWithRejectingMaster(): DeFiFixture {
         }),
     );
     expect(configured).toHaveSuccessfulTx<SetDefiAddress>({ to: master.address });
-    return { defi, owner, qsrMaster: { address: master.address } };
+    return {
+        defi,
+        owner,
+        qsrMaster: { address: master.address },
+    };
 }
 
 @test.fuzz(
