@@ -1962,6 +1962,19 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     expect(returnedTon > 0).toBeTrue();
     expect(returnedTon < quote.tonOut).toBeTrue();
     expect(afterBounce.tonReserve).toEqual(beforePool.tonReserve - quote.tonOut + returnedTon);
+
+    // Reuse the original callback payload only for duplicate/forgery negative
+    // paths; the first accounting transition above came from the real trace.
+    val bounced = bouncedDeFiCallback(
+        fixture.defi,
+        beginCell()
+            .storeUint(0x2c7e91a4, 32)
+            .storeUint(queryId, 64)
+            .storeCoins(quote.tonOut as coins)
+            .storeCoins(qsrIn)
+            .endCell(),
+        returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
