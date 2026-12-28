@@ -922,3 +922,26 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
   - Изменение: контракт принимает `validUntil` только в диапазоне `[now, now + 600]` секунд; CLI подписывает только TTL `1..600` секунд (default 600). Добавлен тест отказа для TTL 601 секунду и unit-тест границ signer.
   - Приёмка: pinned Acton 1.2.1 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
   - Источники: [TON security best practices](https://docs.ton.org/contract-dev/techniques/security), [Tolk message handling](https://docs.ton.org/tolk/features/message-handling).
+
+
+- [~] **T-44 Buyback bounce accounting must credit only TON actually returned after bounce fees.**
+  - Файлы: `tolk/contracts/QuasarDeFi.tolk:onBouncedMessage`,
+    `tolk/tests/quasar-defi.test.tolk`, `docs/DEFI_BOUNCE_VALIDATION.md`.
+  - Проблема: bounced `BuybackTon` body сохраняет номинальный outbound amount,
+    но фактически возвращённое значение меньше из-за bounce/network fees.
+    Восстановление reserve по body amount создаёт завышенный TON credit.
+  - Исправление в этой ветке: все tombstone/current/previous buyback recovery
+    paths зачисляют только `in.valueCoins`; bounce отвергается, если returned
+    value превышает номинал из body. Fee accumulator откатывается один раз.
+    Acton trace разворачивает Master с намеренно несовпадающим pending query ID,
+    исполняет настоящий outbound `BuybackTon`, отказ Master и emulator-generated
+    bounce; тест проверяет reserve delta, returned TON ниже номинала, fee rollback,
+    replay и forged callback.
+  - Приёмка остаётся открытой до pinned Acton CI, полного Master/DeFi mutation
+    inventory, MuTON review, ABI/build-hash parity и независимого security review.
+    Изменения Tolk меняют code hashes и derived addresses нового поколения;
+    public message/getter ABI и storage layout должны остаться совместимыми.
+    Не выполнять deployment, address publication или live transaction.
+  - Источники: [TON message handling](https://docs.ton.org/tolk/features/message-handling),
+    [TON internal messages](https://docs.ton.org/foundations/messages/internal),
+    [TON transaction phases](https://docs.ton.org/foundations/phases).
