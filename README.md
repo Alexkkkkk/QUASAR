@@ -122,12 +122,13 @@ cd QUASAR
 npm ci
 python3 -m pip install -r requirements.txt
 ./scripts/setup-toolchain.sh
+source "$HOME/.acton/bin/env"
 npm test
 ```
 
 `setup-toolchain.sh` устанавливает закреплённый Acton и инициализирует его стандартную библиотеку. Команда `npm run acton:init` обновляет только стандартную библиотеку Acton. Версия CLI закреплена в `tolk/Acton.toml`; команда её не переписывает и не подменяет CLI. `npm test` включает сборку Tolk (вместе с Acton tests), source-level security checks, Node.js и Python suites. Для отдельного прямого запуска эмуляторных тестов используйте `npm run test:tolk`.
 
-После `setup-toolchain.sh` добавьте CLI в `PATH` текущей оболочки: `source $HOME/.acton/bin/env`. Без этого шага `npm test` на чистом checkout завершается ошибкой `acton: command not found` — установщик не правит `PATH` и не перезапускает оболочку. CI добавляет этот путь отдельным шагом, поэтому локальный прогон нужно повторить вручную.
+Установщик не меняет `PATH` и не перезапускает оболочку. Команда выше добавляет закреплённый Acton CLI в `PATH` текущей оболочки. Если позже откроете новую оболочку, перед использованием Acton или запуском `npm test` повторите `source "$HOME/.acton/bin/env"`. В CI этот путь настраивается отдельным шагом.
 
 ## Команды
 
