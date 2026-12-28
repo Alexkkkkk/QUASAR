@@ -100,7 +100,6 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git/db
-            ~/.cargo/bin
             ~/.bun/install/cache
             .quasar-acton/target/release
           key: quasar-acton-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
@@ -192,7 +191,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .mutation-cache/session.jsonl
-          key: quasar-critical-mutation-v1-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-${{ hashFiles('tolk/**/*.tolk', 'tolk/**/acton.toml') }}
+          key: quasar-critical-mutation-v1-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-${{ hashFiles('.github/workflows/security-depth.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml') }}
 
       - name: Validate restored critical mutation session
         if: steps.mutation-cache.outputs.cache-hit == 'true'
