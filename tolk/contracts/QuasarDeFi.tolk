@@ -928,7 +928,7 @@ const QSR_BUYBACK_MARKER = 0x5f4a3b21
 // is a read-only backstop for a lost acknowledgement: it never moves pool assets,
 // and its TON query envelope and fee budget are funded by the caller.
 const QSR_SWAP_TIMEOUT = 3600
-const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
+const DEFI_ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 const DEFI_DAY_YEAR = 31536000
 const TON_CLAIM_CALL_MIN_VALUE: coins = 50000000
 const TON_CLAIM_FEE_RESERVE: coins = 10000000
@@ -2095,18 +2095,18 @@ fun onInternalMessage(in: InMessage) {
         CancelPoolOwner => {
             var s = QuasarDeFiStorage.load();
             assert (in.senderAddress == s.owner) throw 1182;
-            s.pendingOwner = ZERO_ADDRESS;
+            s.pendingOwner = DEFI_ZERO_ADDRESS;
             s.ownerTransferAt = 0;
             s.save();
         }
         AcceptPoolOwner => {
             var s = QuasarDeFiStorage.load();
             assert (
-                s.pendingOwner != ZERO_ADDRESS && in.senderAddress == s.pendingOwner
+                s.pendingOwner != DEFI_ZERO_ADDRESS && in.senderAddress == s.pendingOwner
             ) throw 1183;
             assert (blockchain.now() >= s.ownerTransferAt) throw 1184;
             s.owner = s.pendingOwner;
-            s.pendingOwner = ZERO_ADDRESS;
+            s.pendingOwner = DEFI_ZERO_ADDRESS;
             s.ownerTransferAt = 0;
             s.save();
         }
@@ -2393,7 +2393,7 @@ get fun tonPayoutClaim(claimId: uint64): TonPayoutClaimInfo {
     val claim = tonPayoutOf(QuasarDeFiStorage.load().pendingTonPayouts, claimId as int257);
     if (claim == null) {
         return TonPayoutClaimInfo {
-            beneficiary: ZERO_ADDRESS,
+            beneficiary: DEFI_ZERO_ADDRESS,
             amount: 0,
             status: 0,
             activeAttemptId: 0,
