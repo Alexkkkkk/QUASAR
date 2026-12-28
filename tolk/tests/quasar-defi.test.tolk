@@ -2527,7 +2527,6 @@ get fun `test quasar defi: legacy v1 and v2 storage normalize into the swap regi
     });
 }
 
-
 get fun `test quasar defi: emulator-generated TON payout bounce records net returned value`() {
     val fixture = setupDeFi();
     val liquidityProvider = testing.treasury("quasar-defi-real-bounce-liquidity");
