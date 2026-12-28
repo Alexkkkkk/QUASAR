@@ -180,6 +180,10 @@ Staking, vesting и referral targets не подтверждены в testnet. �
 
 Никогда не добавляйте в Git seed-фразы, приватные ключи, `.env` или реальные deployment state. Уязвимости сообщайте приватно по правилам [`SECURITY.md`](SECURITY.md), а не через публичный issue.
 
+## Анализ безопасности
+
+- [Инструменты анализа безопасности](docs/SECURITY_ANALYSIS_TOOLING.md) — Acton mutation sessions, TSA symbolic analysis и TON trace replay.
+
 ## Документация
 
 - [`WHITEPAPER.md`](WHITEPAPER.md) — техническое описание проекта.

@@ -180,6 +180,10 @@ A release requires a separate code and ABI review, rehearsal of rejection and bo
 
 Never commit seed phrases, private keys, `.env` files or real deployment state. Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue.
 
+## Security analysis
+
+- [Security analysis tooling](docs/SECURITY_ANALYSIS_TOOLING.md) — Acton mutation sessions, TSA symbolic analysis and TON trace replay.
+
 ## Documentation
 
 - [`WHITEPAPER.md`](WHITEPAPER.md) — technical description of the project.
