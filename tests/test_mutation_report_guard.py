@@ -36,7 +36,7 @@ def session_events(
             "id": mutant_id,
             "status": status,
             "rule_name": "replace_operator",
-            "source_path": "contracts/QuasarMaster.tolk",
+            "source_path": f"contracts/{contract}.tolk",
             "line": 123,
             "column": 4,
         }
@@ -98,6 +98,26 @@ def test_complete_acton_jsonl_inventory_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert "10 mutants" in result.stdout
     assert "killed=8, survived=1, compile_error=1, timed_out=0" in result.stdout
+
+
+def test_defi_contract_session_passes_when_explicitly_selected(tmp_path: Path) -> None:
+    result = run_guard(
+        tmp_path,
+        session_events(contract="QuasarDeFi"),
+        "--contract",
+        "QuasarDeFi",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "10 mutants" in result.stdout
+
+
+def test_wrong_contract_session_fails_closed(tmp_path: Path) -> None:
+    result = run_guard(
+        tmp_path,
+        session_events(contract="QuasarDeFi"),
+    )
+    assert result.returncode == 1
+    assert "QuasarMaster.tolk" in result.stderr
 
 
 def test_missing_completion_fails_closed(tmp_path: Path) -> None:
