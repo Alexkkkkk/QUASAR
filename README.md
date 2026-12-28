@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> QUASAR не запущен в production и не имеет mainnet-адресов. Не отправляйте реальные средства и не воспринимайте расчётную доходность как обещание прибыли. В TON testnet активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; остальные модули не подтверждены on-chain. Текущий Tolk-релиз не проходил независимый аудит.
+> **Статус запуска: MAINNET NO-GO.** Production-запуска и mainnet-адресов нет. Не отправляйте реальные средства. Независимый аудит текущего Tolk-релиза не проводился. Наличие тестов, зелёного CI или testnet-аккаунтов не означает готовность к mainnet.
 
 > [!IMPORTANT]
 > Tolk/Acton и прежняя Tact-реализация несовместимы автоматически: у поколений различаются код, схема storage, `StateInit`, адреса и ABI. Любой переход требует отдельного плана миграции.
@@ -21,6 +21,7 @@
 
 > [!TIP]
 > **Проверить Telegram Mini App онлайн:** [quasar-mini-app.pages.dev](https://quasar-mini-app.pages.dev) — публичный view-only клиент для TON testnet: живые метрики протокола, TON Connect по желанию, без приватных ключей и подписи транзакций.
+
 ## Содержание
 
 - [О проекте](#о-проекте)
@@ -45,20 +46,15 @@ QUASAR — набор контрактов и инструментов для э
 
 | Область | Состояние |
 | --- | --- |
-| Активный язык контрактов | Tolk, сборка через Acton `1.2.1` |
-| Версия проекта | `3.0.0` |
-| TON mainnet | Адресов нет; production-запуск не состоялся |
-| TON testnet | Активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; адреса и транзакции — в [доказательствах rehearsal](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
-| Публичная конфигурация сайта | [`website/deployment.json`](website/deployment.json) содержит testnet-адреса `QuasarMasterCore`, `QuasarDeFi` и `QuasarAdminTimelock` с tx-хэшами; `QuasarWallet` не публикуется до фиксации tx активации |
-| Прочие Tolk targets | On-chain-развёртывание не подтверждено |
-| Генерация wrappers с `customPackUnpack` | Исправлена в `scripts/acton_custom_packunpack.mjs`; поддержаны ABI-схемы `declarations` и `types`, добавлены fail-closed регрессии |
-| Общий opcode `SweepTon` | Исправлен: единая декларация `0x871208ba` в `tolk/contracts/QuasarCommon.tolk`, проверяется для Master и DeFi |
-| GitHub Pages | Статический сайт публикуется вручную; публикация не развёртывает контракты |
-| Независимый аудит Tolk-релиза | Не проводился; исторические отчёты относятся к прежнему поколению кода |
+| Версия | `3.0.0` |
+| Контрактный toolchain | Tolk + Acton `1.2.1` |
+| TON mainnet | **NO-GO** — production-запуска и mainnet-адресов нет |
+| TON testnet | В evidence snapshot отмечены активными `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; подробности и ограничения — в [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
+| Остальные Tolk targets | On-chain deployment не подтверждён |
+| Независимый аудит текущего Tolk-релиза | Не проводился |
+| Release gates | Ведутся в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
 
-Сборка, тесты и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Статус release gates и подтверждения по testnet ведутся в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md).
-
-Технические исправления генератора wrappers и общего opcode зафиксированы в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) и покрыты тестами `tests/acton_custom_packunpack.test.mjs` и `tests/shared_opcode_registry.test.mjs`. Эти проверки закрывают только repository-side дефекты и не заменяют on-chain rehearsal или независимый аудит.
+Сборка, тесты, CI и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Testnet evidence не является подтверждением готовности к mainnet.
 
 ## Архитектура
 
@@ -147,7 +143,7 @@ npm test
 | `npm run test:tolk` | Запустить Acton emulator tests напрямую. |
 | `npm run test:tolk:fuzz` | Fuzz suite с закреплённым seed `20261024`. |
 | `npm run test:tolk:coverage` | Coverage run с установленным минимумом 50%. |
-| `npm run test:tolk:mutation` | Critical mutation run для `QuasarMaster`; минимальный процент пойманных мутаций настроен как `0%`, поэтому результат не является порогом качества. |
+| `npm run test:tolk:mutation` | Диагностический critical mutation run для `QuasarMaster`; порог `0%` не является критерием качества или security sign-off. |
 | `npm run test:tolk:gas` / `npm run test:tolk:gas:check` | Записать / сверить gas snapshot. |
 
 ### ABI, безопасность и release checks
@@ -178,7 +174,7 @@ Dockerfile собирает verification image и выполняет deployment 
 
 В зафиксированном testnet snapshot активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и подтверждённые транзакции (там, где они зафиксированы) приведены в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) по-прежнему содержит только конфигурацию core; этот документ не меняет её. Mainnet-адресов нет.
 
-В snapshot от 2026-12-09 `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock` отмечены активными. Пакет evidence не подтверждает историческую дату первой активности Wallet; новая Wallet-транзакция от 9 декабря не подтверждена. Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
+Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
 
 Любой релиз требует отдельного review кода и ABI, rehearsal отказных и bounce-сценариев, решения по состоянию и полномочиям, а также подписанного release decision. Запускайте `npm run deployment:preflight` только как локальную проверку: он не подписывает и не отправляет транзакции. Инструкции и актуальные gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 
