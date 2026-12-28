@@ -93,7 +93,7 @@ flowchart LR
 | [`scripts/`](scripts/) | Сборка, синхронизация артефактов, проверки ABI, deployment и off-chain инструменты. |
 | [`tests/`](tests/) | Node.js и Python-тесты репозитория. |
 | [`docs/`](docs/) | ABI, эксплуатационные runbook, спецификации и исторические материалы. |
-| [`website/`](website/) | Статический TON Connect UI и отслеживаемый Git deployment config; опубликован только testnet core. |
+| [`website/`](website/) | Статический TON Connect UI и отслеживаемый Git deployment config; опубликованы testnet-адреса `QuasarMasterCore`, `QuasarDeFi` и `QuasarAdminTimelock`. |
 | [`examples/`](examples/) | Самостоятельные учебные Acton-проекты; не входят в сборку QUASAR. |
 | [`integrations/minter-tasks/`](integrations/minter-tasks/) | Отдельное web-приложение со своим `package.json`, lock-файлом и лицензией. |
 | [`.github/workflows/`](.github/workflows/) | CI, тесты, security checks, Pages и вручную запускаемые deployment workflows. |
@@ -171,7 +171,7 @@ Dockerfile собирает verification image и выполняет deployment 
 
 ## Деплой и безопасность
 
-В зафиксированном testnet snapshot активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и подтверждённые транзакции (там, где они зафиксированы) приведены в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) публикует подтверждённые testnet-адреса `QuasarMasterCore`, `QuasarDeFi` и `QuasarAdminTimelock` с tx-хэшами; `QuasarWallet` не публикуется, поскольку evidence не подтверждает транзакцию его активации. Mainnet-адресов нет.
+В зафиксированном testnet snapshot активны `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`. Адреса и подтверждённые транзакции (там, где они зафиксированы) приведены в [`доказательствах rehearsal`](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) публикует testnet-адреса `QuasarMasterCore`, `QuasarDeFi` и `QuasarAdminTimelock`. В записях `QuasarDeFi` и `QuasarAdminTimelock` указаны подтверждённые tx-хэши; для `QuasarMasterCore` хэш транзакции активации не приведён. `QuasarWallet` намеренно не публикуется, поскольку evidence не подтверждает транзакцию его активации. Mainnet-адресов нет.
 
 Staking, vesting и referral targets не подтверждены в testnet. Обычные PR checks не выполняют on-chain операций.
 
