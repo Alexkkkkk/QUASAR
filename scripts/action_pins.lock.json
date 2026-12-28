@@ -85,6 +85,22 @@
     "mozilla-actions/sccache-action": {
       "tag": "v0.0.11",
       "sha": "fc920bf0ec8de6ee65d409111f7ec508035751ba"
+    },
+    "zizmorcore/zizmor-action": {
+      "tag": "v0.8.1",
+      "sha": "45d7276c9ca790aabd705e31ca99c6185c3e76dd"
+    },
+    "actions/setup-java": {
+      "tag": "v5.0.0",
+      "sha": "dded0888837ed1f317902acf8a20df0ad188d165"
+    },
+    "actions/attest": {
+      "tag": "v4.2.2",
+      "sha": "1e69f48acb82d1966a394da916b4c1698aa569d6"
+    },
+    "ossf/scorecard-action": {
+      "tag": "v2.5.0",
+      "sha": "fa7117db83c52d787ae5a89f350999701505d78e"
     }
   }
 }
