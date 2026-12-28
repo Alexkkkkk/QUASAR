@@ -275,21 +275,9 @@ jobs:
           else
             mutation_base=""
           fi
-          mutation_scope=()
-          contract_source="tolk/contracts/$MUTATION_CONTRACT.tolk"
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base"...HEAD -- "$contract_source"; then
-              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            else
-              echo "No $MUTATION_CONTRACT source diff; running the full critical mutation set."
-            fi
-          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base" HEAD -- "$contract_source"; then
-              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            else
-              echo "No $MUTATION_CONTRACT source diff; running the full critical mutation set."
-            fi
-          fi
+          # This gate is a release-quality inventory, not a changed-lines smoke
+          # test. Always run the full critical mutant set for both contracts.
+          echo "Running the full critical mutation inventory for $MUTATION_CONTRACT."
 
           (
             set +e
@@ -297,7 +285,6 @@ jobs:
               --mutate-contract "$MUTATION_CONTRACT" \
               --mutate \
               --mutation-levels critical \
-              "${mutation_scope[@]}" \
               --mutation-workers "$mutation_workers" \
               --mutation-timeout 120 \
               --mutation-session-id "quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH" \
