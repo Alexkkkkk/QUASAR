@@ -102,9 +102,9 @@ jobs:
             ~/.cargo/git/db
             ~/.bun/install/cache
             .quasar-acton/target/release
-          key: quasar-acton-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
+          key: quasar-acton-v2-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
           restore-keys: |
-            quasar-acton-${{ runner.os }}-rust-1.98.1-
+            quasar-acton-v2-${{ runner.os }}-rust-1.98.1-
       - name: Install pinned sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
