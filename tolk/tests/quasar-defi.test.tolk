@@ -1907,6 +1907,10 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
 
+    // The bounce body carries the original nominal amount, while the
+    // returned message value is lower after network bounce fees.
+    val returnedTon = (quote.tonOut - grams("0.001")) as coins;
+    expect(returnedTon < quote.tonOut).toBeTrue();
     val bounced = bouncedDeFiCallback(
         fixture.defi,
         beginCell()
@@ -1915,17 +1919,21 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
             .storeCoins(quote.tonOut as coins)
             .storeCoins(qsrIn)
             .endCell(),
-        quote.tonOut as coins,
+        returnedTon,
     );
     val bounceTrace = net.send(fixture.qsrMaster.address, bounced);
     expect(bounceTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(
+        beforePool.tonReserve - quote.tonOut + returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
     val replayed = net.send(fixture.qsrMaster.address, bounced);
     expect(replayed).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(
+        beforePool.tonReserve - quote.tonOut + returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
@@ -1936,7 +1944,9 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
         bounced: true,
         exitCode: 1234,
     });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(
+        beforePool.tonReserve - quote.tonOut + returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 }
