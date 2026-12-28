@@ -192,15 +192,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/quasar-security"
           rm -rf build/mutation-sessions
           mkdir -p build/mutation-sessions
+          # ubuntu-latest currently exposes four vCPUs. Use the runner's
+          # actual allocation instead of serializing mutation work to two workers.
+          mutation_workers="$(nproc)"
+          printf 'Mutation workers: %s; available CPUs: %s\n' "$mutation_workers" "$(nproc)"
+          printf 'Runner memory: '
+          awk '/MemTotal/ { printf "%.1f GiB\n", $2 / 1024 / 1024 }' /proc/meminfo
+
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             mutation_base="origin/$GITHUB_BASE_REF"
-            mutation_workers=2
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             mutation_base="$GITHUB_SHA^"
-            mutation_workers=1
           else
             mutation_base=""
-            mutation_workers=1
           fi
           mutation_scope=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
@@ -216,18 +220,50 @@ jobs:
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           fi
-          set +e
-          acton test \
-            --mutate-contract QuasarMaster \
-            --mutate \
-            --mutation-levels critical \
-            "${mutation_scope[@]}" \
-            --mutation-workers "$mutation_workers" \
-            --mutation-timeout 120 \
-            --mutation-minimum-percent 10 \
-            2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
-          mutation_exit=${PIPESTATUS[0]}
-          set -e
+          # Keep a lightweight heartbeat so long mutation runs expose
+          # progress in the Actions log instead of appearing stalled.
+          shopt -s nullglob
+          (
+            while kill -0 "$mutation_pid" 2>/dev/null; do
+              sessions=(build/mutation-sessions/*.jsonl)
+              if [[ ${#sessions[@]} -gt 0 ]]; then
+                session_file="${sessions[0]}"
+                records="$(wc -l < "$session_file" | tr -d ' ')"
+                bytes="$(wc -c < "$session_file" | tr -d ' ')"
+                printf '[mutation heartbeat] %s JSONL records, %s bytes; latest event: ' "$records" "$bytes"
+                tail -n 1 "$session_file" | cut -c1-240
+              else
+                echo '[mutation heartbeat] waiting for Acton JSONL session file'
+              fi
+              sleep 60
+            done
+          ) &
+          heartbeat_pid=$!
+
+          (
+            set +e
+            acton test \
+              --mutate-contract QuasarMaster \
+              --mutate \
+              --mutation-levels critical \
+              "${mutation_scope[@]}" \
+              --mutation-workers "$mutation_workers" \
+              --mutation-timeout 120 \
+              --mutation-minimum-percent 10 \
+              2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
+            status=${PIPESTATUS[0]}
+            printf '%s\n' "$status" > "$RUNNER_TEMP/quasar-security/mutation.exit"
+            exit "$status"
+          ) &
+          mutation_pid=$!
+
+          if wait "$mutation_pid"; then
+            mutation_exit=0
+          else
+            mutation_exit=$?
+          fi
+          kill "$heartbeat_pid" 2>/dev/null || true
+          wait "$heartbeat_pid" 2>/dev/null || true
           shopt -s nullglob
           sessions=(build/mutation-sessions/*.jsonl)
           if [[ ${#sessions[@]} -ne 1 ]]; then
