@@ -251,7 +251,26 @@ jobs:
           mutation_status=${PIPESTATUS[0]}
           set -e
 
-          if grep -Eq '^[[:space:]]*Mutants:[[:space:]]*0[[:space:]]*
+          if grep -Eq '^ *Mutants: *0 *$' "$mutation_log"; then
+            # Changed lines may contain no critical mutation sites. A zero-mutant
+            # diff run is not a pass: rerun the full critical contract inventory.
+            full_mutation_log="$RUNNER_TEMP/quasar-security/mutation-full.log"
+            acton test \
+              --mutate-contract QuasarMaster \
+              --mutate \
+              --mutation-levels critical \
+              --mutation-workers "$mutation_workers" \
+              --mutation-timeout 120 \
+              --mutation-minimum-percent 10 \
+              2>&1 | tee "$full_mutation_log"
+            python3 ../scripts/ci/assert_nonempty_mutation_report.py "$full_mutation_log"
+          else
+            if [[ "$mutation_status" -ne 0 ]]; then
+              exit "$mutation_status"
+            fi
+            python3 ../scripts/ci/assert_nonempty_mutation_report.py "$mutation_log"
+          fi
+
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
