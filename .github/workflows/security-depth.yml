@@ -320,8 +320,6 @@ jobs:
           if [[ "$mutation_exit" -ne 0 ]]; then
             exit "$mutation_exit"
           fi
-          mkdir -p ../.mutation-cache
-          cp "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" ../.mutation-cache/master-session.jsonl
       - name: Run critical mutation testing for DeFi
         if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: tolk
@@ -376,6 +374,8 @@ jobs:
           if [[ "$mutation_exit" -ne 0 ]]; then
             exit "$mutation_exit"
           fi
+          mkdir -p ../.mutation-cache
+          cp "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" ../.mutation-cache/master-session.jsonl
           cp "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl" ../.mutation-cache/defi-session.jsonl
       - name: Upload mutation report
         if: always()
