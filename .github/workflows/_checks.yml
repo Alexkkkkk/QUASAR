@@ -74,11 +74,19 @@ jobs:
       - name: Lint workflows with actionlint
         run: |
           set -euo pipefail
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
+          ACTIONLINT_VERSION="1.7.12"
+          ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          ACTIONLINT_ARCHIVE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${ACTIONLINT_ARCHIVE}" \
+            --output "$RUNNER_TEMP/${ACTIONLINT_ARCHIVE}"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/${ACTIONLINT_ARCHIVE}" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/${ACTIONLINT_ARCHIVE}" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -version
           # gh-aw generated *.lock.yml workflows use GitHub-specific runtime keys
           # and are validated by the pinned gh-aw compiler, not generic actionlint.
           find .github/workflows -maxdepth 1 -type f -name '*.yml' ! -name '*.lock.yml' -print0 \
-            | xargs -0 ./actionlint -color
+            | xargs -0 "$RUNNER_TEMP/actionlint" -color
 
       # Canonical Tolk build and Acton tests ran once in the prerequisite workflow.
       - name: Run repository security checks
