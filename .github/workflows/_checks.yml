@@ -56,7 +56,7 @@ jobs:
             --output "$RUNNER_TEMP/$ARCHIVE"
           echo "${PINACT_SHA256}  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check -
           tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP" pinact
-          "$RUNNER_TEMP/pinact" run --check --no-api
+          "$RUNNER_TEMP/pinact" run --check --no-api --fix=false
 
       - name: Audit GitHub Actions with zizmor
         uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
