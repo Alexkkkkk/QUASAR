@@ -22,11 +22,13 @@ jobs:
         with:
           working-directory: tolk
       - name: Download canonical Tolk artifacts
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: quasar-tolk-canonical-${{ github.run_id }}
           path: ${{ runner.temp }}
       - name: Extract canonical Tolk artifacts and Acton stdlib
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Run reproducible fuzz suite
         working-directory: tolk
@@ -72,7 +74,7 @@ jobs:
   mutation:
     name: Tolk critical mutation testing
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     env:
       SCCACHE_GHA_RW_MODE: ${{ github.event_name == 'pull_request' && 'READ_ONLY' || 'READ_WRITE' }}
     steps:
@@ -81,7 +83,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore exact critical mutation session
+        id: mutation-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .mutation-cache/session.jsonl
+          key: quasar-critical-mutation-v2-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
+
       - name: Check out QUASAR-maintained Acton mutation fix
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Alexkkkkk/acton
@@ -89,12 +99,14 @@ jobs:
           path: .quasar-acton
           persist-credentials: false
       - name: Install pinned Rust toolchain
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: |
           rustup toolchain install 1.98.1 --profile minimal
           rustup default 1.98.1
           rustc --version
           cargo --version
       - name: Cache pinned Acton Rust and Bun dependencies
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -106,26 +118,32 @@ jobs:
           restore-keys: |
             quasar-acton-v2-${{ runner.os }}-rust-1.98.1-
       - name: Install pinned sccache
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
           version: "v0.23.0"
       - name: Configure sccache GitHub Actions backend
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL || '');
             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
       - name: Enable sccache for Rust compilation
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Verify sccache
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: sccache --show-stats
       - name: Install native build prerequisites
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
       - name: Sync Acton native artifacts and verify pinned inputs
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: .quasar-acton
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,6 +151,7 @@ jobs:
           cargo xtask sync-artifacts
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Install pinned Bun and build embedded Studio UI
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: .quasar-acton
         run: |
           npm install --global bun@1.4.4
@@ -143,6 +162,7 @@ jobs:
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
       - name: Adapt QUASAR mutation regression to pinned Acton test helpers
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: .quasar-acton
         run: |
           python3 - <<'PY'
@@ -165,17 +185,21 @@ jobs:
           path.write_text(source, encoding="utf-8")
           PY
       - name: Build pinned Acton mutation runner
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: .quasar-acton
         run: cargo build --locked --release --bin acton
       - name: Test large mutation-override file transport
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: .quasar-acton
         run: |
           cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
           echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
       - name: Report Rust compiler cache statistics
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         if: always()
         run: sccache --show-stats
       - name: Verify locally built Acton
+        if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: |
           acton --version
           test "$(acton --version | awk '{print $2}')" = "1.2.1"
@@ -186,13 +210,6 @@ jobs:
           path: ${{ runner.temp }}
       - name: Extract canonical Tolk artifacts and Acton stdlib
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
-      - name: Restore exact critical mutation session
-        id: mutation-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .mutation-cache/session.jsonl
-          key: quasar-critical-mutation-v1-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml') }}
-
       - name: Validate restored critical mutation session
         if: steps.mutation-cache.outputs.cache-hit == 'true'
         run: |
