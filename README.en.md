@@ -165,7 +165,7 @@ Other commands, including Oracle, migration, gas and TON Docs tooling, are liste
 
 Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The mutation command's minimum caught-mutation rate is zero. These checks help find regressions; they do not replace an independent audit or specialist review.
+[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The local mutation command uses a `0%` floor and is diagnostic, not a quality gate. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
 
 The Dockerfile builds a verification image and runs deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) can publish that image to GHCR on a matching push; the image contains no wallet keys and sends no transactions.
 
