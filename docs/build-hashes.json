@@ -6,86 +6,26 @@
   },
   "note": "Hashes identify reproducible fresh-deployment Tolk artifacts. They do not establish state or address compatibility with legacy Tact deployments.",
   "artifacts": [
-    {
-      "file": "tolk/build/synchronized/abi/QuasarAIOracle.json",
-      "sha256": "e99995a3df5be375038dd65158eab6ce37364fe6ba906a576bc492267e3da70f"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
-      "sha256": "5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
-      "sha256": "dd8ba8bc9a2025284dbd75a19d08a74ea5b9e6a35b8cd5873f26c9c8e2026be1"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarHealthRegistry.json",
-      "sha256": "acc7c5b4c5e747e903fdb1438fe87180cd99da3f45f3371f9a3a6a0af0dadc05"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarMaster.json",
-      "sha256": "6a83f6027976519e2787633a4f585388555445fce7d1e997e8a7680e1ac2105c"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
-      "sha256": "b7f4f3cf078681aa0e2e581636d697d419ff43e5b82dff13c1dc0018d592a4fa"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarReferralModule.json",
-      "sha256": "c210ebda7f6fa1f9df3e1b7d6a0f36753e4785d226142ddc6e2fce005683d034"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarStakingModule.json",
-      "sha256": "f21aab6fdcb16ac55feefa4e95e734f8d41877fa9b04acc9b0202c780a086c92"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarVestingModule.json",
-      "sha256": "f5fd2210f55dc25bca09d72daac0b278771a2499f93a7eea8043bc2504539b1d"
-    },
-    {
-      "file": "tolk/build/synchronized/abi/QuasarWallet.json",
-      "sha256": "d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarAIOracle.boc",
-      "sha256": "e46450a3727fded85c7947420ae9f3e5ddf375685b6d668f97b7fdf7bfcf0a6e"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
-      "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
-      "sha256": "8b3c3efcdc3cd6470518b00dba771b502387078109ea18bcf9afac561a093565"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarHealthRegistry.boc",
-      "sha256": "77d266b37624d75c091f858ec071dde5e214d822f30bfccec9a876f864cdc57d"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
-      "sha256": "5f1ae9a570f2cebbd84c482f2850ca012e215088c41f6eb997cf06138745bd38"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
-      "sha256": "43be871a6832c6907a043943fcc9bac057cd66e4b66b6947bd6b419cdedb82f8"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarReferralModule.boc",
-      "sha256": "397495c2d7fdc833846a00e738bc7977b071471068ae7e1851bf8c7aae95fde3"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarStakingModule.boc",
-      "sha256": "aaecfcc28fc1170577e0991868c1835e9172757d5afea6d8fb0faa5e6399405c"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarVestingModule.boc",
-      "sha256": "7581666a96973ee799b727d9b88b1b79be6149857bb015f1cafa859ced15d7c5"
-    },
-    {
-      "file": "tolk/build/synchronized/boc/QuasarWallet.boc",
-      "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
-    }
+    {"file":"tolk/build/synchronized/abi/QuasarAIOracle.json","sha256":"e99995a3df5be375038dd65158eab6ce37364fe6ba906a576bc492267e3da70f"},
+    {"file":"tolk/build/synchronized/abi/QuasarAdminTimelock.json","sha256":"5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"},
+    {"file":"tolk/build/synchronized/abi/QuasarDeFi.json","sha256":"dd8ba8bc9a2025284dbd75a19d08a74ea5b9e6a35b8cd5873f26c9c8e2026be1"},
+    {"file":"tolk/build/synchronized/abi/QuasarHealthRegistry.json","sha256":"acc7c5b4c5e747e903fdb1438fe87180cd99da3f45f3371f9a3a6a0af0dadc05"},
+    {"file":"tolk/build/synchronized/abi/QuasarMaster.json","sha256":"6a83f6027976519e2787633a4f585388555445fce7d1e997e8a7680e1ac2105c"},
+    {"file":"tolk/build/synchronized/abi/QuasarMasterCore.json","sha256":"b7f4f3cf078681aa0e2e581636d697d419ff43e5b82dff13c1dc0018d592a4fa"},
+    {"file":"tolk/build/synchronized/abi/QuasarReferralModule.json","sha256":"c210ebda7f6fa1f9df3e1b7d6a0f36753e4785d226142ddc6e2fce005683d034"},
+    {"file":"tolk/build/synchronized/abi/QuasarStakingModule.json","sha256":"f21aab6fdcb16ac55feefa4e95e734f8d41877fa9b04acc9b0202c780a086c92"},
+    {"file":"tolk/build/synchronized/abi/QuasarVestingModule.json","sha256":"f5fd2210f55dc25bca09d72daac0b278771a2499f93a7eea8043bc2504539b1d"},
+    {"file":"tolk/build/synchronized/abi/QuasarWallet.json","sha256":"d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3"},
+    {"file":"tolk/build/synchronized/boc/QuasarAIOracle.boc","sha256":"57913c72da4fcb784827c5d1981a3424ca662cd1690dbff1a0c0593aafc76312"},
+    {"file":"tolk/build/synchronized/boc/QuasarAdminTimelock.boc","sha256":"a74bb1f742e20c0374c7c1c3c77e9d5eb15f481454fcfe2cee22fa0a5003980"},
+    {"file":"tolk/build/synchronized/boc/QuasarDeFi.boc","sha256":"40bb0944911cce1c5198b96b15229551b8ce448f2be5f364a67fe2538d147a68"},
+    {"file":"tolk/build/synchronized/boc/QuasarHealthRegistry.boc","sha256":"77d266b37624d75c091f858ec071dde5e214d822f30bfccec9a876f864cdc57d"},
+    {"file":"tolk/build/synchronized/boc/QuasarMaster.boc","sha256":"5f1ae9a570f2cebbd84c482f2850ca012e215088c41f6eb997cf06138745bd38"},
+    {"file":"tolk/build/synchronized/boc/QuasarMasterCore.boc","sha256":"43be871a6832c6907a043943fcc9bac057cd66e4b66b6947bd6b419cdedb82f8"},
+    {"file":"tolk/build/synchronized/boc/QuasarReferralModule.boc","sha256":"397495c2d7fdc833846a00e738bc7977b071471068ae7e1851bf8c7aae95fde3"},
+    {"file":"tolk/build/synchronized/boc/QuasarStakingModule.boc","sha256":"aaecfcc28fc1170577e0991868c1835e9172757d5afea6d8fb0faa5e6399405c"},
+    {"file":"tolk/build/synchronized/boc/QuasarVestingModule.boc","sha256":"7581666a96973ee799b727d9b88b1b79be6149857bb015f1cafa859ced15d7c5"},
+    {"file":"tolk/build/synchronized/boc/QuasarWallet.boc","sha256":"39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"}
   ],
-  "generatedAt": "2026-12-27T10:44:43.723Z"
+  "generatedAt": "2026-12-28T11:47:25.920Z"
 }
