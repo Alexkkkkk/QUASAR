@@ -13,14 +13,14 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> QUASAR has not launched in production and has no mainnet addresses. Do not send real funds or treat projected returns as a promise of profit. `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on TON testnet; other modules are not confirmed on-chain. The current Tolk release has not received an independent audit.
+> **Launch status: MAINNET NO-GO.** There has been no production launch and no mainnet addresses. Do not send real funds. The current Tolk release has not received an independent audit. Tests, green CI and testnet accounts do not establish mainnet readiness.
 
 > [!IMPORTANT]
 > The Tolk/Acton generation is not automatically compatible with the earlier Tact implementation. The generations differ in code, storage schema, `StateInit`, addresses and ABI. Any transition requires a separate migration plan.
 
-
 > [!TIP]
 > **Check the Telegram Mini App online:** [quasar-mini-app.pages.dev](https://quasar-mini-app.pages.dev) — public view-only client for TON testnet: live protocol metrics, optional TON Connect, no private keys and no transaction signing.
+
 ## Contents
 
 - [About](#about)
@@ -45,20 +45,15 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 
 | Area | State |
 | --- | --- |
-| Active contract language | Tolk, built with Acton `1.2.1` |
-| Project version | `3.0.0` |
-| TON mainnet | No addresses; no production launch |
-| TON testnet | `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active; addresses and transactions are in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
-| Public website configuration | [`website/deployment.json`](website/deployment.json) contains the `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock` testnet addresses with their transaction hashes; `QuasarWallet` stays unpublished until its activation transaction is recorded |
-| Other Tolk targets | On-chain deployments are not confirmed |
-| `customPackUnpack` wrapper generation | Fixed in `scripts/acton_custom_packunpack.mjs`; both `declarations` and `types` ABI layouts are covered with fail-closed regressions |
-| Shared `SweepTon` opcode | Fixed: one `0x871208ba` declaration in `tolk/contracts/QuasarCommon.tolk`, checked for Master and DeFi |
-| GitHub Pages | Static site is published manually; publishing does not deploy contracts |
-| Independent audit of the Tolk release | None; historical reports cover an earlier code generation |
+| Version | `3.0.0` |
+| Contract toolchain | Tolk + Acton `1.2.1` |
+| TON mainnet | **NO-GO** — no production launch or mainnet addresses |
+| TON testnet | The evidence snapshot records `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active; see [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) for details and limitations |
+| Other Tolk targets | On-chain deployment is not confirmed |
+| Independent audit of the current Tolk release | Not performed |
+| Release gates | Tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
 
-Builds, tests and `deployment:preflight` do not sign transactions or send messages to TON. Release gates and testnet evidence are tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md).
-
-The wrapper-generator and shared-opcode fixes are recorded in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) and covered by `tests/acton_custom_packunpack.test.mjs` and `tests/shared_opcode_registry.test.mjs`. These checks close repository-side defects only; they do not replace the on-chain rehearsal or independent audit.
+Builds, tests, CI and `deployment:preflight` do not sign transactions or send messages to TON. Testnet evidence does not establish mainnet readiness.
 
 ## Architecture
 
@@ -178,7 +173,7 @@ The Dockerfile builds a verification image and runs deployment preflight. [`depl
 
 The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) now publishes the confirmed `QuasarDeFi` and `QuasarAdminTimelock` module addresses with their transaction hashes; `QuasarWallet` remains unpublished because this evidence pack does not establish its activation transaction. No mainnet addresses exist.
 
-The 2026-12-09 snapshot records `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. The evidence pack does not establish Wallet's first-active date, and a Wallet transaction on December 9 is not confirmed. Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
+Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
 
 A release requires a separate code and ABI review, rehearsal of rejection and bounce paths, a state and authority decision, and a signed release decision. Use `npm run deployment:preflight` only as a local check: it does not sign or send transactions. Current procedures and gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 
