@@ -220,6 +220,7 @@ jobs:
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           fi
+          shopt -s nullglob
           # Start the mutation process first so its PID is available to the heartbeat.
           (
             set +e
