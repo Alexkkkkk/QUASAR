@@ -1997,8 +1997,8 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
 
-    // Continue the same trace: Acton executes the outbound BuybackTon to the
-    // uninitialized Master treasury, then generates and delivers the real bounce.
+    // Continue the same trace: Acton executes BuybackTon against the deployed
+    // Master with a different pending query, which rejects it and emits a real bounce.
     val rest = cursor.executeAllRemaining();
     expect(rest).toHaveTx<BuybackTon>({
         from: fixture.defi.address,
