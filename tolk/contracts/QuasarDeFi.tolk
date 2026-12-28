@@ -2318,7 +2318,9 @@ fun onBouncedMessage(in: InMessageBounced) {
         if (tombstone.isFound) {
             val entry = tombstone.loadValue().load();
             assert (tonAmount == entry.tonOut) throw 1234;
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= entry.fee;
             s.buybackTombstones.delete(queryId as int257);
             if (queryId == s.pendingBuybackQueryId && s.pendingBuybackActive) {
@@ -2340,7 +2342,9 @@ fun onBouncedMessage(in: InMessageBounced) {
             queryId == s.pendingBuybackQueryId && s.pendingBuybackActive &&
             tonAmount == s.pendingBuybackTonOut
         ) {
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= s.pendingBuybackFee;
             s.pendingBuybackActive = false;
             s.pendingBuybackQueryId = 0;
@@ -2351,7 +2355,9 @@ fun onBouncedMessage(in: InMessageBounced) {
             queryId == s.prevBuybackQueryId && s.prevBuybackActive &&
             tonAmount == s.prevBuybackTonOut
         ) {
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= s.prevBuybackFee;
             s.prevBuybackActive = false;
             s.prevBuybackQueryId = 0;
