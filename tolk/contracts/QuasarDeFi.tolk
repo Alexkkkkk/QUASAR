@@ -2314,6 +2314,9 @@ fun onBouncedMessage(in: InMessageBounced) {
         assert (in.senderAddress == s.qsrMaster) throw 1234;
         val queryId = body.loadUint(64) as uint64;
         val tonAmount = body.loadCoins();
+        // The bounce value may be lower due to network fees, never higher than
+        // the original outbound TON amount encoded in the bounced body.
+        assert (in.valueCoins <= tonAmount) throw 1234;
         val tombstone = s.buybackTombstones.get(queryId as int257);
         if (tombstone.isFound) {
             val entry = tombstone.loadValue().load();
