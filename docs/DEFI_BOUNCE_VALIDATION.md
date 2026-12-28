@@ -1,0 +1,51 @@
+# DeFi bounce validation and independent analysis
+
+This runbook documents the additional validation layers for the DeFi bounce/accounting paths.
+
+## Required local checks
+
+From the repository root:
+
+```sh
+npm ci
+./scripts/setup-toolchain.sh
+source "$HOME/.acton/bin/env"
+npm run build
+cd tolk
+acton test tests/quasar-defi.test.tolk --fuzz-seed 20261024 --save-test-trace build/security-traces/defi-bounce
+```
+
+The emulator-generated BuybackTon and TonPayout bounce tests must verify the actual transaction chain, sender/recipient, bounced message, query ID, actual returned value, reserve delta, fee delta, and replay behavior. A synthetic bounced callback is useful for negative-path testing, but is not evidence of an emulator-generated bounce.
+
+## MuTON: independent mutation campaign
+
+[MuTON](https://github.com/trailofbits/muton) supports Tolk and complements (does not replace) Acton's built-in mutation engine. QUASAR provides a manually dispatched workflow at `.github/workflows/muton-defi.yml`, pinned to MuTON 3.1.0. It targets `tolk/contracts/QuasarDeFi.tolk` and runs the focused Acton DeFi test file for each mutant.
+
+Run it from Actions → QUASAR MuTON DeFi campaign → Run workflow. The workflow stores the resumable SQLite campaign database and text results as artifacts. Review uncaught mutants and compile errors; do not interpret a percentage alone as proof. The first campaign may take a long time. It is deliberately not a required per-commit gate until runtime and report quality are measured.
+
+## Gas profiling
+
+`.github/workflows/defi-gas-profile.yml` builds canonical artifacts, runs the DeFi emulator test file, and exports:
+- an Acton gas/fee snapshot for opcode and trace-chain metrics;
+- a gas-weighted collapsed execution profile.
+
+The first successful run is a calibration artifact, not a regression baseline. Repeat it under the same pinned toolchain and deterministic test inputs before promoting a reviewed snapshot into a checked-in baseline. Do not enable `--fail-on-diff` against an unreviewed or unstable baseline.
+
+Acton gas snapshots include transaction count, gas used, gas fees, forward fees, and total fees. See the [Acton gas profiling guide](https://ton-blockchain.github.io/acton/docs/testing/gas-profiling-with-snapshots).
+
+## Transaction replay and symbolic analysis
+
+Use the existing testnet-only retracer workflow for a real testnet transaction hash, and the existing TSA workflow for advisory symbolic analysis. Neither substitutes for local emulator tests or independent security review. Do not put secrets or mainnet transaction signing into these workflows.
+
+## Release gate
+
+Keep PR #582 Draft until:
+1. canonical Tolk build and verification image pass;
+2. focused DeFi tests pass with emulator-generated bounce traces;
+3. replay/forgery and duplicate-message cases pass;
+4. the Acton mutation report has no unexplained survivors, compile errors, or timeouts;
+5. MuTON results have been reviewed and all high-severity uncaught mutants triaged;
+6. gas profile and snapshot have been captured and reviewed;
+7. independent security review is complete.
+
+Mainnet remains NO-GO. Green CI, mutation scores, and testnet activity are not an audit or deployment authorization.

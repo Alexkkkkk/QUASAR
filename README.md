@@ -190,6 +190,7 @@ Staking, vesting и referral targets не подтверждены в testnet. �
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — вклад в проект и локальные проверки.
 - [`docs/TON_CONFORMANCE_MATRIX.md`](docs/TON_CONFORMANCE_MATRIX.md) — TON standards и conformance checks.
 - [`docs/SECURITY_TECHNICAL_SPECIFICATION.md`](docs/SECURITY_TECHNICAL_SPECIFICATION.md) — техническая security-спецификация.
+- [`docs/DEFI_BOUNCE_VALIDATION.md`](docs/DEFI_BOUNCE_VALIDATION.md) — MuTON, gas profiling и доказательства bounce/replay.
 - [`docs/AUDIT_STATUS.md`](docs/AUDIT_STATUS.md) — исторические аудиты; не аудит текущего Tolk-релиза.
 
 ## Вклад в проект
