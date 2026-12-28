@@ -83,3 +83,49 @@ jobs:
             exit 1
           fi
           echo 'review invariants passed: canonical Tolk/Acton repository'
+
+  defi-accounting-model:
+    name: TLA+ DeFi bounce accounting model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download and verify TLC
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar \
+            --output "$RUNNER_TEMP/tla2tools.jar"
+          echo "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8  $RUNNER_TEMP/tla2tools.jar" | sha256sum --check -
+      - name: Model-check bounded bounce, replay and settlement states
+        run: java -XX:+UseParallelGC -jar "$RUNNER_TEMP/tla2tools.jar" -config docs/formal/DeFiBounceAccounting.cfg docs/formal/DeFiBounceAccounting.tla
+
+  attest-canonical-artifacts:
+    name: Attest canonical Tolk build provenance
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: canonical-build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download canonical build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quasar-tolk-canonical-${{ github.run_id }}
+          path: ${{ runner.temp }}
+      - name: Create Sigstore build provenance attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/quasar-tolk-canonical.tar.gz

@@ -49,3 +49,25 @@ Keep PR #582 Draft until:
 7. independent security review is complete.
 
 Mainnet remains NO-GO. Green CI, mutation scores, and testnet activity are not an audit or deployment authorization.
+
+## Bounded TLA+ accounting model
+
+The CI job `defi-accounting-model` runs TLC 1.8.0 against
+`docs/formal/DeFiBounceAccounting.tla`. The finite model explores three
+unique query IDs, success settlement, bounce credit, and duplicate bounce
+delivery. It checks that a query cannot be both pending and credited and that
+each accepted bounce contributes at most one abstract returned-value unit.
+The TLC JAR is SHA-256 verified before execution.
+
+This is a bounded abstract state-machine check, not a proof of the compiled
+Tolk bytecode, actual TON fee arithmetic, message provenance, or deployment
+safety. Those still require emulator traces, mutation triage, and independent
+review.
+
+## CI supply-chain controls
+
+The shared verification workflow now runs pinned `pinact` in offline
+verification mode and `zizmor` annotations over GitHub Actions workflows.
+The trusted-main workflow runs OpenSSF Scorecard weekly and on demand.
+Canonical build artifacts receive a Sigstore provenance attestation only on
+trusted `main` runs; pull-request code is never given signing permissions.

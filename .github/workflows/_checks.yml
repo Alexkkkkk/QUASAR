@@ -45,6 +45,29 @@ jobs:
       - name: Verify pinned GitHub Actions
         run: npm run pins:check
 
+      - name: Install and verify pinact
+        run: |
+          set -euo pipefail
+          PINACT_VERSION="5.0.2"
+          PINACT_SHA256="7f003d8f51e984c2264d2009d430e3e0e87ae404a0e2dc2a9a277b0f731bf5b7"
+          ARCHIVE="pinact_${PINACT_VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
+            "https://github.com/suzuki-shunsuke/pinact/releases/download/v${PINACT_VERSION}/${ARCHIVE}" \
+            --output "$RUNNER_TEMP/$ARCHIVE"
+          echo "${PINACT_SHA256}  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP" pinact
+          "$RUNNER_TEMP/pinact" run --check --no-api
+
+      - name: Audit GitHub Actions with zizmor
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: v1.33.1
+          strict-collection: true
+          advanced-security: false
+          annotations: true
+          min-severity: medium
+          min-confidence: medium
+
       - name: Lint workflow YAML
         run: |
           set -euo pipefail
