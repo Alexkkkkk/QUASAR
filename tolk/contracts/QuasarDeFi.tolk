@@ -929,7 +929,7 @@ const QSR_BUYBACK_MARKER = 0x5f4a3b21
 // and its TON query envelope and fee budget are funded by the caller.
 const QSR_SWAP_TIMEOUT = 3600
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
-const DAY_YEAR = 31536000
+const DEFI_DAY_YEAR = 31536000
 const TON_CLAIM_CALL_MIN_VALUE: coins = 50000000
 const TON_CLAIM_FEE_RESERVE: coins = 10000000
 // Retry attempts must never collide with stable payout/claim IDs allocated by
