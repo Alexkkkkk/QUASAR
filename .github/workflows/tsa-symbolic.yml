@@ -61,8 +61,8 @@ jobs:
           ./gradlew --no-daemon :tsa-cli:shadowJar
           mapfile -t jars < <(find tsa-cli/build/libs -maxdepth 1 -type f -name 'tsa-cli*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort)
           if [[ "${#jars[@]}" -ne 1 ]]; then
-            printf 'Expected one runnable TSA CLI jar, found %s\\n' "${#jars[@]}" >&2
-            printf '%s\\n' "${jars[@]}" >&2
+            echo "Expected one runnable TSA CLI jar, found ${#jars[@]}" >&2
+            for jar in "${jars[@]}"; do echo "$jar" >&2; done
             exit 1
           fi
           echo "TSA_JAR=$GITHUB_WORKSPACE/.tsa/${jars[0]}" >> "$GITHUB_ENV"
