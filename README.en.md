@@ -143,7 +143,7 @@ The setup command does not modify `PATH` or restart the shell. The command above
 | `npm run test:tolk` | Run Acton emulator tests directly. |
 | `npm run test:tolk:fuzz` | Fuzz suite with the pinned seed `20261024`. |
 | `npm run test:tolk:coverage` | Coverage run with a 50% minimum. |
-| `npm run test:tolk:mutation` | Diagnostic critical mutation run for `QuasarMaster`; the `0%` floor is not a quality gate or security sign-off. |
+| `npm run test:tolk:mutation` | Critical mutation run for `QuasarMaster`; the `10%` floor is anti-vacuity only, not a quality gate or security sign-off. |
 | `npm run test:tolk:gas` / `npm run test:tolk:gas:check` | Write / verify the gas snapshot. |
 
 ### ABI, security and release checks
@@ -166,7 +166,7 @@ Other commands, including Oracle, migration, gas and TON Docs tooling, are liste
 
 Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The local mutation command uses a `0%` floor and is diagnostic, not a quality gate. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
+[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. Critical mutation testing uses a `10%` minimum only as an anti-vacuity floor, not an approved quality target or security sign-off. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
 
 The Dockerfile builds a verification image and runs deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) can publish that image to GHCR on a matching push; the image contains no wallet keys and sends no transactions.
 

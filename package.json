@@ -47,7 +47,7 @@
     "test:tolk:fuzz": "cd tolk && acton test --fuzz-seed 20261024",
     "test:tolk:gas": "cd tolk && acton test --snapshot build/synchronized/coverage/gas.snapshot.json",
     "test:tolk:gas:check": "cd tolk && acton test --baseline-snapshot build/synchronized/coverage/gas.snapshot.json --fail-on-diff",
-    "test:tolk:mutation": "cd tolk && acton test --mutate-contract QuasarMaster --mutate --mutation-levels critical --mutation-workers 2 --mutation-timeout 120 --mutation-minimum-percent 0",
+    "test:tolk:mutation": "cd tolk && acton test --mutate-contract QuasarMaster --mutate --mutation-levels critical --mutation-workers 2 --mutation-timeout 120 --mutation-minimum-percent 10",
     "test:tolk:traces": "cd tolk && acton test --save-test-trace build/synchronized/traces",
     "testnet:smoke": "tsx scripts/testnet_smoke.ts",
     "testnet:rehearsal:check": "tsx scripts/testnet_rehearsal_check.ts",
