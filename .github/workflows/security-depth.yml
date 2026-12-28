@@ -220,26 +220,7 @@ jobs:
               echo "No QuasarMaster source diff; running the full critical mutation set."
             fi
           fi
-          # Keep a lightweight heartbeat so long mutation runs expose
-          # progress in the Actions log instead of appearing stalled.
-          shopt -s nullglob
-          (
-            while kill -0 "$mutation_pid" 2>/dev/null; do
-              sessions=(build/mutation-sessions/*.jsonl)
-              if [[ ${#sessions[@]} -gt 0 ]]; then
-                session_file="${sessions[0]}"
-                records="$(wc -l < "$session_file" | tr -d ' ')"
-                bytes="$(wc -c < "$session_file" | tr -d ' ')"
-                printf '[mutation heartbeat] %s JSONL records, %s bytes; latest event: ' "$records" "$bytes"
-                tail -n 1 "$session_file" | cut -c1-240
-              else
-                echo '[mutation heartbeat] waiting for Acton JSONL session file'
-              fi
-              sleep 60
-            done
-          ) &
-          heartbeat_pid=$!
-
+          # Start the mutation process first so its PID is available to the heartbeat.
           (
             set +e
             acton test \
@@ -256,6 +237,25 @@ jobs:
             exit "$status"
           ) &
           mutation_pid=$!
+
+          # Keep a lightweight heartbeat so long mutation runs expose
+          # progress in the Actions log instead of appearing stalled.
+          (
+            while kill -0 "$mutation_pid" 2>/dev/null; do
+              sessions=(build/mutation-sessions/*.jsonl)
+              if [[ ${#sessions[@]} -gt 0 ]]; then
+                session_file="${sessions[0]}"
+                records="$(wc -l < "$session_file" | tr -d ' ')"
+                bytes="$(wc -c < "$session_file" | tr -d ' ')"
+                printf '[mutation heartbeat] %s JSONL records, %s bytes; latest event: ' "$records" "$bytes"
+                tail -n 1 "$session_file" | cut -c1-240
+              else
+                echo '[mutation heartbeat] waiting for Acton JSONL session file'
+              fi
+              sleep 60
+            done
+          ) &
+          heartbeat_pid=$!
 
           if wait "$mutation_pid"; then
             mutation_exit=0
