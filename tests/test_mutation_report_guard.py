@@ -16,6 +16,7 @@ def event(kind: str, **fields: object) -> dict[str, object]:
 
 def session_events(
     *,
+    contract: str = "QuasarMaster",
     statuses: tuple[str, ...] = (
         "killed",
         "killed",
@@ -57,8 +58,8 @@ def session_events(
         event(
             "session_started",
             session_id="session-test",
-            contract_id="QuasarMaster",
-            source_path="contracts/QuasarMaster.tolk",
+            contract_id=contract,
+            source_path=f"contracts/{contract}.tolk",
             selected_ids=selected,
             created_at="2026-12-27T00:00:00Z",
         ),
