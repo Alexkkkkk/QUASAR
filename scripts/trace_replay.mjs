@@ -3,7 +3,9 @@ import { RETRACE_TESTNET_NETWORK, retraceTrace } from "@ton/retracer-core";
 
 const txHash = process.env.TON_TRACE_TX_HASH?.trim().toLowerCase();
 if (!txHash || !/^[0-9a-f]{64}$/.test(txHash)) {
-  console.error("Set TON_TRACE_TX_HASH to a 64-character hexadecimal TON testnet transaction hash.");
+  console.error(
+    "Set TON_TRACE_TX_HASH to a 64-character hexadecimal TON testnet transaction hash.",
+  );
   process.exit(2);
 }
 
