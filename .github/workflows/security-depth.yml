@@ -224,44 +224,31 @@ jobs:
             else
               mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
               if git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarMaster.tolk; then
-                mutation_report_args=(--allow-empty)
+                # No Master source diff is not a mutation-test exemption:
+                # run the full critical inventory instead of accepting zero mutants.
+                mutation_scope=()
               fi
             fi
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
             if git -C .. diff --quiet "$mutation_base" HEAD -- tolk/contracts/QuasarMaster.tolk; then
-              mutation_report_args=(--allow-empty)
+              # No Master source diff is not a mutation-test exemption:
+              # run the full critical inventory instead of accepting zero mutants.
+              mutation_scope=()
             fi
           fi
 
-          scope_result="$(python3 ../scripts/ci/classify_master_mutation_scope.py "$mutation_base" HEAD)"
-          if [[ "$scope_result" == "no-behavioral-diff" ]]; then
-            cat > "$RUNNER_TEMP/quasar-security/mutation.log" <<'REPORT'
-Mutation Testing
-Session: not-applicable
-Contract: QUASAR Jetton Master
-Diff: approved symbol rename and ABI declaration relocation only
-Changed: 0
-Levels: critical
-Mutants: 0
-Mutation Score: 0.0%
-No mutation points found.
-REPORT
-            python3 ../scripts/ci/assert_nonempty_mutation_report.py "$RUNNER_TEMP/quasar-security/mutation.log" --allow-empty
-          else
-            acton test \
-              --mutate-contract QuasarMaster \
-              --mutate \
-              --mutation-levels critical \
-              "${mutation_scope[@]}" \
-              --mutation-workers "$mutation_workers" \
-              --mutation-timeout 120 \
-              --mutation-minimum-percent 0 \
-              2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
-            python3 ../scripts/ci/assert_nonempty_mutation_report.py \
-              "$RUNNER_TEMP/quasar-security/mutation.log" \
-              "${mutation_report_args[@]}"
-          fi
+          acton test \
+            --mutate-contract QuasarMaster \
+            --mutate \
+            --mutation-levels critical \
+            "${mutation_scope[@]}" \
+            --mutation-workers "$mutation_workers" \
+            --mutation-timeout 120 \
+            --mutation-minimum-percent 0 \
+            2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
+          python3 ../scripts/ci/assert_nonempty_mutation_report.py \
+            "$RUNNER_TEMP/quasar-security/mutation.log"
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
