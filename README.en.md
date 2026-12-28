@@ -166,7 +166,7 @@ Other commands, including Oracle, migration, gas and TON Docs tooling, are liste
 
 Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The local mutation command uses a `0%` floor and is diagnostic, not a quality gate. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
+[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The local mutation command uses a `0%` floor and is diagnostic, not a quality gate. Additional manually dispatched campaigns are [MuTON DeFi](.github/workflows/muton-defi.yml) and [DeFi gas profiling](.github/workflows/defi-gas-profile.yml). Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
 
 The Dockerfile builds a verification image and runs deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) can publish that image to GHCR on a matching push; the image contains no wallet keys and sends no transactions.
 
@@ -190,6 +190,7 @@ Never commit seed phrases, private keys, `.env` files or real deployment state. 
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — contribution and local checks.
 - [`docs/TON_CONFORMANCE_MATRIX.md`](docs/TON_CONFORMANCE_MATRIX.md) — TON standards and conformance checks.
 - [`docs/SECURITY_TECHNICAL_SPECIFICATION.md`](docs/SECURITY_TECHNICAL_SPECIFICATION.md) — technical security specification.
+- [`docs/DEFI_BOUNCE_VALIDATION.md`](docs/DEFI_BOUNCE_VALIDATION.md) — MuTON, gas profiling and bounce/replay evidence.
 - [`docs/AUDIT_STATUS.md`](docs/AUDIT_STATUS.md) — historical audits, not an audit of the current Tolk release.
 
 ## Contributing
