@@ -923,7 +923,7 @@ const DEFI_DAY_YEAR = 31536000
 const TON_CLAIM_CALL_MIN_VALUE: coins = 50000000
 const TON_CLAIM_FEE_RESERVE: coins = 10000000
 // Retry attempts must never collide with stable payout/claim IDs allocated by
-// nextPayoutId. The high bit is internal and does not alter any public message
+// defiNextPayoutId. The high bit is internal and does not alter any public message
 // layout; bounced callbacks carry the exact uint64 attempt ID.
 const TON_ATTEMPT_ID_BASE: uint64 = 9223372036854775808
 
@@ -1062,7 +1062,7 @@ fun requireDeadline(deadline: uint32) {
     assert (deadline > blockchain.now()) throw 1003;
 }
 
-fun nextPayoutId(mutate s: QuasarDeFiStorage): uint64 {
+fun defiNextPayoutId(mutate s: QuasarDeFiStorage): uint64 {
     s.payoutSeq = (s.payoutSeq + 1) as uint64;
     return s.payoutSeq;
 }
@@ -1674,7 +1674,7 @@ fun onInternalMessage(in: InMessage) {
             lock(mutate s);
             s.pendingQsrDeposits.set(in.senderAddress, 0);
             s.pendingQsrDepositsAt.set(in.senderAddress, 0);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             unlock(mutate s);
             sendQsrPayout(mutate s, in.senderAddress, pending as coins, 3, id);
         }
@@ -1687,7 +1687,7 @@ fun onInternalMessage(in: InMessage) {
             ) throw 1244;
             assert (!isZeroAddress(msg.destination) && swap.qsrOut > 0) throw 1245;
             lock(mutate s);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s.qsrReserve -= swap.qsrOut;
             s.feeAccumulatedQsr += swap.feeQsr;
             var updated = swap;
@@ -1880,7 +1880,7 @@ fun onInternalMessage(in: InMessage) {
             s.lpTotalSupply -= msg.lpAmount;
             s.tonReserve -= tonOut;
             s.qsrReserve -= qsrOut;
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingTonPayouts
                 .set(
@@ -1928,7 +1928,7 @@ fun onInternalMessage(in: InMessage) {
             s.tonReserve -= tonOut;
             s.feeAccumulatedTon += fee;
             s.pendingQsrDeposits.set(in.senderAddress, deposit - msg.qsrAmount);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingTonPayouts
                 .set(
@@ -1977,7 +1977,7 @@ fun onInternalMessage(in: InMessage) {
             s.tonReserve += msg.tonAmount;
             s.qsrReserve -= qsrOut;
             s.feeAccumulatedQsr += fee;
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingQsrSwaps
                 .set(
@@ -2046,7 +2046,7 @@ fun onInternalMessage(in: InMessage) {
                         pending: 0,
                     }.toCell(),
                 );
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s.save();
             sendQsrPayout(mutate s, in.senderAddress, reward, 2, id);
             emitFarmReward(in.senderAddress, reward);

@@ -1531,7 +1531,7 @@ fun sendMint(to: address, amount: coins) {
     );
 }
 
-fun nextPayoutId(mutate s: QuasarMasterStorage): uint64 {
+fun masterNextPayoutId(mutate s: QuasarMasterStorage): uint64 {
     assert (s.gov.masterPayoutSeq < MASTER_TRANSFER_QUERY_PREFIX - 1) throw 1011;
     s.gov.masterPayoutSeq += 1;
     return s.gov.masterPayoutSeq;
@@ -1546,7 +1546,7 @@ fun registerPayout(
     d2: int257,
     d3: int257,
 ): uint64 {
-    val id = nextPayoutId(mutate s);
+    val id = masterNextPayoutId(mutate s);
     s
         .gov
         .pendingMasterPayouts
@@ -1725,7 +1725,7 @@ fun sendTokensToDefi(mutate s: QuasarMasterStorage, amount: coins, buyback: bool
         amount > 0 && !isZeroAddress(s.core.defiAddress) && s.core.reserveBalance >= amount
     ) throw 1015;
     s.core.reserveBalance -= amount;
-    val id = nextPayoutId(mutate s);
+    val id = masterNextPayoutId(mutate s);
     val payload = buyback
         ? beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse()
         : beginCell().endCell().beginParse();
@@ -1875,7 +1875,7 @@ fun onFeeTransfer(mutate s: QuasarMasterStorage, senderAddress: address, msg: Fe
     }
     if (!s.ai.emergencyPause && treasuryAmount > 0 && !isZeroAddress(s.core.treasury)) {
         assert (s.core.reserveBalance - poolEncumbrance(s) >= treasuryAmount) throw 1023;
-        val tid = nextPayoutId(mutate s);
+        val tid = masterNextPayoutId(mutate s);
         sendInternal(
             s.core.treasury,
             treasuryAmount,
