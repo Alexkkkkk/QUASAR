@@ -19,7 +19,10 @@ def fail(message: str) -> int:
 
 def main() -> int:
     if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--minimum-mutants"):
-        print("usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N]", file=sys.stderr)
+        print(
+            "usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N]",
+            file=sys.stderr,
+        )
         return 2
     try:
         minimum = int(sys.argv[3]) if len(sys.argv) == 4 else 10
@@ -133,7 +136,9 @@ def main() -> int:
     }
     for field, value in expected.items():
         if type(finish.get(field)) is not int or finish[field] != value:
-            return fail(f"session_finished {field}={finish.get(field)!r}, independently computed {value}")
+            return fail(
+                f"session_finished {field}={finish.get(field)!r}, independently computed {value}"
+            )
 
     denominator = killed + survived
     computed_score = (killed / denominator * 100.0) if denominator else 0.0
