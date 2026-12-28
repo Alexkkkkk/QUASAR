@@ -3,16 +3,6 @@ import "QuasarCommon"
 
 // QUASAR DeFi message ABI. Prefixes and field widths are pinned to the Tact
 // reference ABI; do not replace these with compiler-generated name hashes.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
-
 struct (0xb857497a) AddLiquidity {
     tonAmount: coins
     qsrAmount: coins

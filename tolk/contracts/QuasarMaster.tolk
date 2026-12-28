@@ -21,16 +21,6 @@ fun currentNetworkGlobalId(): int
 
 // ABI messages.  Explicit headers must remain byte-for-byte compatible with
 // the Tact ABI snapshot.  TEP-74 and TEP-89 messages live in QuasarCommon.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
-
 struct (0xb712ccbb) AcceptOwner {}
 
 struct (0xea3f3bdd) AddVesting {
