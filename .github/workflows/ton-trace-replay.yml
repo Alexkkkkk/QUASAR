@@ -32,9 +32,9 @@ jobs:
         run: npm ci
 
       - name: Install pinned TON trace replay library
-        run: npm install --no-save --package-lock=false @ton/retracer-core@0.13.0
+        run: npm install --prefix tools/trace-replay --no-package-lock --no-audit --no-fund
 
       - name: Replay trace and verify state-update hashes
         env:
           TON_TRACE_TX_HASH: ${ inputs.transaction_hash }
-        run: node scripts/trace_replay.mjs
+        run: node tools/trace-replay/replay.mjs

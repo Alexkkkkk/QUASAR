@@ -36,7 +36,7 @@ See [TSA](https://github.com/espritoxyz/tsa) and its [BoC analysis guide](https:
 
 Run **Actions → QUASAR TON testnet trace replay → Run workflow** and supply a 64-character transaction hash from TON testnet.
 
-The workflow installs pinned `@ton/retracer-core@0.13.0`, replays the full transaction trace, and requires every replayed transaction's state-update hash to match the chain. A mismatch fails the workflow. This is an independent replay of an existing public testnet transaction, not a replacement for deterministic Acton emulator tests.
+The workflow installs the isolated, pinned `tools/trace-replay` dependency `@ton/retracer-core@0.13.0`, replays the full transaction trace, and requires every replayed transaction's state-update hash to match the chain. A mismatch fails the workflow. This is an independent replay of an existing public testnet transaction, not a replacement for deterministic Acton emulator tests.
 
 Do not pass mainnet transaction hashes to this workflow. Raw-message emulation is not on-chain verification: it has no on-chain state-update hash to compare.
 
