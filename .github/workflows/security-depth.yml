@@ -70,7 +70,11 @@ jobs:
           path: tolk/build/synchronized/coverage/depth/lcov.info
 
   mutation:
-    name: Tolk critical mutation testing
+    name: Tolk critical mutation testing (${{ matrix.contract }})
+    strategy:
+      fail-fast: false
+      matrix:
+        contract: [QuasarMaster, QuasarDeFi]
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -85,10 +89,8 @@ jobs:
         id: mutation-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            .mutation-cache/master-session.jsonl
-            .mutation-cache/defi-session.jsonl
-          key: quasar-critical-mutation-v4-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-base-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
+          path: .mutation-cache/${{ matrix.contract }}-session.jsonl
+          key: quasar-critical-mutation-v5-${{ matrix.contract }}-${{ runner.os }}-acton-4944f1a3ded204d4531bd1cacf518c2fe1c62db8-base-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
 
       - name: Check out QUASAR-maintained Acton mutation fix
         if: steps.mutation-cache.outputs.cache-hit != 'true'
@@ -211,33 +213,29 @@ jobs:
       - name: Extract canonical Tolk artifacts and Acton stdlib
         if: steps.mutation-cache.outputs.cache-hit != 'true'
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
-      - name: Validate restored critical mutation session
+      - name: Validate restored contract mutation session
         if: steps.mutation-cache.outputs.cache-hit == 'true'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
-          cp .mutation-cache/master-session.jsonl "$RUNNER_TEMP/quasar-security/master-mutation-session.jsonl"
-          cp .mutation-cache/defi-session.jsonl "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl"
+          cp ".mutation-cache/${{ matrix.contract }}-session.jsonl" "$RUNNER_TEMP/quasar-security/mutation-session.jsonl"
           python3 scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/master-mutation-session.jsonl" \
-            --minimum-mutants 10 --contract QuasarMaster
-          python3 scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl" \
-            --minimum-mutants 10 --contract QuasarDeFi
-          echo "Reused complete Master and DeFi mutation sessions for identical Tolk sources and pinned Acton."
+            "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" \
+            --minimum-mutants 10 --contract "${{ matrix.contract }}"
+          echo "Reused a complete ${{ matrix.contract }} mutation session for identical Tolk sources and pinned Acton."
 
-      - name: Run critical mutation testing for Master
+      - name: Run critical mutation testing for selected contract
         if: steps.mutation-cache.outputs.cache-hit != 'true'
         working-directory: tolk
+        env:
+          MUTATION_CONTRACT: ${{ matrix.contract }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
           rm -rf build/mutation-sessions
           mkdir -p build/mutation-sessions
-          # ubuntu-latest currently exposes four vCPUs. Use the runner's
-          # actual allocation instead of serializing mutation work to two workers.
           mutation_workers="$(nproc)"
-          printf 'Mutation workers: %s; available CPUs: %s\n' "$mutation_workers" "$(nproc)"
+          printf 'Mutation contract: %s; workers: %s; available CPUs: %s\n' "$MUTATION_CONTRACT" "$mutation_workers" "$(nproc)"
           printf 'Runner memory: '
           awk '/MemTotal/ { printf "%.1f GiB\n", $2 / 1024 / 1024 }' /proc/meminfo
 
@@ -249,25 +247,25 @@ jobs:
             mutation_base=""
           fi
           mutation_scope=()
+          contract_source="tolk/contracts/$MUTATION_CONTRACT.tolk"
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarMaster.tolk; then
+            if ! git -C .. diff --quiet "$mutation_base"...HEAD -- "$contract_source"; then
               mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
             else
-              echo "No QuasarMaster source diff; running the full critical mutation set."
+              echo "No $MUTATION_CONTRACT source diff; running the full critical mutation set."
             fi
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base" HEAD -- tolk/contracts/QuasarMaster.tolk; then
+            if ! git -C .. diff --quiet "$mutation_base" HEAD -- "$contract_source"; then
               mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
             else
-              echo "No QuasarMaster source diff; running the full critical mutation set."
+              echo "No $MUTATION_CONTRACT source diff; running the full critical mutation set."
             fi
           fi
-          shopt -s nullglob
-          # Start the mutation process first so its PID is available to the heartbeat.
+
           (
             set +e
             acton test \
-              --mutate-contract QuasarMaster \
+              --mutate-contract "$MUTATION_CONTRACT" \
               --mutate \
               --mutation-levels critical \
               "${mutation_scope[@]}" \
@@ -276,13 +274,9 @@ jobs:
               --mutation-minimum-percent 10 \
               2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
             status=${PIPESTATUS[0]}
-            printf '%s\n' "$status" > "$RUNNER_TEMP/quasar-security/mutation.exit"
             exit "$status"
           ) &
           mutation_pid=$!
-
-          # Keep a lightweight heartbeat so long mutation runs expose
-          # progress in the Actions log instead of appearing stalled.
           (
             while kill -0 "$mutation_pid" 2>/dev/null; do
               sessions=(build/mutation-sessions/*.jsonl)
@@ -299,7 +293,6 @@ jobs:
             done
           ) &
           heartbeat_pid=$!
-
           if wait "$mutation_pid"; then
             mutation_exit=0
           else
@@ -310,84 +303,26 @@ jobs:
           shopt -s nullglob
           sessions=(build/mutation-sessions/*.jsonl)
           if [[ ${#sessions[@]} -ne 1 ]]; then
-            echo "Expected exactly one Acton JSONL mutation session; found ${#sessions[@]}" >&2
+            echo "Expected exactly one $MUTATION_CONTRACT JSONL mutation session; found ${#sessions[@]}" >&2
             exit 1
           fi
           cp "${sessions[0]}" "$RUNNER_TEMP/quasar-security/mutation-session.jsonl"
           python3 ../scripts/ci/assert_nonempty_mutation_report.py \
             "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" \
-            --minimum-mutants 10 --contract QuasarMaster
-          if [[ "$mutation_exit" -ne 0 ]]; then
-            exit "$mutation_exit"
-          fi
-      - name: Run critical mutation testing for DeFi
-        if: steps.mutation-cache.outputs.cache-hit != 'true'
-        working-directory: tolk
-        run: |
-          set -euo pipefail
-          rm -rf build/mutation-sessions
-          mkdir -p build/mutation-sessions
-          mutation_workers="$(nproc)"
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            mutation_base="origin/$GITHUB_BASE_REF"
-          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            mutation_base="$GITHUB_SHA^"
-          else
-            mutation_base=""
-          fi
-          mutation_scope=()
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarDeFi.tolk; then
-              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            else
-              echo "No QuasarDeFi source diff; running the full critical DeFi mutation set."
-            fi
-          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            if ! git -C .. diff --quiet "$mutation_base" HEAD -- tolk/contracts/QuasarDeFi.tolk; then
-              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            else
-              echo "No QuasarDeFi source diff; running the full critical DeFi mutation set."
-            fi
-          fi
-          set +e
-          acton test \
-            --mutate-contract QuasarDeFi \
-            --mutate \
-            --mutation-levels critical \
-            "${mutation_scope[@]}" \
-            --mutation-workers "$mutation_workers" \
-            --mutation-timeout 120 \
-            --mutation-minimum-percent 10 \
-            2>&1 | tee "$RUNNER_TEMP/quasar-security/defi-mutation.log"
-          mutation_exit=${PIPESTATUS[0]}
-          set -e
-          shopt -s nullglob
-          sessions=(build/mutation-sessions/*.jsonl)
-          if [[ ${#sessions[@]} -ne 1 ]]; then
-            echo "Expected exactly one DeFi JSONL mutation session; found ${#sessions[@]}" >&2
-            exit 1
-          fi
-          cp "${sessions[0]}" "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl"
-          python3 ../scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl" \
-            --minimum-mutants 10 --contract QuasarDeFi
+            --minimum-mutants 10 --contract "$MUTATION_CONTRACT"
           if [[ "$mutation_exit" -ne 0 ]]; then
             exit "$mutation_exit"
           fi
           mkdir -p ../.mutation-cache
-          cp "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" ../.mutation-cache/master-session.jsonl
-          cp "$RUNNER_TEMP/quasar-security/defi-mutation-session.jsonl" ../.mutation-cache/defi-session.jsonl
+          cp "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" "../.mutation-cache/$MUTATION_CONTRACT-session.jsonl"
+
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: quasar-security-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          name: quasar-security-mutation-${{ matrix.contract }}-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: warn
-          path: |
-            ${{ runner.temp }}/quasar-security/mutation.log
-            ${{ runner.temp }}/quasar-security/mutation-session.jsonl
-            ${{ runner.temp }}/quasar-security/defi-mutation.log
-            ${{ runner.temp }}/quasar-security/defi-mutation-session.jsonl
+          path: ${{ runner.temp }}/quasar-security/
   depth:
     name: Tolk security depth
     if: always()
