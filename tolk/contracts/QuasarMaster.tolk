@@ -1531,6 +1531,7 @@ fun sendMint(to: address, amount: coins) {
     );
 }
 
+// Master-specific sequence helper; Tolk symbols share a project-wide namespace.
 fun masterNextPayoutId(mutate s: QuasarMasterStorage): uint64 {
     assert (s.gov.masterPayoutSeq < MASTER_TRANSFER_QUERY_PREFIX - 1) throw 1011;
     s.gov.masterPayoutSeq += 1;

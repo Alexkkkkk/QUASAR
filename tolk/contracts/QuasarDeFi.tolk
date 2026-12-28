@@ -1062,6 +1062,7 @@ fun requireDeadline(deadline: uint32) {
     assert (deadline > blockchain.now()) throw 1003;
 }
 
+// DeFi-specific sequence helper; keep it distinct from the Master helper.
 fun defiNextPayoutId(mutate s: QuasarDeFiStorage): uint64 {
     s.payoutSeq = (s.payoutSeq + 1) as uint64;
     return s.payoutSeq;
