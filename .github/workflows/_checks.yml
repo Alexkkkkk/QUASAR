@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           PINACT_VERSION="5.0.2"
           PINACT_SHA256="7f003d8f51e984c2264d2009d430e3e0e87ae404a0e2dc2a9a277b0f731bf5b7"
-          ARCHIVE="pinact_${PINACT_VERSION}_linux_amd64.tar.gz"
+          ARCHIVE="pinact_linux_amd64.tar.gz"
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
             "https://github.com/suzuki-shunsuke/pinact/releases/download/v${PINACT_VERSION}/${ARCHIVE}" \
             --output "$RUNNER_TEMP/$ARCHIVE"
