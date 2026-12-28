@@ -268,13 +268,6 @@ jobs:
           printf 'Runner memory: '
           awk '/MemTotal/ { printf "%.1f GiB\n", $2 / 1024 / 1024 }' /proc/meminfo
 
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            mutation_base="origin/$GITHUB_BASE_REF"
-          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            mutation_base="$GITHUB_SHA^"
-          else
-            mutation_base=""
-          fi
           # This gate is a release-quality inventory, not a changed-lines smoke
           # test. Always run the full critical mutant set for both contracts.
           echo "Running the full critical mutation inventory for $MUTATION_CONTRACT."
