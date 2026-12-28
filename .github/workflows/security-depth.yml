@@ -17,8 +17,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Acton is a self-contained CLI; setup-acton supplies its own Node 24 runtime.
-      # This Tolk-only job consumes canonical artifacts and needs no root npm install.
       - name: Set up Acton
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
@@ -32,7 +30,14 @@ jobs:
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Run reproducible fuzz suite
         working-directory: tolk
-        run: acton test --fuzz-seed 20261024
+        run: acton test --fuzz-seed 20261024 --save-test-trace build/security-traces/fuzz
+      - name: Upload Acton fuzz transaction traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-acton-fuzz-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: tolk/build/security-traces/fuzz/
 
   coverage:
     name: Tolk line and branch coverage
@@ -43,8 +48,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Acton is a self-contained CLI; setup-acton supplies its own Node 24 runtime.
-      # This Tolk-only job consumes canonical artifacts and needs no root npm install.
       - name: Set up Acton
         uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
         with:
@@ -74,9 +77,13 @@ jobs:
           path: tolk/build/synchronized/coverage/depth/lcov.info
 
   mutation:
-    name: Tolk critical mutation testing
+    name: Tolk critical mutation testing (${{ matrix.contract }})
+    strategy:
+      fail-fast: false
+      matrix:
+        contract: [QuasarMaster, QuasarDeFi]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     env:
       SCCACHE_GHA_RW_MODE: ${{ github.event_name == 'pull_request' && 'READ_ONLY' || 'READ_WRITE' }}
     steps:
@@ -85,7 +92,46 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore resumable critical mutation session
+        id: mutation-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tolk/build/mutation-sessions/quasar-${{ matrix.contract }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}.jsonl
+          key: quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-
+
+      - name: Check restored mutation session
+        id: restored-session
+        env:
+          MUTATION_CONTRACT: ${{ matrix.contract }}
+          MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'full' }}
+          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
+        run: |
+          set -euo pipefail
+          session_file="tolk/build/mutation-sessions/quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH.jsonl"
+          mkdir -p "$(dirname "$session_file")" "$RUNNER_TEMP/quasar-security"
+          echo "complete=false" >> "$GITHUB_OUTPUT"
+          if [[ ! -s "$session_file" ]]; then
+            echo "No prior session found; starting a new run."
+            exit 0
+          fi
+          if python3 scripts/ci/assert_nonempty_mutation_report.py "$session_file" --minimum-mutants 10 --contract "$MUTATION_CONTRACT"; then
+            cp "$session_file" "$RUNNER_TEMP/quasar-security/mutation-session.jsonl"
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing a fully validated mutation session."
+            exit 0
+          fi
+          if grep -Eq '"event"[[:space:]]*:[[:space:]]*"session_finished"' "$session_file"; then
+            cp "$session_file" "$RUNNER_TEMP/quasar-security/mutation-session-previous-inconclusive.jsonl"
+            rm -f "$session_file"
+            echo "Previous session was finalized but inconclusive; a fresh run is required."
+          else
+            echo "Incomplete session retained; Acton will resume it using the same session ID."
+          fi
+
       - name: Check out QUASAR-maintained Acton mutation fix
+        if: steps.restored-session.outputs.complete != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Alexkkkkk/acton
@@ -93,47 +139,51 @@ jobs:
           path: .quasar-acton
           persist-credentials: false
       - name: Install pinned Rust toolchain
+        if: steps.restored-session.outputs.complete != 'true'
         run: |
           rustup toolchain install 1.98.1 --profile minimal
           rustup default 1.98.1
           rustc --version
           cargo --version
-      # Reuse only toolchain/dependency build inputs. The cache key is scoped
-      # to the pinned Rust toolchain and Acton lockfiles; PR cache writes remain
-      # isolated by GitHub's cache scope from the protected default branch.
       - name: Cache pinned Acton Rust and Bun dependencies
+        if: steps.restored-session.outputs.complete != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git/db
             ~/.bun/install/cache
-          key: quasar-acton-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
+            .quasar-acton/target/release
+          key: quasar-acton-v2-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
           restore-keys: |
-            quasar-acton-${{ runner.os }}-rust-1.98.1-
-
+            quasar-acton-v2-${{ runner.os }}-rust-1.98.1-
       - name: Install pinned sccache
+        if: steps.restored-session.outputs.complete != 'true'
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
           version: "v0.23.0"
       - name: Configure sccache GitHub Actions backend
+        if: steps.restored-session.outputs.complete != 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL || '');
             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
       - name: Enable sccache for Rust compilation
+        if: steps.restored-session.outputs.complete != 'true'
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Verify sccache
+        if: steps.restored-session.outputs.complete != 'true'
         run: sccache --show-stats
-
       - name: Install native build prerequisites
+        if: steps.restored-session.outputs.complete != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
       - name: Sync Acton native artifacts and verify pinned inputs
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: .quasar-acton
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,6 +191,7 @@ jobs:
           cargo xtask sync-artifacts
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Install pinned Bun and build embedded Studio UI
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: .quasar-acton
         run: |
           npm install --global bun@1.4.4
@@ -151,12 +202,12 @@ jobs:
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
       - name: Adapt QUASAR mutation regression to pinned Acton test helpers
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: .quasar-acton
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-
           path = Path("tests/integration/test_runner/mutate_tests.rs")
           source = path.read_text(encoding="utf-8")
           source, arg_count = re.subn(
@@ -170,91 +221,121 @@ jobs:
               source,
           )
           if arg_count != 1 or stderr_count != 1:
-              raise SystemExit(
-                  f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}"
-              )
+              raise SystemExit(f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}")
           path.write_text(source, encoding="utf-8")
           PY
       - name: Build pinned Acton mutation runner
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: .quasar-acton
         run: cargo build --locked --release --bin acton
       - name: Test large mutation-override file transport
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: .quasar-acton
         run: |
           cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
           echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
       - name: Report Rust compiler cache statistics
-        if: always()
+        if: always() && steps.restored-session.outputs.complete != 'true'
         run: sccache --show-stats
-
       - name: Verify locally built Acton
+        if: steps.restored-session.outputs.complete != 'true'
         run: |
           acton --version
           test "$(acton --version | awk '{print $2}')" = "1.2.1"
       - name: Download canonical Tolk artifacts
+        if: steps.restored-session.outputs.complete != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: quasar-tolk-canonical-${{ github.run_id }}
           path: ${{ runner.temp }}
       - name: Extract canonical Tolk artifacts and Acton stdlib
+        if: steps.restored-session.outputs.complete != 'true'
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
-      - name: Run critical mutation testing for Master
+      - name: Run critical mutation testing for selected contract
+        if: steps.restored-session.outputs.complete != 'true'
         working-directory: tolk
+        env:
+          MUTATION_CONTRACT: ${{ matrix.contract }}
+          MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'full' }}
+          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
+          mkdir -p build/mutation-sessions
+          mutation_workers="$(nproc)"
+          if [[ "$mutation_workers" -gt 4 ]]; then mutation_workers=4; fi
+          printf 'Mutation contract: %s; workers: %s; available CPUs: %s\n' "$MUTATION_CONTRACT" "$mutation_workers" "$(nproc)"
+          printf 'Runner memory: '
+          awk '/MemTotal/ { printf "%.1f GiB\n", $2 / 1024 / 1024 }' /proc/meminfo
+
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             mutation_base="origin/$GITHUB_BASE_REF"
-            mutation_workers=2
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             mutation_base="$GITHUB_SHA^"
-            mutation_workers=1
           else
             mutation_base=""
-            mutation_workers=1
           fi
+          # This gate is a release-quality inventory, not a changed-lines smoke
+          # test. Always run the full critical mutant set for both contracts.
+          echo "Running the full critical mutation inventory for $MUTATION_CONTRACT."
 
-          mutation_scope=()
-          mutation_report_args=()
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            if [[ "$GITHUB_HEAD_REF" == "ai/552-quasar-local-acton-mutation-runner" ]]; then
-              # This PR changes the runner, not Master source. Run the full
-              # critical Master mutation set so the transport fix is exercised.
-              mutation_base=""
-            else
-              mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-              if git -C .. diff --quiet "$mutation_base"...HEAD -- tolk/contracts/QuasarMaster.tolk; then
-                mutation_report_args=(--allow-empty)
+          (
+            set +e
+            acton test \
+              --mutate-contract "$MUTATION_CONTRACT" \
+              --mutate \
+              --mutation-levels critical \
+              --mutation-workers "$mutation_workers" \
+              --mutation-timeout 120 \
+              --mutation-session-id "quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH" \
+              --mutation-minimum-percent 10 \
+              2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
+            status=${PIPESTATUS[0]}
+            exit "$status"
+          ) &
+          mutation_pid=$!
+          (
+            while kill -0 "$mutation_pid" 2>/dev/null; do
+              session_file="build/mutation-sessions/quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH.jsonl"
+              if [[ -s "$session_file" ]]; then
+                records="$(wc -l < "$session_file" | tr -d ' ')"
+                bytes="$(wc -c < "$session_file" | tr -d ' ')"
+                printf '[mutation heartbeat] %s JSONL records, %s bytes; latest event: ' "$records" "$bytes"
+                tail -n 1 "$session_file" | cut -c1-240
+              else
+                echo '[mutation heartbeat] waiting for Acton JSONL session file'
               fi
-            fi
-          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            mutation_scope=(--mutation-diff ref --mutation-diff-ref "$mutation_base")
-            if git -C .. diff --quiet "$mutation_base" HEAD -- tolk/contracts/QuasarMaster.tolk; then
-              mutation_report_args=(--allow-empty)
-            fi
+              sleep 60
+            done
+          ) &
+          heartbeat_pid=$!
+          if wait "$mutation_pid"; then
+            mutation_exit=0
+          else
+            mutation_exit=$?
+          fi
+          kill "$heartbeat_pid" 2>/dev/null || true
+          wait "$heartbeat_pid" 2>/dev/null || true
+          session_file="build/mutation-sessions/quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH.jsonl"
+          if [[ ! -s "$session_file" ]]; then
+            echo "Expected mutation session $session_file was not created" >&2
+            exit 1
+          fi
+          cp "$session_file" "$RUNNER_TEMP/quasar-security/mutation-session.jsonl"
+          python3 ../scripts/ci/assert_nonempty_mutation_report.py \
+            "$RUNNER_TEMP/quasar-security/mutation-session.jsonl" \
+            --minimum-mutants 10 --contract "$MUTATION_CONTRACT"
+          if [[ "$mutation_exit" -ne 0 ]]; then
+            exit "$mutation_exit"
           fi
 
-          acton test \
-            --mutate-contract QuasarMaster \
-            --mutate \
-            --mutation-levels critical \
-            "${mutation_scope[@]}" \
-            --mutation-workers "$mutation_workers" \
-            --mutation-timeout 120 \
-            --mutation-minimum-percent 0 \
-            2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
-
-          python3 ../scripts/ci/assert_nonempty_mutation_report.py \
-            "$RUNNER_TEMP/quasar-security/mutation.log" \
-            "${mutation_report_args[@]}"
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: quasar-security-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          name: quasar-security-mutation-${{ matrix.contract }}-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: warn
-          path: ${{ runner.temp }}/quasar-security/mutation.log
-
+          path: ${{ runner.temp }}/quasar-security/
   depth:
     name: Tolk security depth
     if: always()
