@@ -188,3 +188,11 @@ def test_minimum_mutant_count_is_enforced(tmp_path: Path) -> None:
     result = run_guard(tmp_path, session_events(statuses=("killed",) * 5))
     assert result.returncode == 1
     assert "at least 10" in result.stderr
+
+
+def test_mutation_threshold_cannot_be_weakened_in_session(tmp_path: Path) -> None:
+    events = session_events()
+    events[-1]["minimum_percent"] = 0.0
+    result = run_guard(tmp_path, events)
+    assert result.returncode == 1
+    assert "required 10.0%" in result.stderr
