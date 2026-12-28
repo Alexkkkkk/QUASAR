@@ -15,7 +15,7 @@ The required CI path runs critical mutation sessions independently for `QuasarMa
 
 The 10% value is an anti-vacuity floor only, not an approved QUASAR security-quality target. Compile errors and survivors require separate item-by-item review; timeouts make the run inconclusive. A green gate is not a security sign-off.
 
-Acton supports stable session IDs, resuming interrupted JSONL sessions and re-running selected mutation IDs. See the [Acton mutation testing guide](https://ton-blockchain.github.io/acton/docs/testing/mutation-testing/overview).
+The seeded fuzz job also exports Acton transaction-trace bundles as a CI artifact. Open these locally with the pinned Acton Test UI/Studio to inspect message trees, transaction phases, exit codes and gas details. See the [Acton mutation testing guide](https://ton-blockchain.github.io/acton/docs/testing/mutation-testing/overview) and [Acton trace debugging](https://ton-blockchain.github.io/acton/docs/testing/test-traces).
 
 ## 2. TON Symbolic Analyzer (manual, advisory)
 

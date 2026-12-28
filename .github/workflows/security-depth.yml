@@ -30,7 +30,14 @@ jobs:
         run: tar -xzf "$RUNNER_TEMP/quasar-tolk-canonical.tar.gz" -C tolk
       - name: Run reproducible fuzz suite
         working-directory: tolk
-        run: acton test --fuzz-seed 20261024
+        run: acton test --fuzz-seed 20261024 --save-test-trace build/security-traces/fuzz
+      - name: Upload Acton fuzz transaction traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-acton-fuzz-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: tolk/build/security-traces/fuzz/
 
   coverage:
     name: Tolk line and branch coverage
