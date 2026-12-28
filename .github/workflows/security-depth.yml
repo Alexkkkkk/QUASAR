@@ -89,17 +89,17 @@ jobs:
         id: mutation-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: tolk/build/mutation-sessions/quasar-${{ matrix.contract }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}.jsonl
-          key: quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tolk/build/mutation-sessions/quasar-${{ matrix.contract }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}.jsonl
+          key: quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-
+            quasar-critical-mutation-v6-${{ matrix.contract }}-${{ runner.os }}-${{ github.event.pull_request.base.sha || github.event.before || 'full' }}-${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}-
 
       - name: Check restored mutation session
         id: restored-session
         env:
           MUTATION_CONTRACT: ${{ matrix.contract }}
           MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'full' }}
-          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
+          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
         run: |
           set -euo pipefail
           session_file="tolk/build/mutation-sessions/quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH.jsonl"
@@ -250,7 +250,7 @@ jobs:
         env:
           MUTATION_CONTRACT: ${{ matrix.contract }}
           MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'full' }}
-          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
+          MUTATION_INPUT_HASH: ${{ hashFiles('.github/workflows/*.yml', 'tolk/Acton.toml', 'tolk/**/*.tolk', 'tolk/**/acton.toml', 'scripts/ci/assert_nonempty_mutation_report.py') }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/quasar-security"
