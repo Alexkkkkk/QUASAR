@@ -2,6 +2,7 @@ import "@acton/env"
 import "@acton/io"
 import "@acton/emulation/network"
 import "@acton/emulation/scripts"
+import "@contracts/QuasarCommon"
 import "@contracts/QuasarDeFi"
 import "@wrappers/QuasarDeFi.gen"
 

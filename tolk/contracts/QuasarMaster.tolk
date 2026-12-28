@@ -1341,7 +1341,7 @@ fun vestingOf(m: map<address, VestingInfo>, key: address): VestingInfo? {
     return v.isFound ? v.loadValue() : null;
 }
 
-fun payoutOf(m: map<int257, PendingMasterPayout>, key: int257): PendingMasterPayout? {
+fun masterPayoutOf(m: map<int257, PendingMasterPayout>, key: int257): PendingMasterPayout? {
     val v = m.get(key);
     return v.isFound ? v.loadValue() : null;
 }
@@ -1625,7 +1625,7 @@ fun restorePayout(mutate s: QuasarMasterStorage, queryId: uint64): bool {
     if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
         id = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
     }
-    val pending = payoutOf(s.gov.pendingMasterPayouts, id as int257);
+    val pending = masterPayoutOf(s.gov.pendingMasterPayouts, id as int257);
     if (pending == null) {
         return false;
     }
@@ -3057,7 +3057,7 @@ fun onInternalMessage(in: InMessage) {
             if (payoutId >= MASTER_TRANSFER_QUERY_PREFIX) {
                 payoutId = (payoutId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
             }
-            val pending = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+            val pending = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
             if (pending == null) {
                 // Duplicate or stale acknowledgement: the beneficiary already
                 // holds the claim, so nothing may move here.
@@ -3275,7 +3275,7 @@ fun onBouncedMessage(in: InMessageBounced) {
             if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
                 payoutId = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
             }
-            val payout = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+            val payout = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
             if (payout != null) {
                 val expectedWallet = quasarWalletAddress(
                     payout.beneficiary,
@@ -3304,7 +3304,7 @@ fun onBouncedMessage(in: InMessageBounced) {
         if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
             payoutId = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
         }
-        val payout = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+        val payout = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
         if (payout != null) {
             assert (amount == payout.amount) throw 1301;
             if (restorePayout(mutate s, queryId)) {
