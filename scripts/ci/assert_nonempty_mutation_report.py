@@ -20,7 +20,10 @@ def fail(message: str) -> int:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N] [--contract NAME]", file=sys.stderr)
+        print(
+            "usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N] [--contract NAME]",
+            file=sys.stderr,
+        )
         return 2
     path_arg = sys.argv[1]
     minimum = 10
