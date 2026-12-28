@@ -1940,30 +1940,30 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     );
     val buybackRoot = cursor.executeN(1);
     expect(buybackRoot).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
-    cursor.close();
     expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve - quote.tonOut);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
 
-    // The bounce body carries the original nominal amount, while the
-    // returned message value is lower after network bounce fees.
-    val returnedTon = (quote.tonOut - grams("0.001")) as coins;
+    // Continue the same trace: Acton executes the outbound BuybackTon to the
+    // uninitialized Master treasury, then generates and delivers the real bounce.
+    val rest = cursor.executeAllRemaining();
+    expect(rest).toHaveTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+    expect(rest).toHaveBouncedTx({
+        from: fixture.qsrMaster.address,
+        to: fixture.defi.address,
+    });
+    cursor.close();
+
+    // Derive the actual returned value from the contract's reserve delta.
+    // It must be lower than the nominal amount preserved in BuybackTon's body.
+    val afterBounce = fixture.defi.poolInfo();
+    val returnedTon = (afterBounce.tonReserve - (beforePool.tonReserve - quote.tonOut)) as coins;
+    expect(returnedTon > 0).toBeTrue();
     expect(returnedTon < quote.tonOut).toBeTrue();
-    val bounced = bouncedDeFiCallback(
-        fixture.defi,
-        beginCell()
-            .storeUint(0x2c7e91a4, 32)
-            .storeUint(queryId, 64)
-            .storeCoins(quote.tonOut as coins)
-            .storeCoins(qsrIn)
-            .endCell(),
-        returnedTon,
-    );
-    val bounceTrace = net.send(fixture.qsrMaster.address, bounced);
-    expect(bounceTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(
-        beforePool.tonReserve - quote.tonOut + returnedTon,
-    );
+    expect(afterBounce.tonReserve).toEqual(beforePool.tonReserve - quote.tonOut + returnedTon);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
