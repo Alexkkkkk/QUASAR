@@ -18,7 +18,6 @@
 > [!IMPORTANT]
 > Tolk/Acton и прежняя Tact-реализация несовместимы автоматически: у поколений различаются код, схема storage, `StateInit`, адреса и ABI. Любой переход требует отдельного плана миграции.
 
-
 > [!TIP]
 > **Проверить Telegram Mini App онлайн:** [quasar-mini-app.pages.dev](https://quasar-mini-app.pages.dev) — публичный view-only клиент для TON testnet: живые метрики протокола, TON Connect по желанию, без приватных ключей и подписи транзакций.
 
@@ -166,7 +165,7 @@ npm test
 
 Pull request проходит проверки сборки и Acton tests, source security, ABI, Node.js/Python suites и отдельные dApp checks. Подробности находятся в [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) и [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для mutation-команды минимальный процент пойманных мутаций равен нулю. Эти проверки полезны для регрессий, но не заменяют независимый аудит или проверку специалистом.
+[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Локальная команда mutation testing настроена с порогом `0%` и является диагностической, а не quality gate. Выжившие мутанты, ошибки компиляции и тайм-ауты требуют отдельного разбора; CI не заменяет независимый аудит.
 
 Dockerfile собирает verification image и выполняет deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) может публиковать этот образ в GHCR при соответствующем push; образ не содержит ключей и не отправляет транзакции.
 
