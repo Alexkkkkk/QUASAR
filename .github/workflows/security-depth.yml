@@ -385,7 +385,9 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/quasar-security/mutation.log
-            ${{ runner.temp }}/quasar-security/mutation-session.jsonl\n            ${{ runner.temp }}/quasar-security/defi-mutation.log\n            ${{ runner.temp }}/quasar-security/defi-mutation-session.jsonl
+            ${{ runner.temp }}/quasar-security/mutation-session.jsonl
+            ${{ runner.temp }}/quasar-security/defi-mutation.log
+            ${{ runner.temp }}/quasar-security/defi-mutation-session.jsonl
   depth:
     name: Tolk security depth
     if: always()
