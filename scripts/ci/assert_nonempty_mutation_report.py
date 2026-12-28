@@ -19,22 +19,36 @@ def fail(message: str) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--minimum-mutants"):
-        print(
-            "usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N]",
-            file=sys.stderr,
-        )
+    if len(sys.argv) < 2:
+        print("usage: assert_nonempty_mutation_report.py <session.jsonl> [--minimum-mutants N] [--contract NAME]", file=sys.stderr)
         return 2
-    try:
-        minimum = int(sys.argv[3]) if len(sys.argv) == 4 else 10
-    except ValueError:
-        print("minimum mutant count must be an integer", file=sys.stderr)
-        return 2
+    path_arg = sys.argv[1]
+    minimum = 10
+    contract = "QuasarMaster"
+    index = 2
+    while index < len(sys.argv):
+        option = sys.argv[index]
+        if option == "--minimum-mutants" and index + 1 < len(sys.argv):
+            try:
+                minimum = int(sys.argv[index + 1])
+            except ValueError:
+                print("minimum mutant count must be an integer", file=sys.stderr)
+                return 2
+            index += 2
+        elif option == "--contract" and index + 1 < len(sys.argv):
+            contract = sys.argv[index + 1]
+            if contract not in {"QuasarMaster", "QuasarDeFi"}:
+                print("contract must be QuasarMaster or QuasarDeFi", file=sys.stderr)
+                return 2
+            index += 2
+        else:
+            print("invalid mutation validator arguments", file=sys.stderr)
+            return 2
     if minimum < 1:
         print("minimum mutant count must be positive", file=sys.stderr)
         return 2
 
-    path = Path(sys.argv[1])
+    path = Path(path_arg)
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError as exc:
@@ -74,8 +88,10 @@ def main() -> int:
         return fail("session events are not ordered start -> completions -> finish")
 
     source_path = start.get("source_path")
-    if not isinstance(source_path, str) or "QuasarMaster.tolk" not in source_path:
-        return fail(f"session source is not QuasarMaster.tolk: {source_path!r}")
+    if not isinstance(source_path, str) or f"{contract}.tolk" not in source_path:
+        return fail(f"session source is not {contract}.tolk: {source_path!r}")
+    if start.get("contract_id") != contract:
+        return fail(f"session contract_id does not match {contract}: {start.get('contract_id')!r}")
 
     selected = start.get("selected_ids")
     if not isinstance(selected, list) or not selected:
