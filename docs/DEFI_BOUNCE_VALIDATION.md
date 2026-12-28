@@ -21,7 +21,7 @@ The emulator-generated BuybackTon and TonPayout bounce tests must verify the act
 
 [MuTON](https://github.com/trailofbits/muton) supports Tolk and complements (does not replace) Acton's built-in mutation engine. QUASAR provides a manually dispatched workflow at `.github/workflows/muton-defi.yml`, pinned to MuTON 3.1.0. It targets `tolk/contracts/QuasarDeFi.tolk` and runs the focused Acton DeFi test file for each mutant.
 
-PR #582 CI also runs a focused MuTON job through the existing reusable security-depth workflow. For repeat campaigns, run it from Actions → QUASAR MuTON DeFi campaign → Run workflow. The workflow stores the resumable SQLite campaign database and text results as artifacts. Review uncaught mutants and compile errors; do not interpret a percentage alone as proof. The first campaign may take a long time. It is deliberately not a required per-commit gate until runtime and report quality are measured.
+PR #582's reusable `security-depth.yml` runs the full critical Acton mutation inventories for both `QuasarMaster` and `QuasarDeFi`; its JSONL validator requires a complete contract-specific inventory and rejects missing records, survivors below the configured anti-vacuity floor, compile errors, and timeouts. The independent MuTON campaign is a standalone manual/weekly workflow at `.github/workflows/muton-defi.yml`, not a required per-commit check. Run it from Actions → QUASAR MuTON DeFi campaign → Run workflow. It stores the resumable SQLite campaign database and text results as artifacts. Review uncaught mutants and compile errors; do not interpret a percentage alone as proof. The first campaign may take a long time.
 
 ## Gas profiling
 
