@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 STATUSES = {"killed", "survived", "compile_error", "timed_out"}
+MINIMUM_MUTATION_SCORE = 10.0
 
 
 def fail(message: str) -> int:
@@ -147,6 +148,19 @@ def main() -> int:
         return fail("session_finished mutation_score is missing or invalid")
     if not math.isclose(float(published_score), computed_score, rel_tol=0.0, abs_tol=0.011):
         return fail(f"score mismatch: published={published_score}, computed={computed_score:.2f}")
+    configured_minimum = finish.get("minimum_percent")
+    if (
+        not isinstance(configured_minimum, (int, float))
+        or isinstance(configured_minimum, bool)
+        or not math.isfinite(configured_minimum)
+        or not math.isclose(
+            float(configured_minimum), MINIMUM_MUTATION_SCORE, rel_tol=0.0, abs_tol=0.001
+        )
+    ):
+        return fail(
+            f"session minimum_percent={configured_minimum!r}; "
+            f"required {MINIMUM_MUTATION_SCORE:.1f}%"
+        )
     if finish.get("threshold_failed") is not False or finish.get("exit_code") != 0:
         return fail("Acton session reports a failed threshold or non-zero exit code")
     if timed_out:
