@@ -945,3 +945,166 @@ html { scroll-padding-top: 18px; }
     transform: none;
   }
 }
+
+
+/* Architecture showcase: restrained neon motion for the Telegram Mini App. */
+.arch-panel {
+  position: relative;
+  isolation: isolate;
+}
+.arch-panel::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 auto;
+  height: 190px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(35, 205, 232, .12), transparent 58%),
+    radial-gradient(ellipse at 92% 18%, rgba(126, 91, 255, .13), transparent 55%);
+  filter: blur(8px);
+  animation: quasar-architecture-glow 9s ease-in-out infinite alternate;
+}
+.arch-static-group {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(119, 190, 241, .2);
+  background:
+    linear-gradient(135deg, rgba(12, 24, 49, .88), rgba(13, 17, 39, .78)),
+    rgba(10, 15, 28, .5);
+  box-shadow: inset 0 1px 0 rgba(183, 218, 255, .045);
+}
+.arch-static-group::after {
+  content: "";
+  position: absolute;
+  top: -55%;
+  left: -38%;
+  width: 24%;
+  height: 210%;
+  pointer-events: none;
+  transform: rotate(24deg);
+  background: linear-gradient(90deg, transparent, rgba(96, 207, 255, .1), transparent);
+  animation: quasar-architecture-scan 8s ease-in-out infinite;
+}
+.arch-node-static {
+  position: relative;
+  overflow: hidden;
+  border-style: solid;
+  border-color: rgba(105, 166, 255, .2);
+  opacity: .9;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(65, 110, 255, .12), transparent 58%),
+    linear-gradient(145deg, rgba(10, 21, 48, .96), rgba(9, 15, 34, .94));
+  box-shadow: inset 0 1px 0 rgba(177, 210, 255, .06), 0 5px 20px rgba(0, 0, 0, .12);
+  transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease;
+}
+.arch-node-static::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  opacity: .65;
+  background: linear-gradient(180deg, transparent, #39d9ff, #8972ff, transparent);
+  box-shadow: 0 0 12px rgba(57, 217, 255, .45);
+  animation: quasar-architecture-edge 5s ease-in-out infinite;
+}
+.arch-node-static:nth-child(2)::before { animation-delay: -2.5s; }
+.arch-node-static:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+  border-color: rgba(111, 206, 255, .52);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .2), 0 0 22px rgba(64, 170, 255, .12);
+}
+.arch-flow .arch-node-details {
+  position: relative;
+  background:
+    linear-gradient(145deg, rgba(18, 30, 55, .94), rgba(12, 19, 38, .94));
+  box-shadow: inset 0 1px 0 rgba(190, 220, 255, .045);
+}
+.arch-flow .arch-node-details::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: .5;
+  background: linear-gradient(115deg, rgba(72, 218, 255, .32), transparent 38%, rgba(146, 111, 255, .26));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.arch-flow .arch-node-ok {
+  animation: quasar-node-breathe 5.5s ease-in-out infinite, quasar-architecture-border 7s linear infinite;
+}
+.arch-flow .arch-node-ok:nth-of-type(3n + 1) { animation-delay: -1.8s, -2.3s; }
+.arch-flow .arch-node-ok:nth-of-type(3n + 2) { animation-delay: -3.6s, -4.6s; }
+.arch-edge:not(.arch-edge-dotted) {
+  position: relative;
+  min-height: 20px;
+  color: #82dff5;
+  text-shadow: 0 0 10px rgba(73, 198, 255, .65);
+}
+.arch-edge:not(.arch-edge-dotted)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 100%;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent, rgba(75, 190, 255, .42), transparent);
+}
+.arch-edge-dotted span {
+  border-color: rgba(91, 191, 232, .25);
+  background: rgba(11, 24, 47, .55);
+  color: #9ab8d9;
+}
+.arch-sync-label {
+  box-shadow: 0 0 16px rgba(76, 213, 237, .08);
+}
+.arch-node-summary-copy strong { text-shadow: 0 0 14px rgba(104, 194, 255, .12); }
+.arch-node-ok .arch-dot-ok {
+  animation: quasar-architecture-pulse 2.4s ease-out infinite;
+}
+.arch-activity {
+  border-color: rgba(100, 177, 231, .2);
+  background: linear-gradient(145deg, rgba(13, 24, 45, .92), rgba(10, 16, 33, .9));
+}
+@keyframes quasar-architecture-glow {
+  from { opacity: .55; transform: translate3d(-1%, 0, 0) scale(.98); }
+  to { opacity: 1; transform: translate3d(1%, 2px, 0) scale(1.03); }
+}
+@keyframes quasar-architecture-scan {
+  0%, 12% { left: -38%; opacity: 0; }
+  28% { opacity: .9; }
+  62% { opacity: .5; }
+  82%, 100% { left: 125%; opacity: 0; }
+}
+@keyframes quasar-architecture-edge {
+  0%, 100% { opacity: .2; filter: hue-rotate(0deg); }
+  50% { opacity: .95; filter: hue-rotate(28deg); }
+}
+@keyframes quasar-architecture-border {
+  0%, 100% { border-color: rgba(109, 224, 181, .24); }
+  50% { border-color: rgba(92, 207, 255, .42); }
+}
+@keyframes quasar-architecture-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(109, 224, 181, .42); }
+  70%, 100% { box-shadow: 0 0 0 8px rgba(109, 224, 181, 0); }
+}
+@media (max-width: 560px) {
+  .arch-panel::before { opacity: .72; }
+  .arch-node-static:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-panel::before,
+  .arch-static-group::after,
+  .arch-node-static::before,
+  .arch-flow .arch-node-ok,
+  .arch-node-ok .arch-dot-ok {
+    animation: none !important;
+  }
+  .arch-node-static,
+  .arch-node-static:hover { transform: none; transition: none; }
+}
