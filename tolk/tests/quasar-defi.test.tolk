@@ -1863,6 +1863,21 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
     expect(claim.amount).toEqual(tonIn);
     expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
 
+    // Duplicate delivery of the same bounce must be idempotent.
+    val duplicateBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    val duplicateTrace = net.send(provider.address, duplicateBounce);
+    expect(duplicateTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonPayoutClaim(1).amount).toEqual(tonIn);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
+
     val retried = fixture
         .defi
         .sendClaimTonPayout(
@@ -1876,6 +1891,20 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
         from: fixture.defi.address,
         to: destination.address,
     });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    // Replaying the original attempt after a successful retry is stale and inert.
+    val staleBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    val staleTrace = net.send(provider.address, staleBounce);
+    expect(staleTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
     expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
     expect(fixture.defi.tonClaimsHeld()).toEqual(0);
     expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve);
@@ -1949,6 +1978,21 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
     expect(claim.amount).toEqual(quote.tonReserve);
     expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve);
 
+    // Duplicate delivery of the same bounce must be idempotent.
+    val duplicateBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    val duplicateTrace = net.send(provider.address, duplicateBounce);
+    expect(duplicateTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonPayoutClaim(1).amount).toEqual(quote.tonReserve as coins);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve as coins);
+
     val retried = fixture
         .defi
         .sendClaimTonPayout(
@@ -1962,6 +2006,20 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
         from: fixture.defi.address,
         to: destination.address,
     });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    // Replaying the original attempt after a successful retry is stale and inert.
+    val staleBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    val staleTrace = net.send(provider.address, staleBounce);
+    expect(staleTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
     expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
     expect(fixture.defi.tonClaimsHeld()).toEqual(0);
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
@@ -2678,4 +2736,610 @@ get fun `test quasar defi: emulator-generated TON payout bounce records net retu
     expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve - quote.tonOut);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
+}
+
+get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bounces`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-t28-multi-attempt-provider");
+    val firstDestination = randomAddress("quasar-defi-t28-multi-attempt-first");
+    val secondDestination = randomAddress("quasar-defi-t28-multi-attempt-second");
+    addInitialLiquidity(fixture, provider);
+    val tonIn = grams("0.1");
+    val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val cursor = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    expect(cursor.executeN(1)).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    cursor.close();
+    expect(
+        fixture
+            .defi
+            .sendPayoutFailed(
+                defiPoolWalletAddress(fixture),
+                1,
+                quote.qsrOut as coins,
+                provider.address,
+                { bounce: false, value: grams("0.1") },
+            ),
+    ).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
+    val refund = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimSwapTonRefund { swapId: 1 },
+        }),
+    );
+    expect(refund.executeN(1)).toHaveSuccessfulTx<ClaimSwapTonRefund>({ to: fixture.defi.address });
+    refund.close();
+
+    // Seed the initial retryable claim using the synthetic fixture; both
+    // subsequent retry attempts below are bounced by the emulator itself.
+    val originalBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    expect(net.send(provider.address, originalBounce)).toHaveSuccessfulTx({
+        to: fixture.defi.address,
+        bounced: true,
+    });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
+    val poolBeforeRetries = fixture.defi.poolInfo();
+
+    testing.topUp(firstDestination, grams("1"));
+    val retryA = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: firstDestination,
+            },
+        }),
+    );
+    expect(retryA.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptA = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptA > 1).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+    val traceA = retryA.executeAllRemaining();
+    expect(traceA).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: firstDestination,
+    });
+    expect(traceA).toHaveBouncedTx({
+        from: firstDestination,
+        to: fixture.defi.address,
+    });
+    val bounceTxA = traceA.findTransaction({
+        from: firstDestination,
+        to: fixture.defi.address,
+    });
+    expect(bounceTxA).toBeNotNull();
+    val bounceInA = bounceTxA!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInA.info is TlbInternalMessage).toBeTrue();
+    var returnedA: coins = 0;
+    if (bounceInA.info is TlbInternalMessage) {
+        expect(bounceInA.info.bounced).toBeTrue();
+        expect(bounceInA.info.src).toEqual(firstDestination);
+        expect(bounceInA.info.dest).toEqual(fixture.defi.address);
+        returnedA = bounceInA.info.value.grams;
+    }
+    var bounceBodyA = bounceInA.loadBody();
+    expect(bounceBodyA.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBodyA.loadUint(32)).toEqual(0x746f6e70);
+    expect(bounceBodyA.loadUint(64)).toEqual(attemptA);
+    expect(bounceBodyA.loadCoins()).toEqual(tonIn);
+    retryA.close();
+
+    val claimAfterA = fixture.defi.tonPayoutClaim(1);
+    expect(returnedA > 0).toBeTrue();
+    expect(returnedA < tonIn).toBeTrue();
+    expect(claimAfterA.amount).toEqual(returnedA);
+    expect(claimAfterA.status).toEqual(1);
+    expect(claimAfterA.activeAttemptId).toEqual(0);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedA);
+    expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetries);
+
+    testing.topUp(secondDestination, grams("1"));
+    val retryB = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: secondDestination,
+            },
+        }),
+    );
+    expect(retryB.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptB = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptB != attemptA).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+    val traceB = retryB.executeAllRemaining();
+    expect(traceB).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: secondDestination,
+    });
+    expect(traceB).toHaveBouncedTx({
+        from: secondDestination,
+        to: fixture.defi.address,
+    });
+    val bounceTxB = traceB.findTransaction({
+        from: secondDestination,
+        to: fixture.defi.address,
+    });
+    expect(bounceTxB).toBeNotNull();
+    val bounceInB = bounceTxB!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInB.info is TlbInternalMessage).toBeTrue();
+    var returnedB: coins = 0;
+    if (bounceInB.info is TlbInternalMessage) {
+        expect(bounceInB.info.bounced).toBeTrue();
+        expect(bounceInB.info.src).toEqual(secondDestination);
+        expect(bounceInB.info.dest).toEqual(fixture.defi.address);
+        returnedB = bounceInB.info.value.grams;
+    }
+    var bounceBodyB = bounceInB.loadBody();
+    expect(bounceBodyB.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBodyB.loadUint(32)).toEqual(0x746f6e70);
+    expect(bounceBodyB.loadUint(64)).toEqual(attemptB);
+    expect(bounceBodyB.loadCoins()).toEqual(returnedA);
+    retryB.close();
+
+    val claimAfterB = fixture.defi.tonPayoutClaim(1);
+    expect(returnedB > 0).toBeTrue();
+    expect(returnedB < returnedA).toBeTrue();
+    expect(claimAfterB.amount).toEqual(returnedB);
+    expect(claimAfterB.status).toEqual(1);
+    expect(claimAfterB.activeAttemptId).toEqual(0);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
+    expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetries);
+
+    // Replaying the first real attempt after the second attempt is complete
+    // must not change the claim or the held-liability accounting.
+    val staleBounceA = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: attemptA,
+            amount: tonIn,
+        }.toCell(),
+        returnedA,
+    );
+    expect(net.send(firstDestination, staleBounceA)).toHaveFailedTx({
+        from: firstDestination,
+        to: fixture.defi.address,
+        bounced: true,
+        exitCode: 1230,
+    });
+    expect(fixture.defi.tonPayoutClaim(1)).toEqual(claimAfterB);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
+    expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetries);
+
+    expect(net.send(provider.address, originalBounce)).toHaveFailedTx({
+        from: provider.address,
+        to: fixture.defi.address,
+        bounced: true,
+        exitCode: 1230,
+    });
+    expect(fixture.defi.tonPayoutClaim(1)).toEqual(claimAfterB);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
+    expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetries);
+}
+
+get fun `test quasar defi: T-29 distinct TON retry attempts reject superseded bounces`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-t29-multi-attempt-provider");
+    val firstDestination = randomAddress("quasar-defi-t29-multi-attempt-first");
+    val secondDestination = randomAddress("quasar-defi-t29-multi-attempt-second");
+    addInitialLiquidity(fixture, provider);
+    val lpBefore = fixture.defi.lpBalance(provider.address);
+    val removeLp = (lpBefore / 2) as coins;
+    val quote = fixture.defi.estimateRemoveLiquidity(removeLp as int);
+    val providerWallet = quasarWalletAddress(
+        provider.address,
+        fixture.qsrMaster.address,
+        quasarWalletCompiledCode(),
+    );
+    val removed = fixture
+        .defi
+        .sendRemoveLiquidity(
+            provider.address,
+            removeLp,
+            quote.tonReserve as coins,
+            quote.qsrReserve as coins,
+            (testing.getNow() + 3600) as uint32,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(removed).toHaveSuccessfulTx<RemoveLiquidity>({ to: fixture.defi.address });
+    expect(removed).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: defiPoolWalletAddress(fixture),
+        to: fixture.defi.address,
+    });
+    expect(
+        claimPoolPayout(fixture, provider, 1, provider.address),
+    ).toHaveSuccessfulTx<PayoutDelivered>({
+        from: defiPoolWalletAddress(fixture),
+        to: provider.address,
+    });
+    val providerQsr = net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance;
+
+    // Seed the stable claim with the original nominal payout. The two retry
+    // attempts below use actual emulator-generated bounce messages.
+    val originalBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    expect(net.send(provider.address, originalBounce)).toHaveSuccessfulTx({
+        to: fixture.defi.address,
+        bounced: true,
+    });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve);
+    val poolAfterRemoval = fixture.defi.poolInfo();
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBefore - removeLp);
+
+    testing.topUp(firstDestination, grams("1"));
+    val retryA = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: firstDestination,
+            },
+        }),
+    );
+    expect(retryA.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptA = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptA > 1).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+    val traceA = retryA.executeAllRemaining();
+    expect(traceA).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: firstDestination,
+    });
+    expect(traceA).toHaveBouncedTx({
+        from: firstDestination,
+        to: fixture.defi.address,
+    });
+    val bounceTxA = traceA.findTransaction({
+        from: firstDestination,
+        to: fixture.defi.address,
+    });
+    expect(bounceTxA).toBeNotNull();
+    val bounceInA = bounceTxA!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInA.info is TlbInternalMessage).toBeTrue();
+    var returnedA: coins = 0;
+    if (bounceInA.info is TlbInternalMessage) {
+        expect(bounceInA.info.bounced).toBeTrue();
+        expect(bounceInA.info.src).toEqual(firstDestination);
+        expect(bounceInA.info.dest).toEqual(fixture.defi.address);
+        returnedA = bounceInA.info.value.grams;
+    }
+    var bounceBodyA = bounceInA.loadBody();
+    expect(bounceBodyA.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBodyA.loadUint(32)).toEqual(0x746f6e70);
+    expect(bounceBodyA.loadUint(64)).toEqual(attemptA);
+    expect(bounceBodyA.loadCoins()).toEqual(quote.tonReserve as coins);
+    retryA.close();
+
+    val claimAfterA = fixture.defi.tonPayoutClaim(1);
+    expect(returnedA > 0).toBeTrue();
+    expect(returnedA < (quote.tonReserve as coins)).toBeTrue();
+    expect(claimAfterA.amount).toEqual(returnedA);
+    expect(claimAfterA.status).toEqual(1);
+    expect(claimAfterA.activeAttemptId).toEqual(0);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedA);
+    expect(fixture.defi.poolInfo()).toEqual(poolAfterRemoval);
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBefore - removeLp);
+    expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
+        providerQsr,
+    );
+
+    testing.topUp(secondDestination, grams("1"));
+    val retryB = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: secondDestination,
+            },
+        }),
+    );
+    expect(retryB.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptB = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptB != attemptA).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+    val traceB = retryB.executeAllRemaining();
+    expect(traceB).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: secondDestination,
+    });
+    expect(traceB).toHaveBouncedTx({
+        from: secondDestination,
+        to: fixture.defi.address,
+    });
+    val bounceTxB = traceB.findTransaction({
+        from: secondDestination,
+        to: fixture.defi.address,
+    });
+    expect(bounceTxB).toBeNotNull();
+    val bounceInB = bounceTxB!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInB.info is TlbInternalMessage).toBeTrue();
+    var returnedB: coins = 0;
+    if (bounceInB.info is TlbInternalMessage) {
+        expect(bounceInB.info.bounced).toBeTrue();
+        expect(bounceInB.info.src).toEqual(secondDestination);
+        expect(bounceInB.info.dest).toEqual(fixture.defi.address);
+        returnedB = bounceInB.info.value.grams;
+    }
+    var bounceBodyB = bounceInB.loadBody();
+    expect(bounceBodyB.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBodyB.loadUint(32)).toEqual(0x746f6e70);
+    expect(bounceBodyB.loadUint(64)).toEqual(attemptB);
+    expect(bounceBodyB.loadCoins()).toEqual(returnedA);
+    retryB.close();
+
+    val claimAfterB = fixture.defi.tonPayoutClaim(1);
+    expect(returnedB > 0).toBeTrue();
+    expect(returnedB < returnedA).toBeTrue();
+    expect(claimAfterB.amount).toEqual(returnedB);
+    expect(claimAfterB.status).toEqual(1);
+    expect(claimAfterB.activeAttemptId).toEqual(0);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
+    expect(fixture.defi.poolInfo()).toEqual(poolAfterRemoval);
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBefore - removeLp);
+    expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
+        providerQsr,
+    );
+
+    // Old retry and original-payout callbacks cannot restore the same claim twice.
+    val staleBounceA = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: attemptA,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        returnedA,
+    );
+    expect(net.send(firstDestination, staleBounceA)).toHaveFailedTx({
+        from: firstDestination,
+        to: fixture.defi.address,
+        bounced: true,
+        exitCode: 1230,
+    });
+    expect(net.send(provider.address, originalBounce)).toHaveFailedTx({
+        from: provider.address,
+        to: fixture.defi.address,
+        bounced: true,
+        exitCode: 1230,
+    });
+    expect(fixture.defi.tonPayoutClaim(1)).toEqual(claimAfterB);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
+    expect(fixture.defi.poolInfo()).toEqual(poolAfterRemoval);
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBefore - removeLp);
+    expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
+        providerQsr,
+    );
+}
+
+get fun `test quasar defi: emulator-generated retry bounce restores only net TON to claim`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-t28-real-retry-bounce-provider");
+    val retryDestination = randomAddress("quasar-defi-t28-real-retry-bounce-recipient");
+    addInitialLiquidity(fixture, provider);
+    val tonIn = grams("0.1");
+    val quote = fixture.defi.estimateSwapToQsr(tonIn as int);
+    val swap = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: tonIn,
+            dest: fixture.defi.address,
+            body: SwapToQsr {
+                tonAmount: tonIn,
+                minQsrOut: 0,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+    expect(swap.executeN(1)).toHaveSuccessfulTx<SwapToQsr>({ to: fixture.defi.address });
+    swap.close();
+
+    expect(
+        fixture
+            .defi
+            .sendPayoutFailed(
+                defiPoolWalletAddress(fixture),
+                1,
+                quote.qsrOut as coins,
+                provider.address,
+                { bounce: false, value: grams("0.1") },
+            ),
+    ).toHaveSuccessfulTx<PayoutFailed>({ to: fixture.defi.address });
+
+    val refund = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimSwapTonRefund { swapId: 1 },
+        }),
+    );
+    expect(refund.executeN(1)).toHaveSuccessfulTx<ClaimSwapTonRefund>({ to: fixture.defi.address });
+    refund.close();
+
+    val originalBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    expect(net.send(provider.address, originalBounce)).toHaveSuccessfulTx({ to: fixture
+            .defi
+            .address, bounced: true });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
+
+    testing.topUp(retryDestination, grams("1"));
+    val retry = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: retryDestination,
+            },
+        }),
+    );
+    expect(retry.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptId = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptId > 1).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    val retryTrace = retry.executeAllRemaining();
+    expect(retryTrace).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: retryDestination,
+    });
+    expect(retryTrace).toHaveBouncedTx({
+        from: retryDestination,
+        to: fixture.defi.address,
+    });
+    retry.close();
+
+    val restored = fixture.defi.tonPayoutClaim(1);
+    expect(restored.status).toEqual(1);
+    expect(restored.activeAttemptId).toEqual(0);
+    expect(restored.amount > 0).toBeTrue();
+    expect(restored.amount < tonIn).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(restored.amount);
+}
+
+get fun `test quasar defi: T-29 emulator-generated retry bounce restores only net TON to claim`() {
+    val fixture = setupDeFi();
+    val provider = testing.treasury("quasar-defi-t29-real-retry-bounce-provider");
+    val retryDestination = randomAddress("quasar-defi-t29-real-retry-bounce-recipient");
+    addInitialLiquidity(fixture, provider);
+    val lpBefore = fixture.defi.lpBalance(provider.address);
+    val removeLp = (lpBefore / 2) as coins;
+    val quote = fixture.defi.estimateRemoveLiquidity(removeLp as int);
+    val providerWallet = quasarWalletAddress(
+        provider.address,
+        fixture.qsrMaster.address,
+        quasarWalletCompiledCode(),
+    );
+    val removed = fixture
+        .defi
+        .sendRemoveLiquidity(
+            provider.address,
+            removeLp,
+            quote.tonReserve as coins,
+            quote.qsrReserve as coins,
+            (testing.getNow() + 3600) as uint32,
+            { bounce: false, value: grams("0.1") },
+        );
+    expect(removed).toHaveSuccessfulTx<RemoveLiquidity>({ to: fixture.defi.address });
+    expect(removed).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: defiPoolWalletAddress(fixture),
+        to: fixture.defi.address,
+    });
+    expect(
+        claimPoolPayout(fixture, provider, 1, provider.address),
+    ).toHaveSuccessfulTx<PayoutDelivered>({
+        from: defiPoolWalletAddress(fixture),
+        to: provider.address,
+    });
+    val providerQsr = net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance;
+
+    // Seed the retryable TON claim with the original nominal payout.
+    val originalBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    expect(net.send(provider.address, originalBounce)).toHaveSuccessfulTx({
+        to: fixture.defi.address,
+        bounced: true,
+    });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve);
+
+    val poolBeforeRetry = fixture.defi.poolInfo();
+    testing.topUp(retryDestination, grams("1"));
+    val retry = testing.createTraceIterationCursor(
+        provider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: retryDestination,
+            },
+        }),
+    );
+    expect(retry.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
+    val attemptId = fixture.defi.tonPayoutClaim(1).activeAttemptId;
+    expect(attemptId > 1).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    val retryTrace = retry.executeAllRemaining();
+    expect(retryTrace).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: retryDestination,
+    });
+    expect(retryTrace).toHaveBouncedTx({
+        from: retryDestination,
+        to: fixture.defi.address,
+    });
+    retry.close();
+
+    val restored = fixture.defi.tonPayoutClaim(1);
+    expect(restored.status).toEqual(1);
+    expect(restored.activeAttemptId).toEqual(0);
+    expect(restored.amount > 0).toBeTrue();
+    expect(restored.amount < (quote.tonReserve as coins)).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(restored.amount);
+    expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetry);
+    expect(fixture.defi.lpBalance(provider.address)).toEqual(lpBefore - removeLp);
+    expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
+        providerQsr,
+    );
 }
