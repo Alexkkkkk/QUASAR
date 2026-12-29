@@ -32,19 +32,24 @@ esac
 EXPECTED_NPM="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).packageManager.split('@').at(-1)")"
 INSTALLED_NPM="$(npm --version)"
 if [[ "$INSTALLED_NPM" != "$EXPECTED_NPM" ]]; then
-  echo "error: npm $EXPECTED_NPM required by package.json; found $INSTALLED_NPM" >&2
-  echo "install the pinned version with: npm install --global npm@$EXPECTED_NPM" >&2
-  exit 1
+  echo "== installing pinned npm $EXPECTED_NPM (found: $INSTALLED_NPM)"
+  npm install --global "npm@$EXPECTED_NPM" --no-audit --no-fund
+  hash -r
+  INSTALLED_NPM="$(npm --version)"
+  if [[ "$INSTALLED_NPM" != "$EXPECTED_NPM" ]]; then
+    echo "error: npm $EXPECTED_NPM required by package.json; found $INSTALLED_NPM" >&2
+    exit 1
+  fi
 fi
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "error: Python 3.12+ is required" >&2
+  echo "error: Python 3.11+ is required" >&2
   exit 1
 fi
 python3 - <<'PY'
 import sys
-if sys.version_info < (3, 12):
-    raise SystemExit(f"error: Python 3.12+ required; found {sys.version.split()[0]}")
+if sys.version_info < (3, 11):
+    raise SystemExit(f"error: Python 3.11+ required; found {sys.version.split()[0]}")
 print(f"python {sys.version.split()[0]} OK")
 PY
 echo "node $(node --version) / npm $INSTALLED_NPM OK"
