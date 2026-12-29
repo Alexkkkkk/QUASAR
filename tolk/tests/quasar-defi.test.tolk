@@ -2037,7 +2037,7 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
         expect(bounceInMsg.info.dest).toEqual(fixture.defi.address);
         actualBounceValue = bounceInMsg.info.value.grams;
     }
-    val bounceBody = bounceInMsg.loadBody();
+    var bounceBody = bounceInMsg.loadBody();
     expect(bounceBody.loadUint(32)).toEqual(0xFFFFFFFF);
     expect(bounceBody.loadUint(32)).toEqual(0x2c7e91a4);
     expect(bounceBody.loadUint(64)).toEqual(queryId);
