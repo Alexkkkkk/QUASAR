@@ -270,16 +270,40 @@ jobs:
 
           # This gate is a release-quality inventory, not a changed-lines smoke
           # test. Always run the full critical mutant set for both contracts.
-          echo "Running the full critical mutation inventory for $MUTATION_CONTRACT."
+          # Keep each mutant's regression run focused on the contract under test;
+          # running every unrelated suite for every mutant made each worker hit
+          # the 120-second deadline before meaningful mutation results were produced.
+          case "$MUTATION_CONTRACT" in
+            QuasarMaster)
+              mutation_test_paths=(
+                tests/quasar-master.test.tolk
+                tests/master-mint-bounce.test.tolk
+                tests/master-records.test.tolk
+                tests/wallet-jetton.test.tolk
+                tests/common-wire.test.tolk
+              )
+              ;;
+            QuasarDeFi)
+              mutation_test_paths=(
+                tests/quasar-defi.test.tolk
+                tests/common-wire.test.tolk
+              )
+              ;;
+            *)
+              echo "Unsupported mutation contract: $MUTATION_CONTRACT" >&2
+              exit 2
+              ;;
+          esac
+          printf 'Mutation regression suites: %s\n' "${mutation_test_paths[*]}"
 
           (
             set +e
-            acton test \
+            acton test "${mutation_test_paths[@]}" \
               --mutate-contract "$MUTATION_CONTRACT" \
               --mutate \
               --mutation-levels critical \
               --mutation-workers "$mutation_workers" \
-              --mutation-timeout 180 \
+              --mutation-timeout 120 \
               --mutation-session-id "quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH" \
               --mutation-minimum-percent 10 \
               2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
