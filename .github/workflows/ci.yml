@@ -28,15 +28,26 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
-  # Critical fuzz, coverage and mutation evidence is required on the PR head.
-  # Keep complete inventories and acceptance thresholds unchanged.
-  # Full security campaigns run in the nightly/manual workflow, not on every PR.
-  # Keep a manual escape hatch without slowing the fast PR path.
+  # Full release campaigns stay off the fast PR path. Run them on this
+  # accounting-fix PR as a one-time acceptance gate before merge; keep manual
+  # dispatch available for later audits.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 582)
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
+
+  muton-defi:
+    name: MuTON DeFi campaign
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 582
+    needs: canonical-build
+    uses: ./.github/workflows/muton-defi.yml
+
+  defi-gas-profile:
+    name: DeFi gas profile
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 582
+    needs: canonical-build
+    uses: ./.github/workflows/defi-gas-profile.yml
 
   # Builds the verification image and EXPLICITLY runs it (issue #387): a
   # successful `docker build` alone does not prove the preflight CMD works.
