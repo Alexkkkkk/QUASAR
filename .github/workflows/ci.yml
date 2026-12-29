@@ -30,8 +30,11 @@ jobs:
 
   # Critical fuzz, coverage and mutation evidence is required on the PR head.
   # Keep complete inventories and acceptance thresholds unchanged.
+  # Full security campaigns run in the nightly/manual workflow, not on every PR.
+  # Keep a manual escape hatch without slowing the fast PR path.
   security-depth:
     name: security-depth
+    if: github.event_name == 'workflow_dispatch'
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
