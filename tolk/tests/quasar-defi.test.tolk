@@ -2735,9 +2735,11 @@ get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bo
     expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
     expect(fixture.defi.poolInfo()).toEqual(poolBeforeRetries);
 
-    expect(net.send(provider.address, originalBounce)).toHaveSuccessfulTx({
+    expect(net.send(provider.address, originalBounce)).toHaveFailedTx({
+        from: provider.address,
         to: fixture.defi.address,
         bounced: true,
+        exitCode: 1230,
     });
     expect(fixture.defi.tonPayoutClaim(1)).toEqual(claimAfterB);
     expect(fixture.defi.tonClaimsHeld()).toEqual(returnedB);
