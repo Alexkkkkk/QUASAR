@@ -28,8 +28,13 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
+  # Full mutation campaigns take hours. Keep PR feedback fast and run the
+  # complete fuzz/coverage/mutation gate on the scheduled security workflow.
+  # A skipped reusable workflow is neutral on PRs; all ordinary validation
+  # and the TLA+ accounting model remain required for every PR.
   security-depth:
     name: security-depth
+    if: github.event_name != 'pull_request'
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
