@@ -15,7 +15,7 @@ cd tolk
 acton test tests/quasar-defi.test.tolk --fuzz-seed 20261024 --save-test-trace build/security-traces/defi-bounce
 ```
 
-The emulator-generated BuybackTon test currently verifies the outbound BuybackTon transaction, Master rejection, emulator-generated bounce presence and direction, and derives the net returned TON from the DeFi reserve delta. It does not yet directly inspect the bounced message's opcode/query ID/body or its inbound `valueCoins`; the reserve delta is the current accounting oracle. The emulator-generated TonPayout test verifies the outbound payout, bounce direction, and net returned amount through the held-claim amount and reserve/liability invariants. Do not describe the BuybackTon test as directly asserting the bounced payload or inbound value until those trace fields are inspected explicitly. Synthetic bounced callbacks remain useful for replay/forgery negative-path tests only, not as evidence of an emulator-generated bounce.
+The current emulator-generated BuybackTon test deploys a rejecting production QuasarMaster and executes the outbound BuybackTon through an Acton trace. It inspects the actual inbound bounce transaction and asserts the bounced flag, sender/destination, legacy bounce envelope, original BuybackTon opcode, query ID, nominal tonOut payload, and inbound TON value. It independently derives the net returned TON from the DeFi reserve delta and asserts that the trace's inbound TON value equals that accounting result. The emulator-generated TonPayout test verifies the outbound payout, bounce direction, and net returned amount through the held-claim amount and reserve/liability invariants. Synthetic bounced callbacks remain useful for replay/forgery negative-path tests only, not as evidence of an emulator-generated bounce.
 
 ## MuTON: independent mutation campaign
 
@@ -41,7 +41,7 @@ Use the existing testnet-only retracer workflow for a real testnet transaction h
 
 Keep PR #582 Draft until:
 1. canonical Tolk build and verification image pass;
-2. focused DeFi tests pass with emulator-generated bounce traces; for BuybackTon, add explicit trace assertions for bounced opcode/query ID/body and inbound `valueCoins` (or document a supported Acton trace limitation and retain the reserve-delta oracle);
+2. focused DeFi tests pass with emulator-generated bounce traces, including the explicit BuybackTon trace and reserve-delta assertions described above;
 3. replay/forgery and duplicate-message cases pass;
 4. the Acton mutation report has no unexplained survivors, compile errors, or timeouts;
 5. MuTON results have been reviewed and all high-severity uncaught mutants triaged;
