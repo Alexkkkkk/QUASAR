@@ -1,6 +1,7 @@
 name: QUASAR DeFi gas profile
 
 on:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
