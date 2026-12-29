@@ -28,11 +28,12 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
-  # Full security campaigns run in the nightly/manual workflow, not on every PR.
-  # Keep a manual escape hatch without slowing the fast PR path.
+  # Full campaigns stay off the fast PR path. Run this one acceptance PR
+  # against the complete Master + DeFi inventories before merging the gate
+  # implementation; manual dispatch remains available for later audits.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 571)
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
