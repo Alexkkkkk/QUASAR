@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> **Статус запуска: MAINNET NO-GO.** Production-запуска и mainnet-адресов нет. Не отправляйте реальные средства. Независимый аудит текущего Tolk-релиза не проводился. Наличие тестов, зелёного CI или testnet-аккаунтов не означает готовность к mainnet.
+> **Статус запуска: MAINNET NO-GO.** Production-запуска и mainnet-адресов нет. Не отправляйте реальные средства. Независимый аудит текущего Tolk-релиза не проводился и не планируется (владелец отказался от него как от release-gate). Это не является подтверждением безопасности. Наличие тестов, зелёного CI или testnet-аккаунтов не означает готовность к mainnet.
 
 > [!IMPORTANT]
 > Tolk/Acton и прежняя Tact-реализация несовместимы автоматически: у поколений различаются код, схема storage, `StateInit`, адреса и ABI. Любой переход требует отдельного плана миграции.
@@ -50,7 +50,7 @@ QUASAR — набор контрактов и инструментов для э
 | TON mainnet | **NO-GO** — production-запуска и mainnet-адресов нет |
 | TON testnet | В evidence snapshot отмечены активными `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; подробности и ограничения — в [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
 | Остальные Tolk targets | On-chain deployment не подтверждён |
-| Независимый аудит текущего Tolk-релиза | Не проводился |
+| Независимый аудит текущего Tolk-релиза | Не проводился; владелец не планирует его и снял как release-gate |
 | Release gates | Ведутся в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
 
 Сборка, тесты, CI и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Testnet evidence не является подтверждением готовности к mainnet.
@@ -166,7 +166,7 @@ npm test
 
 Pull request проходит проверки сборки и Acton tests, source security, ABI, Node.js/Python suites и отдельные dApp checks. Подробности находятся в [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) и [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для critical mutation testing установлен минимальный порог `10%`, который служит только anti-vacuous floor, а не подтверждённым quality target или security sign-off. Выжившие мутанты, ошибки компиляции и тайм-ауты требуют отдельного разбора; CI не заменяет независимый аудит.
+[`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для critical mutation testing установлен минимальный порог `10%`, который служит только anti-vacuous floor, а не подтверждённым quality target или security sign-off. Выжившие мутанты, ошибки компиляции и тайм-ауты требуют отдельного разбора; CI не заменяет обязательную внутреннюю проверку безопасности; независимый аудит владельцем не планируется.
 
 Dockerfile собирает verification image и выполняет deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) может публиковать этот образ в GHCR при соответствующем push; образ не содержит ключей и не отправляет транзакции.
 
