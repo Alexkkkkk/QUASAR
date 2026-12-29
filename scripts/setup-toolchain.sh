@@ -17,6 +17,38 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Validate the complete project toolchain before installing or running Acton.
+# package.json is the source of truth for the npm version; .nvmrc documents
+# the preferred Node major while package.json also permits the next LTS line.
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo "error: Node.js and npm are required; see .nvmrc and package.json" >&2
+  exit 1
+fi
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+case "$NODE_MAJOR" in
+  22|24) ;;
+  *) echo "error: Node.js 22 or 24 required; found $(node --version)" >&2; exit 1 ;;
+esac
+EXPECTED_NPM="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).packageManager.split('@').at(-1)")"
+INSTALLED_NPM="$(npm --version)"
+if [[ "$INSTALLED_NPM" != "$EXPECTED_NPM" ]]; then
+  echo "error: npm $EXPECTED_NPM required by package.json; found $INSTALLED_NPM" >&2
+  echo "install the pinned version with: npm install --global npm@$EXPECTED_NPM" >&2
+  exit 1
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "error: Python 3.12+ is required" >&2
+  exit 1
+fi
+python3 - <<'PY'
+import sys
+if sys.version_info < (3, 12):
+    raise SystemExit(f"error: Python 3.12+ required; found {sys.version.split()[0]}")
+print(f"python {sys.version.split()[0]} OK")
+PY
+echo "node $(node --version) / npm $INSTALLED_NPM OK"
+
 PINNED="$(python3 - <<'PY'
 import tomllib
 with open("tolk/Acton.toml", "rb") as f:
