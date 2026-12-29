@@ -2610,7 +2610,10 @@ get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bo
             bounce: BounceMode.NoBounce,
             value: grams("0.1"),
             dest: fixture.defi.address,
-            body: ClaimTonPayout { claimId: 1, destination: firstDestination },
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: firstDestination,
+            },
         }),
     );
     expect(retryA.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
@@ -2663,7 +2666,10 @@ get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bo
             bounce: BounceMode.NoBounce,
             value: grams("0.1"),
             dest: fixture.defi.address,
-            body: ClaimTonPayout { claimId: 1, destination: secondDestination },
+            body: ClaimTonPayout {
+                claimId: 1,
+                destination: secondDestination,
+            },
         }),
     );
     expect(retryB.executeN(1)).toHaveSuccessfulTx<ClaimTonPayout>({ to: fixture.defi.address });
@@ -2713,7 +2719,10 @@ get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bo
     // must not change the claim or the held-liability accounting.
     val staleBounceA = bouncedDeFiCallback(
         fixture.defi,
-        TonPayout { queryId: attemptA, amount: tonIn }.toCell(),
+        TonPayout {
+            queryId: attemptA,
+            amount: tonIn,
+        }.toCell(),
         returnedA,
     );
     expect(net.send(firstDestination, staleBounceA)).toHaveFailedTx({
