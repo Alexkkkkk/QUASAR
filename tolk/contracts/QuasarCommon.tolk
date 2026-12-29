@@ -1,4 +1,14 @@
 // Shared QUASAR wire types and wallet policy.
+// Shared standard deployment messages. Master and DeFi use the same
+// wire format and opcode; define them once to avoid project-wide symbol clashes.
+struct (0x946a98b6) Deploy {
+    queryId: uint64
+}
+
+struct (0xaff90f57) DeployOk {
+    queryId: uint64
+}
+
 // Keep these declarations in one file so Master and DeFi can import the same
 // TEP-74, TEP-89, fee, burn, and pool-payout layouts.
 

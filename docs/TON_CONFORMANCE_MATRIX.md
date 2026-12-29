@@ -248,6 +248,22 @@ unchanged. No deployment, live transaction, or address publication was performed
 These constructed-bounce emulator tests are local conformance evidence only; they
 do not establish live-network behavior or replace an internal-review.
 
+
+The BuybackTon bounce accounting path is separately tracked as T-44 in
+`docs/TASKS.md`. The bounced body preserves the nominal outbound TON amount,
+while `InMessageBounced.valueCoins` represents the TON value actually returned
+after bounce fees. The DeFi handler now credits only that returned value in the
+tombstone, active-query and previous-query recovery paths, rejects a returned
+value above the nominal body amount, and reverses the associated fee accumulator
+exactly once. An Acton trace deploys a real QuasarMaster with a deliberately
+different pending buyback query, observes its rejection and the emulator-created
+bounce, then checks the DeFi reserve delta and replay/forgery behavior. This is
+local emulator evidence, not a live-network guarantee. Sources:
+[TON message handling](https://docs.ton.org/tolk/features/message-handling),
+[internal messages](https://docs.ton.org/foundations/messages/internal),
+[transaction phases](https://docs.ton.org/foundations/phases).
+
+
 The active TEP-74/Tolk wire suite also checks 128-byte `AiActionLog.actionType`
 and `reason` snake strings across cell references, plus malformed
 `EventFeeDistributed` root/fee/defi tails (missing or truncated refs and trailing

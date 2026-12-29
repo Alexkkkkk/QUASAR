@@ -3,16 +3,6 @@ import "QuasarCommon"
 
 // QUASAR DeFi message ABI. Prefixes and field widths are pinned to the Tact
 // reference ABI; do not replace these with compiler-generated name hashes.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
-
 struct (0xb857497a) AddLiquidity {
     tonAmount: coins
     qsrAmount: coins
@@ -928,12 +918,12 @@ const QSR_BUYBACK_MARKER = 0x5f4a3b21
 // is a read-only backstop for a lost acknowledgement: it never moves pool assets,
 // and its TON query envelope and fee budget are funded by the caller.
 const QSR_SWAP_TIMEOUT = 3600
-const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
-const DAY_YEAR = 31536000
+const DEFI_ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
+const DEFI_DAY_YEAR = 31536000
 const TON_CLAIM_CALL_MIN_VALUE: coins = 50000000
 const TON_CLAIM_FEE_RESERVE: coins = 10000000
 // Retry attempts must never collide with stable payout/claim IDs allocated by
-// nextPayoutId. The high bit is internal and does not alter any public message
+// defiNextPayoutId. The high bit is internal and does not alter any public message
 // layout; bounced callbacks carry the exact uint64 attempt ID.
 const TON_ATTEMPT_ID_BASE: uint64 = 9223372036854775808
 
@@ -1072,7 +1062,8 @@ fun requireDeadline(deadline: uint32) {
     assert (deadline > blockchain.now()) throw 1003;
 }
 
-fun nextPayoutId(mutate s: QuasarDeFiStorage): uint64 {
+// DeFi-specific sequence helper; keep it distinct from the Master helper.
+fun defiNextPayoutId(mutate s: QuasarDeFiStorage): uint64 {
     s.payoutSeq = (s.payoutSeq + 1) as uint64;
     return s.payoutSeq;
 }
@@ -1684,7 +1675,7 @@ fun onInternalMessage(in: InMessage) {
             lock(mutate s);
             s.pendingQsrDeposits.set(in.senderAddress, 0);
             s.pendingQsrDepositsAt.set(in.senderAddress, 0);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             unlock(mutate s);
             sendQsrPayout(mutate s, in.senderAddress, pending as coins, 3, id);
         }
@@ -1697,7 +1688,7 @@ fun onInternalMessage(in: InMessage) {
             ) throw 1244;
             assert (!isZeroAddress(msg.destination) && swap.qsrOut > 0) throw 1245;
             lock(mutate s);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s.qsrReserve -= swap.qsrOut;
             s.feeAccumulatedQsr += swap.feeQsr;
             var updated = swap;
@@ -1890,7 +1881,7 @@ fun onInternalMessage(in: InMessage) {
             s.lpTotalSupply -= msg.lpAmount;
             s.tonReserve -= tonOut;
             s.qsrReserve -= qsrOut;
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingTonPayouts
                 .set(
@@ -1938,7 +1929,7 @@ fun onInternalMessage(in: InMessage) {
             s.tonReserve -= tonOut;
             s.feeAccumulatedTon += fee;
             s.pendingQsrDeposits.set(in.senderAddress, deposit - msg.qsrAmount);
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingTonPayouts
                 .set(
@@ -1987,7 +1978,7 @@ fun onInternalMessage(in: InMessage) {
             s.tonReserve += msg.tonAmount;
             s.qsrReserve -= qsrOut;
             s.feeAccumulatedQsr += fee;
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s
                 .pendingQsrSwaps
                 .set(
@@ -2056,7 +2047,7 @@ fun onInternalMessage(in: InMessage) {
                         pending: 0,
                     }.toCell(),
                 );
-            val id = nextPayoutId(mutate s);
+            val id = defiNextPayoutId(mutate s);
             s.save();
             sendQsrPayout(mutate s, in.senderAddress, reward, 2, id);
             emitFarmReward(in.senderAddress, reward);
@@ -2095,18 +2086,18 @@ fun onInternalMessage(in: InMessage) {
         CancelPoolOwner => {
             var s = QuasarDeFiStorage.load();
             assert (in.senderAddress == s.owner) throw 1182;
-            s.pendingOwner = ZERO_ADDRESS;
+            s.pendingOwner = DEFI_ZERO_ADDRESS;
             s.ownerTransferAt = 0;
             s.save();
         }
         AcceptPoolOwner => {
             var s = QuasarDeFiStorage.load();
             assert (
-                s.pendingOwner != ZERO_ADDRESS && in.senderAddress == s.pendingOwner
+                s.pendingOwner != DEFI_ZERO_ADDRESS && in.senderAddress == s.pendingOwner
             ) throw 1183;
             assert (blockchain.now() >= s.ownerTransferAt) throw 1184;
             s.owner = s.pendingOwner;
-            s.pendingOwner = ZERO_ADDRESS;
+            s.pendingOwner = DEFI_ZERO_ADDRESS;
             s.ownerTransferAt = 0;
             s.save();
         }
@@ -2314,11 +2305,16 @@ fun onBouncedMessage(in: InMessageBounced) {
         assert (in.senderAddress == s.qsrMaster) throw 1234;
         val queryId = body.loadUint(64) as uint64;
         val tonAmount = body.loadCoins();
+        // The bounce value may be lower due to network fees, never higher than
+        // the original outbound TON amount encoded in the bounced body.
+        assert (in.valueCoins <= tonAmount) throw 1234;
         val tombstone = s.buybackTombstones.get(queryId as int257);
         if (tombstone.isFound) {
             val entry = tombstone.loadValue().load();
             assert (tonAmount == entry.tonOut) throw 1234;
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= entry.fee;
             s.buybackTombstones.delete(queryId as int257);
             if (queryId == s.pendingBuybackQueryId && s.pendingBuybackActive) {
@@ -2340,7 +2336,9 @@ fun onBouncedMessage(in: InMessageBounced) {
             queryId == s.pendingBuybackQueryId && s.pendingBuybackActive &&
             tonAmount == s.pendingBuybackTonOut
         ) {
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= s.pendingBuybackFee;
             s.pendingBuybackActive = false;
             s.pendingBuybackQueryId = 0;
@@ -2351,7 +2349,9 @@ fun onBouncedMessage(in: InMessageBounced) {
             queryId == s.prevBuybackQueryId && s.prevBuybackActive &&
             tonAmount == s.prevBuybackTonOut
         ) {
-            s.tonReserve += tonAmount;
+            // The bounced body preserves the original requested amount; only
+            // in.valueCoins is the TON actually returned after bounce fees.
+            s.tonReserve += in.valueCoins;
             s.feeAccumulatedTon -= s.prevBuybackFee;
             s.prevBuybackActive = false;
             s.prevBuybackQueryId = 0;
@@ -2384,7 +2384,7 @@ get fun tonPayoutClaim(claimId: uint64): TonPayoutClaimInfo {
     val claim = tonPayoutOf(QuasarDeFiStorage.load().pendingTonPayouts, claimId as int257);
     if (claim == null) {
         return TonPayoutClaimInfo {
-            beneficiary: ZERO_ADDRESS,
+            beneficiary: DEFI_ZERO_ADDRESS,
             amount: 0,
             status: 0,
             activeAttemptId: 0,

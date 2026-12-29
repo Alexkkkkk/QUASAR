@@ -7,13 +7,19 @@ import "@acton/types/message"
 import "@acton/types/transaction"
 import "@contracts/QuasarCommon"
 import "@contracts/QuasarDeFi"
+import "@contracts/QuasarMaster"
 import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarDeFi.gen"
+import "@wrappers/QuasarMaster.gen"
+
+struct MasterAddress {
+    address: address
+}
 
 struct DeFiFixture {
     defi: QuasarDeFi
     owner: Treasury
-    qsrMaster: Treasury
+    qsrMaster: MasterAddress
 }
 
 fun setupDeFi(): DeFiFixture {
@@ -37,7 +43,60 @@ fun setupDeFi(): DeFiFixture {
     return {
         defi,
         owner,
-        qsrMaster,
+        qsrMaster: { address: qsrMaster.address },
+    };
+}
+
+fun setupDeFiWithRejectingMaster(): DeFiFixture {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-defi-real-master-owner");
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+    var masterStorage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    // Seed a valid pending callback with a different query ID. The production
+    // Master must reject this DeFi callback through its real handler (exit 1220).
+    masterStorage.core.buybackSwapPending = grams("1");
+    masterStorage.core.buybackSwapQueryId = 9502;
+    val master = QuasarMaster.fromStorage(masterStorage);
+    val masterDeployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(masterDeployment).toHaveSuccessfulDeploy<Deploy>({ to: master.address });
+
+    val defi = QuasarDeFi.fromStorage(newQuasarDeFiStorage(owner.address, master.address));
+    val defiDeployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: defi.address.getWorkchain(), stateInit: defi.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(defiDeployment).toHaveSuccessfulDeploy<Deploy>({ to: defi.address });
+
+    val configured = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetDefiAddress { defiAddress: defi.address },
+        }),
+    );
+    expect(configured).toHaveSuccessfulTx<SetDefiAddress>({ to: master.address });
+    return {
+        defi,
+        owner,
+        qsrMaster: { address: master.address },
     };
 }
 
@@ -179,6 +238,42 @@ fun bouncedDeFiCallback(
         dest: defi.address,
         body: bouncedBody.endCell(),
     }).bounced();
+}
+
+fun depositQsrToDeFiForAddress(
+    fixture: DeFiFixture,
+    beneficiary: address,
+    amount: coins,
+    queryId: uint64,
+): void {
+    val poolWallet = quasarWalletDeployment(
+        fixture.defi.address,
+        fixture.qsrMaster.address,
+        quasarWalletCompiledCode(),
+    );
+    val walletAddress = poolWallet.calculateAddress();
+    val deposit = net.send(
+        fixture.qsrMaster.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: poolWallet,
+            body: InternalTransfer {
+                queryId,
+                amount,
+                from: beneficiary,
+                responseDestination: null,
+                forwardTonAmount: grams("0.01"),
+                forwardPayload: createEmptySlice(),
+            },
+        }),
+    );
+    expect(deposit).toHaveSuccessfulTx<InternalTransfer>({ to: walletAddress });
+    expect(deposit).toHaveSuccessfulTx<TokenNotification>({
+        from: walletAddress,
+        to: fixture.defi.address,
+    });
+    expect(fixture.defi.pendingQsrDeposit(beneficiary)).toEqual(amount);
 }
 
 fun depositQsrToDeFi(
@@ -1935,7 +2030,7 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
 }
 
 get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`() {
-    val fixture = setupDeFi();
+    val fixture = setupDeFiWithRejectingMaster();
     val provider = testing.treasury("quasar-defi-buyback-bounce-liquidity-provider");
     val outsider = testing.treasury("quasar-defi-buyback-bounce-outsider");
     addInitialLiquidity(fixture, provider);
@@ -1962,11 +2057,63 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     );
     val buybackRoot = cursor.executeN(1);
     expect(buybackRoot).toHaveSuccessfulTx<TokenNotification>({ to: fixture.defi.address });
-    cursor.close();
     expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve - quote.tonOut);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
 
+    // Continue the same trace: Acton executes BuybackTon against the deployed
+    // Master with a different pending query, which rejects it and emits a real bounce.
+    val rest = cursor.executeAllRemaining();
+    expect(rest).toHaveTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+    });
+    expect(rest).toHaveFailedTx<BuybackTon>({
+        from: fixture.defi.address,
+        to: fixture.qsrMaster.address,
+        exitCode: 1220,
+    });
+    expect(rest).toHaveBouncedTx({
+        from: fixture.qsrMaster.address,
+        to: fixture.defi.address,
+    });
+
+    // Inspect the actual inbound bounce transaction, not a synthetic callback:
+    // assert the legacy bounce envelope, original BuybackTon opcode/query/amount,
+    // and the TON value actually credited by the emulator after bounce fees.
+    val bounceTx = rest.findTransaction({
+        from: fixture.qsrMaster.address,
+        to: fixture.defi.address,
+    });
+    expect(bounceTx).toBeNotNull();
+    val bounceInMsg = bounceTx!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInMsg.info is TlbInternalMessage).toBeTrue();
+    var actualBounceValue: coins = 0;
+    if (bounceInMsg.info is TlbInternalMessage) {
+        expect(bounceInMsg.info.bounced).toBeTrue();
+        expect(bounceInMsg.info.src).toEqual(fixture.qsrMaster.address);
+        expect(bounceInMsg.info.dest).toEqual(fixture.defi.address);
+        actualBounceValue = bounceInMsg.info.value.grams;
+    }
+    var bounceBody = bounceInMsg.loadBody();
+    expect(bounceBody.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBody.loadUint(32)).toEqual(0x2c7e91a4);
+    expect(bounceBody.loadUint(64)).toEqual(queryId);
+    expect(bounceBody.loadCoins()).toEqual(quote.tonOut as coins);
+
+    cursor.close();
+
+    // Derive the actual returned value from the contract's reserve delta.
+    // It must be lower than the nominal amount preserved in BuybackTon's body.
+    val afterBounce = fixture.defi.poolInfo();
+    val returnedTon = (afterBounce.tonReserve - (beforePool.tonReserve - quote.tonOut)) as coins;
+    expect(returnedTon > 0).toBeTrue();
+    expect(returnedTon < quote.tonOut).toBeTrue();
+    expect(actualBounceValue).toEqual(returnedTon);
+    expect(afterBounce.tonReserve).toEqual(beforePool.tonReserve - quote.tonOut + returnedTon);
+
+    // Reuse the original callback payload only for duplicate/forgery negative
+    // paths; the first accounting transition above came from the real trace.
     val bounced = bouncedDeFiCallback(
         fixture.defi,
         beginCell()
@@ -1975,17 +2122,16 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
             .storeCoins(quote.tonOut as coins)
             .storeCoins(qsrIn)
             .endCell(),
-        quote.tonOut as coins,
+        returnedTon,
     );
-    val bounceTrace = net.send(fixture.qsrMaster.address, bounced);
-    expect(bounceTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
     val replayed = net.send(fixture.qsrMaster.address, bounced);
     expect(replayed).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(
+        beforePool.tonReserve - quote.tonOut + returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 
@@ -1996,7 +2142,9 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
         bounced: true,
         exitCode: 1234,
     });
-    expect(fixture.defi.poolInfo().tonReserve).toEqual(beforePool.tonReserve);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(
+        beforePool.tonReserve - quote.tonOut + returnedTon,
+    );
     expect(fixture.defi.poolInfo().qsrReserve).toEqual(beforePool.qsrReserve + qsrIn);
     expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee);
 }
@@ -2537,6 +2685,57 @@ get fun `test quasar defi: legacy v1 and v2 storage normalize into the swap regi
         to: v2.address,
         exitCode: 1266,
     });
+}
+
+get fun `test quasar defi: emulator-generated TON payout bounce records net returned value`() {
+    val fixture = setupDeFi();
+    val liquidityProvider = testing.treasury("quasar-defi-real-bounce-liquidity");
+    addInitialLiquidity(fixture, liquidityProvider);
+
+    val beneficiary = randomAddress("quasar-defi-uninitialized-ton-recipient");
+    testing.topUp(beneficiary, grams("1"));
+    val qsrIn = grams("1");
+    depositQsrToDeFiForAddress(fixture, beneficiary, qsrIn, 9801);
+
+    val before = fixture.defi.poolInfo();
+    val beforeFee = fixture.defi.feeAccumulatedTon();
+    val quote = fixture.defi.estimateSwapToTon(qsrIn as int);
+    val cursor = testing.createTraceIterationCursor(
+        beneficiary,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: fixture.defi.address,
+            body: SwapToTon {
+                qsrAmount: qsrIn,
+                minTonOut: quote.tonOut as coins,
+                deadline: (testing.getNow() + 3600) as uint32,
+            },
+        }),
+    );
+
+    val root = cursor.executeN(1);
+    expect(root).toHaveSuccessfulTx<SwapToTon>({ to: fixture.defi.address });
+    val rest = cursor.executeAllRemaining();
+    expect(rest).toHaveTx<TonPayout>({
+        from: fixture.defi.address,
+        to: beneficiary,
+    });
+    expect(rest).toHaveBouncedTx({
+        from: beneficiary,
+        to: fixture.defi.address,
+    });
+    cursor.close();
+
+    val claim = fixture.defi.tonPayoutClaim(1);
+    expect(claim.beneficiary).toEqual(beneficiary);
+    expect(claim.status).toEqual(1);
+    expect(claim.amount > 0).toBeTrue();
+    expect(claim.amount < quote.tonOut).toBeTrue();
+    expect(fixture.defi.tonClaimsHeld()).toEqual(claim.amount);
+    expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve - quote.tonOut);
+    expect(fixture.defi.poolInfo().qsrReserve).toEqual(before.qsrReserve + qsrIn);
+    expect(fixture.defi.feeAccumulatedTon()).toEqual(beforeFee + quote.fee);
 }
 
 get fun `test quasar defi: T-28 distinct TON retry attempts reject superseded bounces`() {
