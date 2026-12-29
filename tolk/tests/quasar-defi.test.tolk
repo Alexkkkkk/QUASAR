@@ -2,6 +2,8 @@ import "@acton/build"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
+import "@acton/types/message"
+import "@acton/types/transaction"
 import "@acton/testing/fuzz"
 import "@contracts/QuasarCommon"
 import "@contracts/QuasarDeFi"
@@ -2017,6 +2019,30 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
         from: fixture.qsrMaster.address,
         to: fixture.defi.address,
     });
+
+    // Inspect the actual inbound bounce transaction, not a synthetic callback:
+    // assert the legacy bounce envelope, original BuybackTon opcode/query/amount,
+    // and the TON value actually credited by the emulator after bounce fees.
+    val bounceTx = rest.findTransaction({
+        from: fixture.qsrMaster.address,
+        to: fixture.defi.address,
+    });
+    expect(bounceTx).toBeNotNull();
+    val bounceInMsg = bounceTx!.loadInMsg<RemainingBitsAndRefs>();
+    expect(bounceInMsg.info is TlbInternalMessage).toBeTrue();
+    var actualBounceValue: coins = 0;
+    if (bounceInMsg.info is TlbInternalMessage) {
+        expect(bounceInMsg.info.bounced).toBeTrue();
+        expect(bounceInMsg.info.src).toEqual(fixture.qsrMaster.address);
+        expect(bounceInMsg.info.dest).toEqual(fixture.defi.address);
+        actualBounceValue = bounceInMsg.info.value.grams;
+    }
+    val bounceBody = bounceInMsg.loadBody();
+    expect(bounceBody.loadUint(32)).toEqual(0xFFFFFFFF);
+    expect(bounceBody.loadUint(32)).toEqual(0x2c7e91a4);
+    expect(bounceBody.loadUint(64)).toEqual(queryId);
+    expect(bounceBody.loadCoins()).toEqual(quote.tonOut as coins);
+
     cursor.close();
 
     // Derive the actual returned value from the contract's reserve delta.
@@ -2025,6 +2051,7 @@ get fun `test quasar defi: BuybackTon bounce restores TON reserve and fees once`
     val returnedTon = (afterBounce.tonReserve - (beforePool.tonReserve - quote.tonOut)) as coins;
     expect(returnedTon > 0).toBeTrue();
     expect(returnedTon < quote.tonOut).toBeTrue();
+    expect(actualBounceValue).toEqual(returnedTon);
     expect(afterBounce.tonReserve).toEqual(beforePool.tonReserve - quote.tonOut + returnedTon);
 
     // Reuse the original callback payload only for duplicate/forgery negative
