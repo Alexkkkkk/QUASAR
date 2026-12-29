@@ -1766,6 +1766,21 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
     expect(claim.amount).toEqual(tonIn);
     expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
 
+    // Duplicate delivery of the same bounce must be idempotent.
+    val duplicateBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    val duplicateTrace = net.send(provider.address, duplicateBounce);
+    expect(duplicateTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonPayoutClaim(1).amount).toEqual(tonIn);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(tonIn);
+
     val retried = fixture
         .defi
         .sendClaimTonPayout(
@@ -1779,6 +1794,20 @@ get fun `test quasar defi: bounced TON refund after failed QSR swap remains clai
         from: fixture.defi.address,
         to: destination.address,
     });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    // Replaying the original attempt after a successful retry is stale and inert.
+    val staleBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: tonIn,
+        }.toCell(),
+        tonIn,
+    );
+    val staleTrace = net.send(provider.address, staleBounce);
+    expect(staleTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
     expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
     expect(fixture.defi.tonClaimsHeld()).toEqual(0);
     expect(fixture.defi.poolInfo().tonReserve).toEqual(before.tonReserve);
@@ -1852,6 +1881,21 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
     expect(claim.amount).toEqual(quote.tonReserve);
     expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve);
 
+    // Duplicate delivery of the same bounce must be idempotent.
+    val duplicateBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    val duplicateTrace = net.send(provider.address, duplicateBounce);
+    expect(duplicateTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(1);
+    expect(fixture.defi.tonPayoutClaim(1).amount).toEqual(quote.tonReserve as coins);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(quote.tonReserve as coins);
+
     val retried = fixture
         .defi
         .sendClaimTonPayout(
@@ -1865,6 +1909,20 @@ get fun `test quasar defi: successful QSR removal followed by bounced TON leg is
         from: fixture.defi.address,
         to: destination.address,
     });
+    expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
+    expect(fixture.defi.tonClaimsHeld()).toEqual(0);
+
+    // Replaying the original attempt after a successful retry is stale and inert.
+    val staleBounce = bouncedDeFiCallback(
+        fixture.defi,
+        TonPayout {
+            queryId: 1,
+            amount: quote.tonReserve as coins,
+        }.toCell(),
+        quote.tonReserve as coins,
+    );
+    val staleTrace = net.send(provider.address, staleBounce);
+    expect(staleTrace).toHaveSuccessfulTx({ to: fixture.defi.address, bounced: true });
     expect(fixture.defi.tonPayoutClaim(1).status).toEqual(2);
     expect(fixture.defi.tonClaimsHeld()).toEqual(0);
     expect(net.runGetMethod<JettonWalletData>(providerWallet, "get_wallet_data").balance).toEqual(
