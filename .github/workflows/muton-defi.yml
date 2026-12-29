@@ -1,6 +1,7 @@
 name: QUASAR MuTON DeFi campaign
 
 on:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: "23 3 * * 1"
