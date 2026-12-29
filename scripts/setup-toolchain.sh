@@ -32,6 +32,10 @@ esac
 EXPECTED_NPM="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).packageManager.split('@').at(-1)")"
 INSTALLED_NPM="$(npm --version)"
 if [[ "$INSTALLED_NPM" != "$EXPECTED_NPM" ]]; then
+  if [[ "${1:-}" == "--check" ]]; then
+    echo "error: npm $EXPECTED_NPM required by package.json; found $INSTALLED_NPM" >&2
+    exit 1
+  fi
   echo "== installing pinned npm $EXPECTED_NPM (found: $INSTALLED_NPM)"
   npm install --global "npm@$EXPECTED_NPM" --no-audit --no-fund
   hash -r
