@@ -1,0 +1,40 @@
+name: QUASAR TON testnet trace replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      transaction_hash:
+        description: 64-character hexadecimal transaction hash from TON testnet
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Replay TON testnet transaction trace
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out QUASAR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install QUASAR dependencies
+        run: npm ci
+
+      - name: Install pinned TON trace replay library
+        run: npm install --prefix tools/trace-replay --no-package-lock --no-audit --no-fund
+
+      - name: Replay trace and verify state-update hashes
+        env:
+          TON_TRACE_TX_HASH: ${{ inputs.transaction_hash }}
+        run: node tools/trace-replay/replay.mjs

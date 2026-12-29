@@ -1,0 +1,8 @@
+{
+  "name": "quasar-ton-trace-replay",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ton/retracer-core": "0.13.0"
+  }
+}
