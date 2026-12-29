@@ -294,7 +294,7 @@ jobs:
               exit 2
               ;;
           esac
-          printf 'Mutation regression suites: %s\\n' "${mutation_test_paths[*]}"
+          printf 'Mutation regression suites: %s\n' "${mutation_test_paths[*]}"
 
           (
             set +e
