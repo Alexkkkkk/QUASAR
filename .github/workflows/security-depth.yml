@@ -279,7 +279,7 @@ jobs:
               --mutate \
               --mutation-levels critical \
               --mutation-workers "$mutation_workers" \
-              --mutation-timeout 120 \
+              --mutation-timeout 180 \
               --mutation-session-id "quasar-$MUTATION_CONTRACT-$MUTATION_BASE-$MUTATION_INPUT_HASH" \
               --mutation-minimum-percent 10 \
               2>&1 | tee "$RUNNER_TEMP/quasar-security/mutation.log"
