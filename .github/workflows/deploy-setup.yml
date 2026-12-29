@@ -22,7 +22,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 env:
   REGISTRY: ghcr.io
@@ -58,6 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: preflight
+    permissions:
+      contents: read
+      packages: write # Required only for GHCR publishing.
     # Сборка образа — на каждый запуск; публикация в GHCR — только на push.
     steps:
       - name: Check out repository
