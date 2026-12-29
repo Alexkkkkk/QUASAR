@@ -28,7 +28,7 @@ acton up 1.2.1
 acton --version     # acton 1.2.1
 ```
 
-Для локального bootstrap используется `scripts/setup-toolchain.sh`. До установки Acton скрипт проверяет Node.js (22 или 24), точную версию npm из `packageManager` в `package.json` и Python 3.12+. Затем он читает pin из `tolk/Acton.toml` и завершается ошибкой при расхождении версии Acton. CI использует собственные pinned setup steps в workflow.
+Для локального bootstrap используется `scripts/setup-toolchain.sh`. До установки Acton скрипт проверяет Node.js (22 или 24), точную версию npm из `packageManager` в `package.json` и Python 3.11+. При несовпадении npm bootstrap устанавливает закреплённую версию и повторно проверяет её. Затем он читает pin из `tolk/Acton.toml` и завершается ошибкой при расхождении версии Acton. CI использует собственные pinned setup steps в workflow.
 
 ## 2. Редактор и language server
 
