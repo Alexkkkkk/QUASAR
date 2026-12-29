@@ -2259,14 +2259,16 @@ fun onBouncedMessage(in: InMessageBounced) {
         val queryId = body.loadUint(64) as uint64;
         val amount = body.loadCoins();
         val p = tonPayoutOf(s.pendingTonPayouts, queryId as int257);
-        assert (p != null && in.senderAddress == p.beneficiary) throw 1230;
+        assert (p != null) throw 1230;
+        assert (in.senderAddress == p.beneficiary) throw 1234;
         if (p.stage != 0) {
             // A repeated protocol bounce must not mint a second claim or alter
             // held-balance accounting. Wrong amount remains a rejected callback.
-            assert (amount == p.tonOut) throw 1230;
+            assert (amount == p.tonOut) throw 1235;
             return;
         }
-        assert (amount == p.tonOut && p.activeAttemptId == queryId) throw 1230;
+        assert (amount == p.tonOut) throw 1235;
+        assert (p.activeAttemptId == queryId) throw 1236;
         if (p.kind == 1) {
             if (p.qsrAmount > 0) {
                 assert (p.qsrSettled) throw 1231;
