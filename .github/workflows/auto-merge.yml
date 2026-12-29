@@ -4,45 +4,80 @@ name: QUASAR auto-merge
 # required check on protected main is green. Draft PRs are promoted only after
 # their complete check rollup has finished without failures. This workflow
 # intentionally avoids pull_request_target.
+#
+# Two layers decide whether a pull request enters that queue:
+#   1. deterministic rules (trusted author, protected paths, SemVer major,
+#      required contexts) — the merge authority, unchanged from before;
+#   2. the AI merge layer (scripts/ai/merge_advisor.py), which may only VETO.
+#      A HOLD leaves an explanatory comment tied to the reviewed commit; the
+#      owner lifts it with the `ai-merge-ok` label. If the provider is down the
+#      deterministic verdict stands, so an API outage can never deadlock the
+#      queue.
 
 on:
   workflow_dispatch:
+  # Primary trigger: sweep as soon as a CI run finishes. The previous
+  # 15-minute cron was throttled by GitHub down to two or three runs per day, so
+  # Dependabot PRs sat here un-armed until they fell behind main.
+  workflow_run:
+    workflows: ["QUASAR CI"]
+    types: [completed]
   schedule:
-    - cron: "*/15 * * * *"
+    # Hourly safety net only; the event trigger above is the primary path.
+    - cron: "7 * * * *"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: auto-merge-sweep
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   sweep:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
+      - name: Check out trusted default-branch automation scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
       - name: Promote verified drafts and arm native auto-merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          AI_MERGE_MODEL: openai/gpt-oss-120b
           REPO: ${{ github.repository }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
 
+          owner_lc="$(printf '%s' "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
+
+          # `gh` reports the Dependabot actor as `app/dependabot` while the REST
+          # payload and the PR author field say `dependabot[bot]`. Accepting only
+          # the latter is why Dependabot PRs were never swept: the selector below
+          # silently dropped every one of them.
           gh pr list --repo "${REPO}" --state open --limit 100 \
-            --json number,labels,author \
-            --jq '[
-              .[] |
-              select((.labels | map(.name) | index("do-not-merge")) == null) |
-              select((.labels | map(.name) | index("automerge")) != null) |
-              select(
-                .author.login == env.REPO_OWNER or
-                .author.login == "dependabot[bot]"
-              ) |
-              .number
-            ][]' > /tmp/open-prs.txt
+            --json number,labels,author > /tmp/open-prs.json
+
+          jq -r --arg owner "${owner_lc}" '
+            .[]
+            | select((.labels | map(.name) | index("do-not-merge")) == null)
+            | select((.labels | map(.name) | index("automerge")) != null)
+            | select(
+                (.author.login | ascii_downcase) == $owner
+                or .author.login == "dependabot[bot]"
+                or .author.login == "app/dependabot"
+              )
+            | .number
+          ' /tmp/open-prs.json > /tmp/open-prs.txt
 
           if [[ ! -s /tmp/open-prs.txt ]]; then
             echo "no open pull requests eligible for auto-merge"
@@ -50,9 +85,16 @@ jobs:
           fi
 
           while read -r number; do
+            if ! [[ "${number}" =~ ^[0-9]+$ ]]; then
+              continue
+            fi
             echo "::group::pull request #${number}"
-            pr_json="$(gh pr view "${number}" --repo "${REPO}" \
-              --json author,isDraft,mergeStateStatus,labels,statusCheckRollup,title)"
+            pr_file="/tmp/pr-${number}.json"
+            gh pr view "${number}" --repo "${REPO}" \
+              --json number,title,author,isDraft,mergeStateStatus,labels,statusCheckRollup,headRefOid,files,additions,deletions \
+              > "${pr_file}"
+            pr_json="$(cat "${pr_file}")"
+            head_sha="$(jq -r '.headRefOid' <<<"${pr_json}")"
 
             # A green rollup is not sufficient for privileged runtime,
             # contract, deployment, or workflow changes. Those require a
@@ -128,8 +170,13 @@ jobs:
             # Only repository-owner PRs and explicitly marked Dependabot PRs
             # may be auto-merged. Unknown contributors remain untouched.
             author_login="$(jq -r '.author.login' <<<"${pr_json}")"
-            if [[ "${author_login}" != "${REPO_OWNER}" ]]; then
-              if [[ "${author_login}" != "dependabot[bot]" ]] || \
+            author_lc="$(printf '%s' "${author_login}" | tr '[:upper:]' '[:lower:]')"
+            author_is_bot="false"
+            if [[ "${author_login}" == "dependabot[bot]" || "${author_login}" == "app/dependabot" ]]; then
+              author_is_bot="true"
+            fi
+            if [[ "${author_lc}" != "${owner_lc}" ]]; then
+              if [[ "${author_is_bot}" != "true" ]] || \
                  ! jq -e 'any(.labels[]?; .name == "automerge")' <<<"${pr_json}" >/dev/null; then
                 echo "author is not trusted for unattended merge: ${author_login}"
                 echo "::endgroup::"
@@ -137,7 +184,7 @@ jobs:
               fi
             fi
 
-            if [[ "${author_login}" == "dependabot[bot]" ]]; then
+            if [[ "${author_is_bot}" == "true" ]]; then
               pr_title="$(jq -r '.title' <<<"${pr_json}")"
               # Only allow configured minor/patch groups or an explicit SemVer
               # version change that keeps the same major version. Unknown title
@@ -184,6 +231,12 @@ jobs:
             # only) must never be enough to arm the queue, and a list that drifts
             # from the ruleset would block every PR forever — so
             # tests/auto_merge_gate.test.ts pins it to the ruleset JSON.
+            #
+            # CodeQL finishes NEUTRAL when a language has no findings, so
+            # requiring a strict SUCCESS from it made this gate unreachable on
+            # every Dependabot PR. CodeQL is therefore the one context allowed to
+            # be NEUTRAL/SKIPPED; the deterministic test contexts still need an
+            # explicit SUCCESS.
             checks_ok="$(jq -r '
               .statusCheckRollup as $rollup |
               [
@@ -205,13 +258,66 @@ jobs:
               ) and
               all($required[]; . as $name |
                 any($rollup[];
-                  .__typename == "CheckRun" and .name == $name and .status == "COMPLETED" and .conclusion == "SUCCESS"
+                  .__typename == "CheckRun" and .name == $name and .status == "COMPLETED" and (
+                    .conclusion == "SUCCESS" or
+                    (.name == "CodeQL" and (.conclusion == "NEUTRAL" or .conclusion == "SKIPPED"))
+                  )
                 )
               )
             ' <<<"${pr_json}")"
 
             if [[ "${checks_ok}" != "true" ]]; then
               echo "auto-merge not armed: required checks are missing, pending, or not successful"
+              echo "::endgroup::"
+              continue
+            fi
+
+            # --- AI merge layer -------------------------------------------------
+            # Deterministic layers above remain the merge authority. The advisor
+            # can only withhold: HOLD skips this PR and leaves one comment per
+            # reviewed commit explaining why. It never grants a merge.
+            advisor_out="/tmp/verdict-${number}.json"
+            comment_out="/tmp/comment-${number}.md"
+            gh pr diff "${number}" --repo "${REPO}" --patch > "/tmp/pr-${number}.diff" \
+              || : > "/tmp/pr-${number}.diff"
+
+            advisor_args=(
+              --pr-json "${pr_file}"
+              --diff-file "/tmp/pr-${number}.diff"
+              --owner "${REPO_OWNER}"
+              --model "${AI_MERGE_MODEL}"
+              --out "${advisor_out}"
+              --comment-out "${comment_out}"
+            )
+            if jq -e 'any(.labels[]?; .name == "ai-merge-ok")' <<<"${pr_json}" >/dev/null; then
+              advisor_args+=(--human-override)
+              echo "owner applied ai-merge-ok: AI veto bypassed"
+            fi
+
+            if ! python3 scripts/ai/merge_advisor.py "${advisor_args[@]}"; then
+              echo "AI merge layer exited non-zero; the deterministic classification stands"
+            fi
+
+            advisor_decision="$(jq -r '.decision // "HOLD"' "${advisor_out}" 2>/dev/null || echo HOLD)"
+            advisor_engine="$(jq -r '.engine // "unknown"' "${advisor_out}" 2>/dev/null || echo unknown)"
+            echo "AI merge layer: ${advisor_decision} (engine: ${advisor_engine})"
+
+            if [[ "${advisor_decision}" != "SWEEP" ]]; then
+              marker="<!-- ai-merge-layer:${number}:${head_sha} -->"
+              existing_comments="$(gh pr view "${number}" --repo "${REPO}" \
+                --json comments --jq '.comments[].body' || true)"
+              if [[ "${existing_comments}" != *"${marker}"* ]]; then
+                if [[ -f "${comment_out}" ]]; then
+                  body="$(cat "${comment_out}")"
+                else
+                  body="AI merge layer withheld this pull request without a rationale."
+                fi
+                printf '%s\n%s\n' "${marker}" "${body}" > "/tmp/comment-post-${number}.md"
+                gh pr comment "${number}" --repo "${REPO}" \
+                  --body-file "/tmp/comment-post-${number}.md" \
+                  || echo "could not post the AI merge comment for #${number}"
+              fi
+              echo "auto-merge withheld by the AI merge layer"
               echo "::endgroup::"
               continue
             fi
