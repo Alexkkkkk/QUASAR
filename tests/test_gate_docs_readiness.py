@@ -21,7 +21,7 @@ PACKS = {
     "Gate 16": "docs/GATE16_AUDIT_PACK.md",
     "Gate 8": "docs/gate8/scenario-crosswalk.json",
 }
-HUMAN_GATES = (4, 6, 16)
+HUMAN_GATES = (4, 6)
 ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|.*$", re.MULTILINE)
 
 
@@ -48,9 +48,18 @@ class GatePackTest(unittest.TestCase):
             self.assertIn(gate, rows, f"gate {gate} отсутствует в таблице статусов")
             self.assertIn("OPEN", rows[gate], f"gate {gate} не может быть закрыт без человека")
 
+    def test_waived_gate16_is_not_closed_or_a_release_prerequisite(self) -> None:
+        text = (ROOT / "docs/RELEASE_GATES_STATUS.md").read_text(encoding="utf-8")
+        rows = {int(m.group(1)): m.group(0) for m in ROW_RE.finditer(text)}
+        self.assertIn(16, rows)
+        self.assertIn("WAIVED — OWNER POLICY", rows[16])
+        self.assertNotIn("CLOSED", rows[16])
+        self.assertIn("Gate 4", rows[16])
+
     def test_audit_pack_states_its_own_limits(self) -> None:
         text = (ROOT / "docs/GATE16_AUDIT_PACK.md").read_text(encoding="utf-8")
         self.assertIn("scripts/build_audit_pack.py", text)
+        self.assertIn("архивный индекс", text)
         self.assertIn("а не аудит", text)
 
     def test_runbook_covers_every_monitor(self) -> None:

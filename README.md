@@ -164,7 +164,7 @@ npm test
 
 ## Проверки и CI
 
-Pull request проходит проверки сборки и Acton tests, source security, ABI, Node.js/Python suites и отдельные dApp checks. Подробности находятся в [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) и [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
+Pull request проходит проверки сборки и Acton tests, source security, ABI, Node.js/Python suites и отдельные dApp checks. Подробности находятся в [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) и [`dapp-ci.yml`](.github/workflows/mini-app-checks.yml).
 
 [`security-depth.yml`](.github/workflows/security-depth.yml) запускает seeded fuzzing, coverage с порогом 50% и critical mutation testing. Для critical mutation testing установлен минимальный порог `10%`, который служит только anti-vacuous floor, а не подтверждённым quality target или security sign-off. Выжившие мутанты, ошибки компиляции и тайм-ауты требуют отдельного разбора; CI не заменяет обязательную внутреннюю проверку безопасности; независимый аудит владельцем не планируется.
 
@@ -186,6 +186,7 @@ Staking, vesting и referral targets не подтверждены в testnet. �
 
 ## Документация
 
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — продуктовая и техническая дорожная карта с измеримыми критериями этапов.
 - [`WHITEPAPER.md`](WHITEPAPER.md) — техническое описание проекта.
 - [`CHANGELOG.md`](CHANGELOG.md) — история изменений.
 - [`tolk/README.md`](tolk/README.md) — детали Acton/Tolk build pipeline.

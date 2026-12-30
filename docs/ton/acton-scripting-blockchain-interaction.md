@@ -6,12 +6,12 @@ description: "Learn how to use scripts to deploy contracts and send transactions
 Acton scripts can interact with the real TON blockchain, enabling contract deployment, transaction sending, and state querying. By using `--net <network>`, Tolk scripts can execute real operations using configured wallets.
 
 <Callout type="tip" title="Available since: Acton 1.2">
-  Start with local emulator tests and actions, continue on a [simulator network](/docs/environments/simulator/overview), then validate on testnet before mainnet. [Acton Studio](/docs/studio) provides the same deployment and inspection tools throughout.
+  Start with local emulator tests and actions, continue on a [simulator network](https://ton-blockchain.github.io/acton/docs/environments/simulator/overview), then validate on testnet before mainnet. [Acton Studio](https://ton-blockchain.github.io/acton/docs/studio) provides the same deployment and inspection tools throughout.
 </Callout>
 
 ## Prerequisites
 
-Before interacting with the real blockchain, configure a wallet. Follow the [wallet management](/docs/wallets) guide to either set up a funded wallet or connect one through TON Connect via passing `--tonconnect` on the CLI:
+Before interacting with the real blockchain, configure a wallet. Follow the [wallet management](https://ton-blockchain.github.io/acton/docs/wallets) guide to either set up a funded wallet or connect one through TON Connect via passing `--tonconnect` on the CLI:
 
 ```acton-cli
 acton script <SCRIPT_PATH> --net testnet --tonconnect
@@ -48,7 +48,7 @@ acton script deploy.tolk --net testnet
 acton script deploy.tolk --net mainnet
 ```
 
-The `--net localnet` deployment above requires the `[networks.localnet]` to be configured in `Acton.toml` with the [selected simulator endpoints](/docs/environments/how-to/connect) prior.
+The `--net localnet` deployment above requires the `[networks.localnet]` to be configured in `Acton.toml` with the [selected simulator endpoints](https://ton-blockchain.github.io/acton/docs/environments/how-to/connect) prior.
 
 ### Manually controlling broadcasting mode
 
@@ -383,7 +383,7 @@ Acton stores the matching network configuration and, for explicit historical for
 
 When the script runs with `--net`, the selected network already becomes the default remote read network. This means deploy scripts can send a transaction, wait for it, and immediately call `net.runGetMethod()` or wrapper getters against the same chain without passing `--fork-net`.
 
-See the [fork testing](/docs/testing/fork-testing) guide for more.
+See the [fork testing](https://ton-blockchain.github.io/acton/docs/testing/fork-testing) guide for more.
 
 ### Combining with `--net`
 
@@ -401,7 +401,7 @@ Passing different `--net` and `--fork-net` values in broadcast mode is rejected 
 
 ## See also
 
-- [Wallet management guide](/docs/wallets)
-- [Deployment guide](/docs/deploy)
-- [`acton script` command reference](/docs/commands/script)
-- [`acton run` command reference](/docs/commands/run)
+- [Wallet management guide](https://ton-blockchain.github.io/acton/docs/wallets)
+- [Deployment guide](https://ton-blockchain.github.io/acton/docs/deploy)
+- [`acton script` command reference](https://ton-blockchain.github.io/acton/docs/commands/script)
+- [`acton run` command reference](https://ton-blockchain.github.io/acton/docs/commands/run)

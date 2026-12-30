@@ -6,7 +6,7 @@ description: "Learn how to run Tolk files as standalone scripts for local experi
 
 Acton provides the ability to run individual Tolk files as standalone scripts through the `script` command. Such scripts can be used both for learning the Tolk language, local experiments, and for real tasks like contract deployment or sending messages to the real blockchain.
 
-Scripts can use all the functions that are used in tests, which means that within scripts it is possible to deploy a contract to a local blockchain, send messages, and call get methods. In the default emulation mode, state is not preserved between script runs. With `--net`, sent transactions affect the selected [virtual](/docs/environments/overview) or public network.
+Scripts can use all the functions that are used in tests, which means that within scripts it is possible to deploy a contract to a local blockchain, send messages, and call get methods. In the default emulation mode, state is not preserved between script runs. With `--net`, sent transactions affect the selected [virtual](https://ton-blockchain.github.io/acton/docs/environments/overview) or public network.
 
 The main difference between scripts and tests is that scripts define a `main()` function which becomes the entry point. The `main()` function can optionally accept arguments passed from the command line, and those arguments are parsed against the ABI for `main()`.
 
@@ -63,8 +63,8 @@ acton script scripts/storageFeeCalculator.tolk b5ee9c72010101010006000008000003e
 
 ## Next steps
 
-- Learn how to [pass arguments](/docs/scripting/passing-arguments) to Tolk scripts
-- Read the [script command reference](/docs/commands/script) for all available options
-- Learn how to [set up wallets](/docs/wallets) for real blockchain interactions
-- Explore [blockchain interaction](/docs/scripting/blockchain-interaction) to deploy contracts and send transactions
-- Check out the [test runner tutorials](/docs/tutorial/first-tests) to understand available functions
+- Learn how to [pass arguments](https://ton-blockchain.github.io/acton/docs/scripting/passing-arguments) to Tolk scripts
+- Read the [script command reference](https://ton-blockchain.github.io/acton/docs/commands/script) for all available options
+- Learn how to [set up wallets](https://ton-blockchain.github.io/acton/docs/wallets) for real blockchain interactions
+- Explore [blockchain interaction](https://ton-blockchain.github.io/acton/docs/scripting/blockchain-interaction) to deploy contracts and send transactions
+- Check out the [test runner tutorials](https://ton-blockchain.github.io/acton/docs/tutorial/first-tests) to understand available functions

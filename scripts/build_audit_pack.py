@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Собрать audit-ready индекс для Gate 16 из фактов репозитория.
+"""Собрать архивный индекс Gate 16 из фактов репозитория.
 
 Источники: git HEAD, `tolk/Acton.toml`, `docs/build-hashes.json`,
 `docs/abi/*.json`, `website/deployment.json`, таблица гейтов и code hashes из
@@ -116,11 +116,11 @@ def render() -> str:
     codes = code_hashes()
     deploy = deployment()
     lines = [
-        "# Gate 16 — архивный пакет (внешний аудит снят владельцем)",
+        "# Gate 16 — пакет для независимого аудита",
         "",
-        "> Архивный индекс фактов, не аудит и не активный release gate. Владелец",
-        "> permanently waived внешний независимый аудит; Gate 16 не требуется для",
-        "> выпуска. Внутреннее security review (Gate 4) остаётся обязательным.",
+        "> Сгенерировано `scripts/build_audit_pack.py --write`. Это архивный индекс,",
+        "> а не аудит и не активный release gate. Внешний независимый аудит",
+        "> permanently waived владельцем; Gate 4 internal security review остаётся обязательным.",
         "",
         "## 1. Идентификация сборки",
         "",
