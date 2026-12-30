@@ -85,6 +85,7 @@ test("protected paths are identical in the sweep and in the advisor", async () =
   const workflowPrefixes = quoted(blockAfter(body, "protected_prefixes = (", ")"));
   const advisorPrefixes = quoted(blockAfter(advisor, "PROTECTED_PREFIXES = (", ")"));
 
+  assert.ok(workflowPrefixes.includes("scripts/ai/"), "AI merge advisor code must be protected");
   assert.deepEqual(
     workflowPrefixes,
     advisorPrefixes,
