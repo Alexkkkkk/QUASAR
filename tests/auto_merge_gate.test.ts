@@ -82,6 +82,11 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     assert.match(pullRequestEvents, new RegExp(`- ${event}\\b`), `missing pull_request event: ${event}`);
   }
 
+  const workflowRun = /workflow_run:\\s+workflows:\\s+([\\s\\S]*?)\\n\\s+types:/.exec(workflow)?.[1];
+  assert.ok(workflowRun, "auto-merge must re-evaluate after CI workflows complete");
+  assert.match(workflowRun, /"QUASAR CI"/, "missing QUASAR CI completion trigger");
+  assert.match(workflowRun, /"QUASAR Tests"/, "missing QUASAR Tests completion trigger");
+  assert.match(workflow, /check_run:\\s+types:\\s+- completed/, "external check providers must trigger a re-evaluation");
   assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
   assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
   assert.doesNotMatch(workflow, /^\\s*pull_request_target:/m, "privileged pull_request_target must never be configured");
