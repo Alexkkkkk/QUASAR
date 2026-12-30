@@ -14,18 +14,10 @@ on:
       - ready_for_review
       - labeled
       - unlabeled
-  # Re-evaluate the complete required-check rollup when the two CI workflows finish.
-  # The sweep only reads PR metadata/checks; it never checks out or executes PR code.
-  workflow_run:
-    workflows:
-      - "QUASAR CI"
-      - "QUASAR Tests"
-      - "QUASAR AI review"
-    types:
-      - completed
-  # AI review is an advisory signal that wakes the sweep; deterministic required
-  # checks, ownership, labels, and protected-path rules remain the only merge gates.
-  # The workflow_run handler reads PR metadata/checks only and never consumes AI artifacts.
+  # AI review is advisory and runs on PR events; it never grants merge authority.
+  # Deterministic required checks, ownership, labels, and protected-path rules
+  # remain the only merge gates. Actions-owned check runs do not emit check_run
+  # events, so the scheduled sweep remains a recovery fallback.
   # Also catch external check providers (for example, app-owned decision checks).
   # GitHub suppresses this event for check runs created by Actions itself.
   check_run:
