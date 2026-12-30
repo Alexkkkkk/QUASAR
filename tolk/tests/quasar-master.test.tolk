@@ -1,3 +1,4 @@
+import "@acton/crypto"
 import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
@@ -5,6 +6,11 @@ import "@contracts/QuasarCommon"
 import "@contracts/QuasarMaster"
 import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarMaster.gen"
+
+fun aiDecisionTestKeyPair(): KeyPair {
+    // Deterministic test-only key; never use this seed or key in a deployment.
+    return crypto.seedToKeyPair(0x51414954455354);
+}
 
 fun setupMaster(): (QuasarMaster, Treasury) {
     val owner = testing.treasury("quasar-master-owner");
@@ -59,6 +65,21 @@ get fun `test quasar master: empty internal message is a harmless top-up`() {
     expect(result).toHaveSuccessfulTx({ from: owner.address, to: master.address });
 }
 
+get fun `test quasar master: wallet-code migration remains explicitly disabled`() {
+    val (master, owner) = setupMaster();
+    val attempted = master.sendAny(
+        owner.address,
+        ProposeWalletCode { newWalletCode: beginCell().storeUint(1, 1).endCell() }.toCell(),
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(attempted).toHaveFailedTx<ProposeWalletCode>({
+        from: owner.address,
+        to: master.address,
+        exitCode: 1172,
+    });
+    expect(master.getJettonData().jettonWalletCode).toEqual(quasarWalletCompiledCode());
+}
+
 get fun `test quasar master: wallet getter uses compiled wallet code and exact owner master pair`() {
     val (master, owner) = setupMaster();
     val walletOwner = testing.treasury("quasar-master-wallet-owner");
@@ -80,12 +101,557 @@ get fun `test quasar master: wallet getter uses compiled wallet code and exact o
     expect(jettonData.jettonWalletCode).toEqual(quasarWalletCompiledCode());
 }
 
+get fun `test quasar master: legacy AI pause and price messages reject non-oracle senders`() {
+    testing.setNow(22000);
+    val (master, owner) = setupMaster();
+    val outsider = testing.treasury("quasar-master-ai-outsider");
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val forgedPause = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 1,
+                pause: true,
+                severity: 3,
+                reason: "unauthorized-pause",
+            },
+        }),
+    );
+    expect(forgedPause).toHaveFailedTx<AiEmergencyPause>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.isPaused()).toEqual(false);
+    expect(master.isTradingEnabled()).toEqual(true);
+    expect(master.getFeeConfig().feeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val forgedSignal = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiPriceSignal {
+                queryId: 1,
+                priceTon: 123,
+                volatility: 6000,
+                sentiment: -90,
+                action: 1,
+            },
+        }),
+    );
+    expect(forgedSignal).toHaveFailedTx<AiPriceSignal>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().totalSignalsReceived).toEqual(0);
+    expect(master.getAiState().priceHistoryCount).toEqual(0);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val forgedProposal = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiGovernanceProposal {
+                queryId: 2,
+                proposalType: 2,
+                newValue: 99,
+                description: "unauthorized-burn-share",
+                confidence: 100,
+            },
+        }),
+    );
+    expect(forgedProposal).toHaveFailedTx<AiGovernanceProposal>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().totalSignalsReceived).toEqual(0);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+}
+
+get fun `test quasar master: AI emergency pause is fail-safe and cannot change fees or unpause`() {
+    testing.setNow(22000);
+    val (master, owner) = setupMaster();
+    val oracle = testing.treasury("quasar-master-ai-failsafe-oracle");
+    val relayer = testing.treasury("quasar-master-ai-failsafe-relayer");
+    val keyPair = aiDecisionTestKeyPair();
+
+    val setOracle = master.sendAiSetOracle(
+        owner.address,
+        oracle.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(setOracle).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: keyPair.publicKey },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    // The unsigned legacy pause lane is retired: an authorised oracle address
+    // alone is not enough, every pause must be a signed AiSignedDecision.
+    val legacyPause = net.send(
+        oracle.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiEmergencyPause {
+                queryId: 1,
+                pause: true,
+                severity: 3,
+                reason: "critical-risk-alert",
+            },
+        }),
+    );
+    expect(legacyPause).toHaveFailedTx<AiEmergencyPause>({
+        from: oracle.address,
+        to: master.address,
+        exitCode: 1241,
+    });
+    expect(master.isPaused()).toEqual(false);
+    expect(master.isTradingEnabled()).toEqual(true);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    val pausePayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(22600, 32)
+        .storeUint(2, 8)
+        .storeUint(1, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val pauseSignature = crypto.rawSign(keyPair.privateKey, pausePayload.hash());
+    val pause = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 22600,
+                action: 2,
+                value: 1,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(pauseSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(pause).toHaveSuccessfulTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+    });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+    expect(master.getFeeConfig().feeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
+    expect(master.getFeeConfig().burnShare).toEqual(50);
+
+    // Resuming trading is never an AI action: the signed pause lane rejects 0.
+    val unpausePayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(2, 64)
+        .storeUint(2, 64)
+        .storeUint(22600, 32)
+        .storeUint(2, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val unpauseSignature = crypto.rawSign(keyPair.privateKey, unpausePayload.hash());
+    val unpause = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 2,
+                nonce: 2,
+                validUntil: 22600,
+                action: 2,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeSlice(unpauseSignature)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(unpause).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1233,
+    });
+    expect(master.isPaused()).toEqual(true);
+    expect(master.isTradingEnabled()).toEqual(false);
+}
+
 get fun `test quasar master: signed AI authority begins disabled and uninitialized`() {
     val (master, _) = setupMaster();
     expect(master.getAiOracleKey()).toEqual(0);
     expect(master.getAiNonce()).toEqual(0);
     expect(master.getAiSignedDecisionCount()).toEqual(0);
     expect(master.getAiSignedDomain()).toEqual(0x51a5c3d2);
+}
+
+get fun `test quasar master: signed AI decisions require enabled authority and a maximum 10-minute validity window`() {
+    testing.setNow(1000);
+    val (master, owner) = setupMaster();
+    val relayer = testing.treasury("quasar-master-ai-ttl-relayer");
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: 1 },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    val disabled = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(disabled).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+    expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val expired = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 3,
+                nonce: 1,
+                validUntil: 999,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(expired).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    // A decision expiring at the current block time is already expired.
+    val expiresNow = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 6,
+                nonce: 1,
+                validUntil: 1000,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(expiresNow).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+    expect(master.getAiNonce()).toEqual(0);
+    expect(master.getAiSignedDecisionCount()).toEqual(0);
+
+    val nonIncreasingNonce = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 4,
+                nonce: 0,
+                validUntil: 1500,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(nonIncreasingNonce).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    val tooFar = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 2,
+                nonce: 1,
+                validUntil: 1601,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(tooFar).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1230,
+    });
+
+    // Valid time window and increasing nonce must still reject an invalid
+    // Ed25519 signature before consuming the nonce or incrementing the count.
+    val invalidSignature = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 5,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeUint(0, 256)
+                    .storeUint(0, 256)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(invalidSignature).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
+    });
+    expect(master.getAiNonce()).toEqual(0);
+    expect(master.getAiSignedDecisionCount()).toEqual(0);
+}
+
+get fun `test quasar master: signed decisions bind contract address and TON network`() {
+    testing.setNow(1000);
+    val (master, owner) = setupMaster();
+    val relayer = testing.treasury("quasar-master-domain-relayer");
+    val keyPair = aiDecisionTestKeyPair();
+
+    val key = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: SetAiOracleKey { publicKey: keyPair.publicKey },
+        }),
+    );
+    expect(key).toHaveSuccessfulTx<SetAiOracleKey>({ to: master.address });
+
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val otherNetworkPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId() + 1, 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val otherNetworkSignature = crypto.rawSign(keyPair.privateKey, otherNetworkPayload.hash());
+    val crossNetworkReplay = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeSlice(otherNetworkSignature)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(crossNetworkReplay).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
+    });
+
+    val otherContract = testing.treasury("quasar-master-other-contract").address;
+    val otherContractPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(otherContract)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val otherContractSignature = crypto.rawSign(keyPair.privateKey, otherContractPayload.hash());
+    val crossContractReplay = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell()
+                    .storeSlice(otherContractSignature)
+                    .endCell()
+                    .beginParse() as bits512,
+            },
+        }),
+    );
+    expect(crossContractReplay).toHaveFailedTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+        exitCode: 1231,
+    });
+
+    val validPayload = beginCell()
+        .storeUint(master.getAiSignedDomain(), 32)
+        .storeAddress(master.address)
+        .storeInt(currentNetworkGlobalId(), 32)
+        .storeUint(1, 64)
+        .storeUint(1, 64)
+        .storeUint(1600, 32)
+        .storeUint(0, 8)
+        .storeUint(0, 16)
+        .storeUint(0, 256)
+        .endCell();
+    val validSignature = crypto.rawSign(keyPair.privateKey, validPayload.hash());
+    val accepted = net.send(
+        relayer.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSignedDecision {
+                queryId: 1,
+                nonce: 1,
+                validUntil: 1600,
+                action: 0,
+                value: 0,
+                payloadHash: 0,
+                signature: beginCell().storeSlice(validSignature).endCell().beginParse() as bits512,
+            },
+        }),
+    );
+    expect(accepted).toHaveSuccessfulTx<AiSignedDecision>({
+        from: relayer.address,
+        to: master.address,
+    });
+    expect(master.getAiNonce()).toEqual(1);
+    expect(master.getAiSignedDecisionCount()).toEqual(1);
 }
 
 get fun `test quasar master TEP-89: addr_none owner receives addr_none wallet response`() {
@@ -509,25 +1075,9 @@ get fun `test quasar master: ToggleMinting changes mintability without changing 
     expect(master.isTradingEnabled()).toEqual(true);
 }
 
-get fun `test quasar master: AiToggleMinting flips mintability through the signed-authority path`() {
-    testing.setNow(200);
+get fun `test quasar master: legacy AI minting mutation is rejected`() {
+    testing.setNow(22000);
     val (master, owner) = setupMaster();
-    // Fresh deploy has the oracle pointed at the owner but the AI mode off;
-    // the signed path only becomes reachable after AiSetOracle enables it.
-    expect(master.getAiState().aiModeEnabled).toEqual(false);
-    val whileDisabled = master.sendAiToggleMinting(
-        owner.address,
-        1,
-        false,
-        "authority-off",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(whileDisabled).toHaveFailedTx<AiToggleMinting>({
-        to: master.address,
-        exitCode: 1001,
-    });
-    expect(master.getJettonData().mintable).toEqual(true);
-
     val oracleEnabled = master.sendAiSetOracle(
         owner.address,
         owner.address,
@@ -535,62 +1085,20 @@ get fun `test quasar master: AiToggleMinting flips mintability through the signe
     );
     expect(oracleEnabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
     expect(master.getAiState().aiModeEnabled).toEqual(true);
+
+    val denied = master.sendAiToggleMinting(
+        owner.address,
+        1,
+        false,
+        "legacy-ai-minting-must-be-human-approved",
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(denied).toHaveFailedTx<AiToggleMinting>({
+        to: master.address,
+        exitCode: 1238,
+    });
     expect(master.getJettonData().mintable).toEqual(true);
     expect(master.isTradingEnabled()).toEqual(true);
-
-    // The AI cooldown is measured against lastAiActionTime = 0 and the default
-    // window is 21600s, so the first administrative AI action needs now >= 21600.
-    testing.setNow(22000);
-    val disable = master.sendAiToggleMinting(
-        owner.address,
-        2,
-        false,
-        "ai-disable-minting",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(disable).toHaveSuccessfulTx<AiToggleMinting>({ to: master.address });
-    expect(master.getJettonData().mintable).toEqual(false);
-    expect(master.isTradingEnabled()).toEqual(true);
-    val action = master.getAiAction(0);
-    expect(action).toBeNotNull();
-    expect(action!.actionType).toEqual("ToggleMinting");
-    expect(action!.oldValue).toEqual(1);
-    expect(action!.newValue).toEqual(0);
-
-    // The AI action is administrative: the cooldown rejects a second toggle
-    // in the same block, including one that would re-enable minting.
-    val throttled = master.sendAiToggleMinting(
-        owner.address,
-        3,
-        true,
-        "cooldown-violation",
-        { bounce: false, value: grams("0.1") },
-    );
-    expect(throttled).toHaveFailedTx<AiToggleMinting>({
-        to: master.address,
-        exitCode: 1005,
-    });
-    expect(master.getJettonData().mintable).toEqual(false);
-
-    // Mint is refused while the AI path has minting disabled.
-    val mintRecipient = testing.treasury("quasar-master-ai-toggle-recipient");
-    val refusedMint = net.send(
-        owner.address,
-        createMessage({
-            bounce: BounceMode.NoBounce,
-            value: grams("0.1"),
-            dest: master.address,
-            body: Mint {
-                amount: 1,
-                receiver: mintRecipient.address,
-            },
-        }),
-    );
-    expect(refusedMint).toHaveFailedTx<Mint>({ to: master.address, exitCode: 1101 });
-
-    // Trading must stay untouched by the AI mintability toggle.
-    expect(master.isTradingEnabled()).toEqual(true);
-    expect(master.getAiState().currentFeeBps).toEqual(QUASAR_WALLET_FEE_BPS as int257);
 }
 
 fun deployMasterWithBuyback(
@@ -764,4 +1272,89 @@ get fun `test quasar master: unsolicited BuybackTon proceeds reach the treasury`
     expect(proceeds).toHaveSuccessfulTx<BuybackTon>({ to: master.address });
     expect(proceeds).toHaveSuccessfulTx({ to: owner.address });
     expect(master.getBuybackState().totalTonSpent).toEqual(tonOut);
+}
+
+get fun `test quasar master: legacy AI buyback minting and oracle rotation reject non-oracle senders`() {
+    testing.setNow(23000);
+    val (master, owner) = setupMaster();
+    val outsider = testing.treasury("quasar-master-ai-mutation-outsider");
+    val replacementOracle = testing.treasury("quasar-master-ai-replacement");
+    val enabled = master.sendAiSetOracle(
+        owner.address,
+        owner.address,
+        { bounce: false, value: grams("0.1") },
+    );
+    expect(enabled).toHaveSuccessfulTx<AiSetOracle>({ to: master.address });
+
+    val initialAi = master.getAiState();
+    val initialBuyback = master.getBuybackState();
+    val initialMintable = master.getJettonData().mintable;
+
+    val forgedBuyback = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiSetBuybackDirect {
+                queryId: 1,
+                enabled: true,
+                threshold: 20000000000,
+                cooldown: 3600,
+                burnPercent: 75,
+                reason: "unauthorized-buyback",
+            },
+        }),
+    );
+    expect(forgedBuyback).toHaveFailedTx<AiSetBuybackDirect>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getBuybackState().enabled).toEqual(initialBuyback.enabled);
+    expect(master.getBuybackState().threshold).toEqual(initialBuyback.threshold);
+    expect(master.getBuybackState().cooldown).toEqual(initialBuyback.cooldown);
+    expect(master.getBuybackState().burnPercent).toEqual(initialBuyback.burnPercent);
+
+    val forgedMinting = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiToggleMinting {
+                queryId: 2,
+                enabled: false,
+                reason: "unauthorized-minting-toggle",
+            },
+        }),
+    );
+    expect(forgedMinting).toHaveFailedTx<AiToggleMinting>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getJettonData().mintable).toEqual(initialMintable);
+
+    val forgedRotation = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: AiRotateOracle {
+                queryId: 3,
+                newOracle: replacementOracle.address,
+                reason: "unauthorized-oracle-rotation",
+            },
+        }),
+    );
+    expect(forgedRotation).toHaveFailedTx<AiRotateOracle>({
+        from: outsider.address,
+        to: master.address,
+        exitCode: 1001,
+    });
+    expect(master.getAiState().oracleAddress).toEqual(initialAi.oracleAddress);
+    expect(master.getAiState().lastQueryId).toEqual(initialAi.lastQueryId);
+    expect(master.getAiState().aiModeEnabled).toEqual(initialAi.aiModeEnabled);
 }

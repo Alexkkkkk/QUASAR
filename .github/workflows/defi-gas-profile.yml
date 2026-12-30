@@ -1,0 +1,55 @@
+name: QUASAR DeFi gas profile
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quasar-defi-gas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  profile:
+    name: Profile DeFi bounce and payout tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set up pinned Acton
+        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
+        with:
+          working-directory: tolk
+      - name: Install root dependencies
+        run: npm ci
+      - name: Build and validate canonical Tolk artifacts
+        run: npm run build
+      - name: Capture DeFi gas and fee snapshot plus execution profile
+        working-directory: tolk
+        run: |
+          mkdir -p build/security-profiles
+          acton test tests/quasar-defi.test.tolk \
+            --snapshot build/security-profiles/defi-gas-snapshot.json \
+            --gas-profile build/security-profiles/defi-gas.collapsed \
+            --gas-profile-format collapsed \
+            --save-test-trace build/security-profiles/defi-traces
+      - name: Upload DeFi gas and trace artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-defi-gas-profile-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: |
+            tolk/build/security-profiles/defi-gas-snapshot.json
+            tolk/build/security-profiles/defi-gas.collapsed
+            tolk/build/security-profiles/defi-traces

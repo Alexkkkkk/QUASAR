@@ -11,7 +11,7 @@
       "id": "jetton-transfer",
       "path": "jetton-transfer.md",
       "url": "https://docs.ton.org/llms/contracts/standard/tokens/jettons/transfer/content.md",
-      "sha256": "e6fdd068f0f16297fa428fa39f3cc6ce860a53747216581bd77eb3ddadbd8166"
+      "sha256": "f198ea3877469b10b8320ec35d7461db353a55e1ae88b9242de85d13a795b8b3"
     },
     {
       "id": "jetton-api",
@@ -23,7 +23,7 @@
       "id": "jetton-find-wallet",
       "path": "jetton-find-wallet.md",
       "url": "https://docs.ton.org/llms/contracts/standard/tokens/jettons/find/content.md",
-      "sha256": "f37af64f68d5ea46a152c50a6221abd43ae0fcfc54c0179782bb2ef8744236c8"
+      "sha256": "3d7374c333ca3626cfa0c99401e71764d1c43a301c658ba544d85e9ca895d5df"
     },
     {
       "id": "token-metadata",
@@ -35,13 +35,13 @@
       "id": "security-best-practices",
       "path": "security-best-practices.md",
       "url": "https://docs.ton.org/llms/contracts/techniques/security/content.md",
-      "sha256": "eeb367acb5d57248f07ee49a47e809d0c6b177f86b3525a4158823dba3941dab"
+      "sha256": "2768161e71dbd4343fc2339f44d4a98ce6c6c6639ffa378e8c98b0c8c3a154eb"
     },
     {
       "id": "tolk-language",
       "path": "tolk-language.md",
       "url": "https://docs.ton.org/llms/tolk/overview/content.md",
-      "sha256": "7316e7b1838477af795adf983acb33388202429c5d4862de93a389694997704d"
+      "sha256": "7b91ca6c0828be5b30017f9011192b6477902cab392870d98c4bcf5a10705a49"
     },
     {
       "id": "acton-scripting-overview",

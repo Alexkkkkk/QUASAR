@@ -1,10 +1,18 @@
 name = "quasar-bot"
-main = "bot-worker.js"
+main = "entry.js"
 compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "CACHE"
 id = "aecc9cbc0089401b8625f58a5a2bd8ef"
+
+[[durable_objects.bindings]]
+name = "TELEGRAM_UPDATES"
+class_name = "TelegramUpdateCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TelegramUpdateCoordinator"]
 
 [ai]
 binding = "AI"
@@ -12,6 +20,4 @@ binding = "AI"
 [triggers]
 crons = ["0 6 * * *", "15 * * * *"]
 
-# Секреты задаются при деплое через флаги, НЕ в этом файле:
-#   wrangler deploy --var BOT_TOKEN:<токен> --var WEBHOOK_SECRET:<строка>
-# либо через `wrangler secret put BOT_TOKEN` в обычном аккаунте.
+# Секреты задаются при деплое через Cloudflare Worker Secrets.

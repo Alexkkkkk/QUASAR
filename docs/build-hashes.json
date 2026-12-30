@@ -7,16 +7,24 @@
   "note": "Hashes identify reproducible fresh-deployment Tolk artifacts. They do not establish state or address compatibility with legacy Tact deployments.",
   "artifacts": [
     {
+      "file": "tolk/build/synchronized/abi/QuasarAIOracle.json",
+      "sha256": "e99995a3df5be375038dd65158eab6ce37364fe6ba906a576bc492267e3da70f"
+    },
+    {
       "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
       "sha256": "5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
-      "sha256": "d2f4423e5b640a49eb046367ade20883d0d62dc213d0858038c5ed41652cbca8"
+      "sha256": "97c8829d1b0529cd6449b88e229bd9b20e802b17fe772919d7754cbfc00e1f86"
+    },
+    {
+      "file": "tolk/build/synchronized/abi/QuasarHealthRegistry.json",
+      "sha256": "acc7c5b4c5e747e903fdb1438fe87180cd99da3f45f3371f9a3a6a0af0dadc05"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMaster.json",
-      "sha256": "5bc40c16e7204d618d091d4857631614870ab6ccdeccc280f9509a8ff1ef971c"
+      "sha256": "5efd84fdccc9ff41fd247b2021149bfc81a0837d85e907019ace4731f4af36db"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
@@ -39,16 +47,24 @@
       "sha256": "d73044113ef6144dcfcb750bcf3f5ad8d5b4035a7af426b91bcb46ad3ec91cc3"
     },
     {
+      "file": "tolk/build/synchronized/boc/QuasarAIOracle.boc",
+      "sha256": "57913c72da4fcb784827c5d1981a3424ca662cd1690dbff1a0c0593aafc76312"
+    },
+    {
       "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
       "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",
-      "sha256": "ade963e6bca1c629b655c89f20dc03dbaddf51c253732fa1d335c99b9a09de8f"
+      "sha256": "40bb0944911cce1c5198b96b15229551b8ce448f2be5f364a67fe2538d147a68"
+    },
+    {
+      "file": "tolk/build/synchronized/boc/QuasarHealthRegistry.boc",
+      "sha256": "77d266b37624d75c091f858ec071dde5e214d822f30bfccec9a876f864cdc57d"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMaster.boc",
-      "sha256": "3a460b009ec679fa64c9e421894d07ffb81d38b00ff673205226b6a9c82ca91b"
+      "sha256": "5f1ae9a570f2cebbd84c482f2850ca012e215088c41f6eb997cf06138745bd38"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
@@ -71,5 +87,5 @@
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
-  "generatedAt": "2026-12-08T17:08:53.163Z"
+  "generatedAt": "2026-12-28T15:23:00.000Z"
 }

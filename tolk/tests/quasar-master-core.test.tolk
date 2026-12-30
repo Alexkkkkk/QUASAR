@@ -342,6 +342,11 @@ get fun `test core bounce: a bounced mint transfer does not roll supply back`() 
     val minted = net.send(owner.address, mintRequest(core, amount, receiver.address));
     expect(minted).toHaveSuccessfulTx<Mint>({ to: core.address });
 
+    // The core deploys the derived wallet with the mint transfer. Assert
+    // that the actual InternalTransfer reaches that wallet in the trace.
+    val receiverWallet = core.getWalletAddress(receiver.address);
+    expect(minted).toHaveSuccessfulTx<InternalTransfer>({ to: receiverWallet });
+
     // Documented behaviour of the deployed core: `onBouncedMessage` is a no-op,
     // so the supply stays credited and the wallet is materialized by the first
     // inbound transfer. This is not a claim that the accounting is final.

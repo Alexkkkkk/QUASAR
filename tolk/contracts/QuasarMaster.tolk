@@ -9,23 +9,18 @@ const BUYBACK_CALLBACK_TIMEOUT = 3600
 const MASTER_TRANSFER_QUERY_PREFIX: uint64 = 9223372036854775808
 const MINT_QUERY_ID: uint64 = 18446744073709551615
 const AI_DECISION_DOMAIN: uint32 = 0x51a5c3d2
+const AI_MAX_SIGNED_DECISION_TTL: int257 = 600
 const QUASAR_AI_PRICE_HISTORY_CAP = 2048
 const QUASAR_AI_ANOMALY_CAP = 1024
 const DAY_YEAR = 31536000
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
 
+// SAFETY: GLOBALID reads the active TON network ID from consensus config and has no state effects.
+fun currentNetworkGlobalId(): int
+    asm "GLOBALID"
+
 // ABI messages.  Explicit headers must remain byte-for-byte compatible with
 // the Tact ABI snapshot.  TEP-74 and TEP-89 messages live in QuasarCommon.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
-
 struct (0xb712ccbb) AcceptOwner {}
 
 struct (0xea3f3bdd) AddVesting {
@@ -1346,7 +1341,7 @@ fun vestingOf(m: map<address, VestingInfo>, key: address): VestingInfo? {
     return v.isFound ? v.loadValue() : null;
 }
 
-fun payoutOf(m: map<int257, PendingMasterPayout>, key: int257): PendingMasterPayout? {
+fun masterPayoutOf(m: map<int257, PendingMasterPayout>, key: int257): PendingMasterPayout? {
     val v = m.get(key);
     return v.isFound ? v.loadValue() : null;
 }
@@ -1536,7 +1531,8 @@ fun sendMint(to: address, amount: coins) {
     );
 }
 
-fun nextPayoutId(mutate s: QuasarMasterStorage): uint64 {
+// Master-specific sequence helper; Tolk symbols share a project-wide namespace.
+fun masterNextPayoutId(mutate s: QuasarMasterStorage): uint64 {
     assert (s.gov.masterPayoutSeq < MASTER_TRANSFER_QUERY_PREFIX - 1) throw 1011;
     s.gov.masterPayoutSeq += 1;
     return s.gov.masterPayoutSeq;
@@ -1551,7 +1547,7 @@ fun registerPayout(
     d2: int257,
     d3: int257,
 ): uint64 {
-    val id = nextPayoutId(mutate s);
+    val id = masterNextPayoutId(mutate s);
     s
         .gov
         .pendingMasterPayouts
@@ -1630,7 +1626,7 @@ fun restorePayout(mutate s: QuasarMasterStorage, queryId: uint64): bool {
     if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
         id = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
     }
-    val pending = payoutOf(s.gov.pendingMasterPayouts, id as int257);
+    val pending = masterPayoutOf(s.gov.pendingMasterPayouts, id as int257);
     if (pending == null) {
         return false;
     }
@@ -1730,7 +1726,7 @@ fun sendTokensToDefi(mutate s: QuasarMasterStorage, amount: coins, buyback: bool
         amount > 0 && !isZeroAddress(s.core.defiAddress) && s.core.reserveBalance >= amount
     ) throw 1015;
     s.core.reserveBalance -= amount;
-    val id = nextPayoutId(mutate s);
+    val id = masterNextPayoutId(mutate s);
     val payload = buyback
         ? beginCell().storeUint(0x5f4a3b21, 32).endCell().beginParse()
         : beginCell().endCell().beginParse();
@@ -1880,7 +1876,7 @@ fun onFeeTransfer(mutate s: QuasarMasterStorage, senderAddress: address, msg: Fe
     }
     if (!s.ai.emergencyPause && treasuryAmount > 0 && !isZeroAddress(s.core.treasury)) {
         assert (s.core.reserveBalance - poolEncumbrance(s) >= treasuryAmount) throw 1023;
-        val tid = nextPayoutId(mutate s);
+        val tid = masterNextPayoutId(mutate s);
         sendInternal(
             s.core.treasury,
             treasuryAmount,
@@ -2718,148 +2714,35 @@ fun onInternalMessage(in: InMessage) {
             emitAi(0, "SetAntiWhale", s.core.maxTxBps as int257, msg.maxTxBps as int257);
         }
         AiSetTreasuryDirect => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            requireAiCooldown(s);
-            freshAiQuery(mutate s, msg.queryId);
-            assert (!isZeroAddress(msg.treasury)) throw 1185;
-            val old = s.core.treasury;
-            s.core.treasury = msg.treasury;
-            val id = logAiAction(
-                mutate s,
-                4,
-                "SetTreasury",
-                0,
-                1,
-                msg.reason,
-                true,
-            );
-            s.ai.aiActionOldAddress.set(id, old);
-            s.save();
-            emitAi(id, "SetTreasury", 0, 1);
+            // Treasury changes are owner/governance-only; legacy AI mutation is disabled.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1236;
         }
         AiSetBuybackDirect => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            requireAiCooldown(s);
-            freshAiQuery(mutate s, msg.queryId);
-            assert (
-                msg.threshold > 0 && msg.cooldown > 0 && msg.burnPercent > 0 &&
-                msg.burnPercent <= 100
-            ) throw 1186;
-            val oldEnabled = s.core.buybackEnabled;
-            val oldT = s.core.buybackThreshold;
-            val oldC = s.core.buybackCooldown;
-            val oldB = s.core.buybackBurnPercent;
-            s.core.buybackEnabled = msg.enabled;
-            s.core.buybackThreshold = msg.threshold;
-            s.core.buybackCooldown = msg.cooldown;
-            s.core.buybackBurnPercent = msg.burnPercent;
-            val id = logAiAction(
-                mutate s,
-                6,
-                "SetBuyback",
-                oldEnabled ? (1 as int257) : (0 as int257),
-                msg.enabled ? (1 as int257) : (0 as int257),
-                msg.reason,
-                true,
-            );
-            s.ai.aiActionOldBuybackThreshold.set(id, oldT as int257);
-            s.ai.aiActionOldBuybackCooldown.set(id, oldC as int257);
-            s.ai.aiActionOldBuybackBurnPercent.set(id, oldB as int257);
-            s.save();
-            emitAi(
-                id,
-                "SetBuyback",
-                oldEnabled ? (1 as int257) : (0 as int257),
-                msg.enabled ? (1 as int257) : (0 as int257),
-            );
+            // Buyback configuration changes require human governance approval.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1237;
         }
         AiToggleMinting => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            requireAiCooldown(s);
-            freshAiQuery(mutate s, msg.queryId);
-            val old = s.core.mintable;
-            s.core.mintable = msg.enabled;
-            val id = logAiAction(
-                mutate s,
-                2,
-                "ToggleMinting",
-                old ? (1 as int257) : (0 as int257),
-                msg.enabled ? (1 as int257) : (0 as int257),
-                msg.reason,
-                true,
-            );
-            s.save();
-            emitAi(
-                id,
-                "ToggleMinting",
-                old ? (1 as int257) : (0 as int257),
-                msg.enabled ? (1 as int257) : (0 as int257),
-            );
+            // Minting and supply controls are never autonomous AI capabilities.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1238;
         }
         AiRotateOracle => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            requireAiCooldown(s);
-            freshAiQuery(mutate s, msg.queryId);
-            assert (s.ai.aiFullAutonomy && !isZeroAddress(msg.newOracle)) throw 1187;
-            val old = s.ai.aiOracle;
-            if (old != msg.newOracle) {
-                s.ai.lastAiQueryId = 0;
-            }
-            s.ai.aiOracle = msg.newOracle;
-            val id = logAiAction(
-                mutate s,
-                5,
-                "RotateOracle",
-                0,
-                1,
-                msg.reason,
-                true,
-            );
-            s.ai.aiActionOldAddress.set(id, old);
-            s.save();
-            emitAi(id, "RotateOracle", 0, 1);
+            // Oracle-key/address rotation is owner/governance-only.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1239;
         }
         AiRebalance => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            requireAiCooldown(s);
-            freshAiQuery(mutate s, msg.queryId);
-            requireNotPaused(s);
-            assert (
-                msg.targetFeeBps == QUASAR_WALLET_FEE_BPS && msg.targetBurnShare <= 100
-            ) throw 1188;
-            val oldB = s.core.feeBurnShare;
-            val oldF = s.core.feeBps;
-            s.core.feeBps = msg.targetFeeBps;
-            s.core.feeBurnShare = msg.targetBurnShare;
-            s.ai.lastRebalanceTime = blockchain.now();
-            s.ai.signalCount += 1;
-            logAnomaly(mutate s, msg.recommendation, 100, true);
-            val id = logAiAction(
-                mutate s,
-                7,
-                "Rebalance",
-                oldB as int257,
-                msg.targetBurnShare as int257,
-                msg.recommendation,
-                true,
-            );
-            s.ai.aiActionOldFeeBps.set(id, oldF as int257);
-            s.save();
-            emitAi(id, "Rebalance", oldB as int257, msg.targetBurnShare as int257);
+            // Parameter changes must use the signed, bounded AiSignedDecision path.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1240;
         }
         AiPriceSignal => {
+            // Legacy price messages are telemetry only; they cannot mutate protocol parameters.
             var s = QuasarMasterStorage.load();
             requireAi(s, in.senderAddress);
             freshAiQuery(mutate s, msg.queryId);
-            val oldB = s.core.feeBurnShare;
-            val oldF = s.core.feeBps;
-            val oldP = s.ai.emergencyPause;
-            val oldT = s.core.tradingEnabled;
             s.ai.signalCount += 1;
             if (s.ai.priceHistoryCount < QUASAR_AI_PRICE_HISTORY_CAP) {
                 s.ai.priceHistory.set(blockchain.now(), msg.priceTon as int257);
@@ -2867,154 +2750,32 @@ fun onInternalMessage(in: InMessage) {
             } else {
                 s.ai.priceHistoryDropped += 1;
             }
-            if (msg.action == 2 && msg.volatility > 5000) {
-                s.core.feeBurnShare = 70;
-            }
-            if (msg.action == 3 && msg.sentiment > 80) {
-                s.core.feeBurnShare = 40;
-            }
-            if (msg.action == 1 && msg.sentiment < -50) {
-                s.core.feeBurnShare = 80;
-            }
-            if (s.core.feeBurnShare != oldB) {
-                val id = logAiAction(
-                    mutate s,
-                    11,
-                    "PriceSignal",
-                    oldB as int257,
-                    s.core.feeBurnShare as int257,
-                    "price-signal",
-                    false,
-                );
-                s.ai.aiActionOldFeeBps.set(id, oldF as int257);
-                s.ai.aiActionOldEmergencyPause.set(id, oldP ? (1 as int257) : (0 as int257));
-                s.ai.aiActionOldTrading.set(id, oldT ? (1 as int257) : (0 as int257));
-            }
             s.save();
         }
         AiAnomalyAlert => {
+            // Anomaly alerts are recorded as recommendations, never as direct state changes.
             var s = QuasarMasterStorage.load();
             requireAi(s, in.senderAddress);
             freshAiQuery(mutate s, msg.queryId);
-            val oldB = s.core.feeBurnShare;
-            val oldF = s.core.feeBps;
-            val oldP = s.ai.emergencyPause;
-            val oldT = s.core.tradingEnabled;
             logAnomaly(mutate s, msg.recommendedAction, 100, false);
-            if (msg.severity == 3) {
-                s.ai.emergencyPause = true;
-                s.core.tradingEnabled = false;
-                s.core.feeBps = 100;
-                s.core.feeBurnShare = 90;
-            } else if (msg.severity == 2) {
-                s.core.feeBurnShare = 60;
-            }
-            if (
-                s.core.feeBurnShare != oldB || s.core.feeBps != oldF ||
-                s.ai.emergencyPause != oldP ||
-                s.core.tradingEnabled != oldT
-            ) {
-                val id = logAiAction(
-                    mutate s,
-                    12,
-                    "AnomalyAlert",
-                    oldB as int257,
-                    s.core.feeBurnShare as int257,
-                    "anomaly-alert",
-                    false,
-                );
-                s.ai.aiActionOldFeeBps.set(id, oldF as int257);
-                s.ai.aiActionOldEmergencyPause.set(id, oldP ? (1 as int257) : (0 as int257));
-                s.ai.aiActionOldTrading.set(id, oldT ? (1 as int257) : (0 as int257));
-            }
+            s.ai.signalCount += 1;
             s.save();
         }
         AiEmergencyPause => {
-            var s = QuasarMasterStorage.load();
-            requireAi(s, in.senderAddress);
-            freshAiQuery(mutate s, msg.queryId);
-            val oldT = s.core.tradingEnabled;
-            val oldP = s.ai.emergencyPause;
-            val oldF = s.core.feeBps;
-            val oldB = s.core.feeBurnShare;
-            if (msg.pause) {
-                s.ai.emergencyPause = true;
-                s.core.tradingEnabled = false;
-                if (msg.severity == 3) {
-                    s.core.feeBps = 100;
-                    s.core.feeBurnShare = 90;
-                }
-            } else {
-                assert (s.ai.aiFullAutonomy) throw 1189;
-                s.ai.emergencyPause = false;
-                s.core.tradingEnabled = true;
-            }
-            val id = logAiAction(
-                mutate s,
-                3,
-                "EmergencyPause",
-                oldT ? (1 as int257) : (0 as int257),
-                msg.pause ? (1 as int257) : (0 as int257),
-                msg.reason,
-                true,
-            );
-            s.ai.aiActionOldFeeBps.set(id, oldF as int257);
-            s.ai.aiActionOldBurnShare.set(id, oldB as int257);
-            s.ai.aiActionOldEmergencyPause.set(id, oldP ? (1 as int257) : (0 as int257));
-            s.ai.aiActionOldTrading.set(id, oldT ? (1 as int257) : (0 as int257));
-            s.save();
-            emitAi(
-                id,
-                "EmergencyPause",
-                oldT ? (1 as int257) : (0 as int257),
-                msg.pause ? (1 as int257) : (0 as int257),
-            );
+            // Emergency pause must be a domain-separated signed AiSignedDecision.
+            requireAi(QuasarMasterStorage.load(), in.senderAddress);
+            throw 1241;
         }
         AiGovernanceProposal => {
+            // AI may submit a recommendation, but only governance can enact it.
             var s = QuasarMasterStorage.load();
             requireAi(s, in.senderAddress);
             requireAiCooldown(s);
             freshAiQuery(mutate s, msg.queryId);
             assert (msg.confidence >= s.ai.minConfidence) throw 1190;
             s.ai.signalCount += 1;
-            var old: int257 = 0;
-            var kind = "";
-            if (msg.proposalType == 1) {
-                assert (msg.newValue == QUASAR_WALLET_FEE_BPS) throw 1191;
-                old = s.core.feeBps as int257;
-                s.core.feeBps = msg.newValue as uint16;
-                kind = "GovernanceFee";
-            } else if (msg.proposalType == 2) {
-                assert (msg.newValue >= 0 && msg.newValue <= 100) throw 1192;
-                old = s.core.feeBurnShare as int257;
-                s.core.feeBurnShare = msg.newValue as uint8;
-                kind = "GovernanceBurn";
-            } else if (msg.proposalType == 4) {
-                assert (msg.newValue > 0) throw 1193;
-                old = s.core.buybackThreshold as int257;
-                s.core.buybackThreshold = msg.newValue as coins;
-                kind = "GovernanceBuybackThreshold";
-            } else {
-                throw 1194;
-            }
-            val id = logAiAction(
-                mutate s,
-                (msg.proposalType == 1 ? 1 : (msg.proposalType == 2 ? 8 : 13)),
-                kind,
-                old,
-                msg.newValue,
-                msg.description,
-                true,
-            );
-            if (msg.proposalType == 1) {
-                s.ai.aiActionOldFeeBps.set(id, old as int257);
-            }
-            if (msg.proposalType == 4) {
-                s.ai.aiActionOldBuybackThreshold.set(id, old as int257);
-            }
-            logAnomaly(mutate s, msg.description, msg.confidence as int257, true);
+            logAnomaly(mutate s, msg.description, msg.confidence as int257, false);
             s.save();
-            emitAi(id, kind, old, msg.newValue);
         }
         OwnerOverride => {
             var s = QuasarMasterStorage.load();
@@ -3297,7 +3058,7 @@ fun onInternalMessage(in: InMessage) {
             if (payoutId >= MASTER_TRANSFER_QUERY_PREFIX) {
                 payoutId = (payoutId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
             }
-            val pending = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+            val pending = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
             if (pending == null) {
                 // Duplicate or stale acknowledgement: the beneficiary already
                 // holds the claim, so nothing may move here.
@@ -3386,12 +3147,17 @@ fun onInternalMessage(in: InMessage) {
         }
         AiSignedDecision => {
             var s = QuasarMasterStorage.load();
+            val _now = blockchain.now();
             assert (
-                s.ai.aiOraclePubKey != 0 && msg.validUntil >= blockchain.now() &&
+                s.ai.aiEnabled && s.ai.aiOraclePubKey != 0 &&
+                (msg.validUntil as int257) > blockchain.now() &&
+                (msg.validUntil as int257) <= blockchain.now() + AI_MAX_SIGNED_DECISION_TTL &&
                 msg.nonce > s.ai.aiNonce
             ) throw 1230;
             val signed = beginCell()
                 .storeUint(AI_DECISION_DOMAIN, 32)
+                .storeAddress(contract.getAddress())
+                .storeInt(currentNetworkGlobalId(), 32)
                 .storeUint(msg.queryId, 64)
                 .storeUint(msg.nonce, 64)
                 .storeUint(msg.validUntil, 32)
@@ -3411,9 +3177,15 @@ fun onInternalMessage(in: InMessage) {
             if (msg.action == 0) {
                 s.ai.lastHeartbeat = blockchain.now();
             } else if (msg.action == 1) {
+                // Parameter automation is opt-in and bounded even for a valid signer.
+                // AI may only increase burn share by at most five points per action.
+                assert (s.ai.aiFullAutonomy) throw 1235;
                 requireAiCooldown(s);
-                assert (msg.value <= 100) throw 1232;
                 val old = s.core.feeBurnShare as int257;
+                assert (
+                    msg.value >= 10 && msg.value <= 90 && (msg.value as int257) >= old &&
+                    (msg.value as int257) <= old + 5
+                ) throw 1232;
                 s.core.feeBurnShare = msg.value as uint8;
                 val id = logAiAction(
                     mutate s,
@@ -3426,24 +3198,21 @@ fun onInternalMessage(in: InMessage) {
                 );
                 s.ai.aiActionOldBurnShare.set(id, old);
             } else if (msg.action == 2) {
+                // AI may only move the protocol into the safer paused state.
+                // Resuming trading is an owner/governance operation, never an AI action.
+                assert (msg.value == 1) throw 1233;
                 val oldP = s.ai.emergencyPause;
                 val oldT = s.core.tradingEnabled;
                 val oldF = s.core.feeBps;
                 val oldB = s.core.feeBurnShare;
-                if (msg.value != 0) {
-                    s.ai.emergencyPause = true;
-                    s.core.tradingEnabled = false;
-                } else {
-                    assert (s.ai.aiFullAutonomy) throw 1233;
-                    s.ai.emergencyPause = false;
-                    s.core.tradingEnabled = true;
-                }
+                s.ai.emergencyPause = true;
+                s.core.tradingEnabled = false;
                 val id = logAiAction(
                     mutate s,
                     10,
                     "SignedPause",
                     oldP ? (1 as int257) : (0 as int257),
-                    msg.value != 0 ? (1 as int257) : (0 as int257),
+                    1,
                     "signed-decision",
                     true,
                 );
@@ -3507,7 +3276,7 @@ fun onBouncedMessage(in: InMessageBounced) {
             if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
                 payoutId = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
             }
-            val payout = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+            val payout = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
             if (payout != null) {
                 val expectedWallet = quasarWalletAddress(
                     payout.beneficiary,
@@ -3536,7 +3305,7 @@ fun onBouncedMessage(in: InMessageBounced) {
         if (queryId >= MASTER_TRANSFER_QUERY_PREFIX) {
             payoutId = (queryId - MASTER_TRANSFER_QUERY_PREFIX) as uint64;
         }
-        val payout = payoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
+        val payout = masterPayoutOf(s.gov.pendingMasterPayouts, payoutId as int257);
         if (payout != null) {
             assert (amount == payout.amount) throw 1301;
             if (restorePayout(mutate s, queryId)) {

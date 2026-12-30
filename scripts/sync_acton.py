@@ -15,7 +15,6 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 import tomllib
 import uuid
 from contextlib import contextmanager
@@ -151,6 +150,33 @@ def publish(root: Path, generated: Path) -> None:
         link.unlink(missing_ok=True)
 
 
+def prepare_build_cache(stage: Path, project: Path) -> Path:
+    """Reuse Acton's content-addressed compiler cache across isolated stages.
+
+    The stable staging root keeps Acton's path-based cache keys identical
+    across runs. Without this link, its documented build/cache is also thrown
+    away after every synchronization.
+    Keep only the compiler cache persistent; generated contract artifacts
+    remain isolated and are still atomically published from the stage.
+    """
+    project_build = project / "build"
+    if project_build.is_symlink():
+        raise ValueError("tolk/build must be a real directory")
+    project_build.mkdir(parents=True, exist_ok=True)
+    cache = project_build / "cache"
+    if cache.is_symlink() or (cache.exists() and not cache.is_dir()):
+        raise ValueError("tolk/build/cache must be a real directory")
+    cache.mkdir(parents=True, exist_ok=True)
+
+    staged_build = stage / "build"
+    staged_build.mkdir(parents=True, exist_ok=True)
+    staged_cache = staged_build / "cache"
+    if staged_cache.exists() or staged_cache.is_symlink():
+        raise ValueError("staged Acton cache path already exists")
+    staged_cache.symlink_to(cache.resolve(), target_is_directory=True)
+    return cache
+
+
 def synchronize(root: Path, acton: str = "acton") -> dict:
     project = root / "tolk"
     config = tomllib.loads((project / "Acton.toml").read_text())
@@ -159,8 +185,16 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
     if not re.match(rf"acton {re.escape(pin)}(?:\s|$)", version):
         raise ValueError(f"expected Acton {pin}; got {version.strip()}")
     before = source_hashes(root)
-    with tempfile.TemporaryDirectory(prefix="quasar-tolk-") as temporary:
-        stage = Path(temporary) / "tolk"
+    project_build = project / "build"
+    if project_build.is_symlink():
+        raise ValueError("tolk/build must be a real directory")
+    project_build.mkdir(parents=True, exist_ok=True)
+    stage = project_build / "staging"
+    if stage.is_symlink():
+        raise ValueError("tolk/build/staging must not be a symbolic link")
+    if stage.exists():
+        shutil.rmtree(stage)
+    try:
         shutil.copytree(
             project,
             stage,
@@ -171,6 +205,7 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
         (stage / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         if (project / ".acton").is_dir():
             shutil.copytree(project / ".acton", stage / ".acton")
+        prepare_build_cache(stage, project)
         run([acton, "fmt", "--check"], stage)
         run([acton, "build"], stage)
         generated = stage / OUTPUT
@@ -221,6 +256,11 @@ def synchronize(root: Path, acton: str = "acton") -> dict:
             json.dumps(manifest, indent=2, sort_keys=True) + "\n"
         )
         publish(root, generated)
+    finally:
+        if stage.is_symlink():
+            raise ValueError("tolk/build/staging became a symbolic link during the build")
+        if stage.exists():
+            shutil.rmtree(stage)
     return check(root)
 
 

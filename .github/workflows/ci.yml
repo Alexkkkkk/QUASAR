@@ -19,10 +19,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  canonical-build:
+    uses: ./.github/workflows/_canonical-build.yml
+
   validate:
+    needs: canonical-build
     uses: ./.github/workflows/_checks.yml
     with:
       ref: ${{ github.sha }}
+
+  # Full campaigns stay off the fast PR path. Run this one acceptance PR
+  # against the complete Master + DeFi inventories before merging the gate
+  # implementation; manual dispatch remains available for later audits.
+  security-depth:
+    name: security-depth
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 571)
+    needs: canonical-build
+    uses: ./.github/workflows/security-depth.yml
 
   # Builds the verification image and EXPLICITLY runs it (issue #387): a
   # successful `docker build` alone does not prove the preflight CMD works.
@@ -41,7 +54,11 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build the verification image
-        run: docker build -t quasar-verification .
+        run: >-
+          docker buildx build --load
+          --cache-from type=gha
+          --cache-to type=gha,mode=max
+          -t quasar-verification .
 
       - name: Run the verification image
         run: docker run --rm quasar-verification

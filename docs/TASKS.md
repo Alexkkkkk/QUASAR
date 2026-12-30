@@ -11,6 +11,26 @@
 
 ---
 
+## AI control plane — issue #545
+
+- [ ] **AI-01 Единая политика signed AI decision между oracle и Master.**
+  - Файлы: `scripts/ai_oracle.ts`, `tolk/contracts/QuasarMaster.tolk`,
+    `tolk/tests/quasar-master.test.tolk`, `tests/ai_oracle.test.ts`,
+    `docs/OFFCHAIN_INTEGRATIONS.md`, `docs/TON_CONFORMANCE_MATRIX.md`.
+  - Контракт принимает signed decision только при включённом AI-режиме,
+    настроенном Ed25519 public key, монотонном nonce и сроке действия
+    не более 600 секунд. Off-chain signer применяет тот же предел TTL.
+  - Подписанный action enum остаётся ограниченным heartbeat, burn-share
+    (0..100) и emergency pause; unpause требует owner-granted full autonomy.
+    Никаких arbitrary transfers, mint/supply, owner/guardian changes или
+    timelock bypass из AI.
+  - Приёмка: Acton 1.2.1 fmt/build/test; TypeScript oracle tests; ABI snapshots,
+    build hashes и полный CI. Любое изменение Tolk source меняет code hash и
+    адрес нового поколения; live upgrade/deploy не выполняется.
+  - Источники: [TON Tolk](https://docs.ton.org/tolk/overview),
+    [TON signing](https://docs.ton.org/contracts/techniques/signing),
+    [TON proofs](https://docs.ton.org/foundations/proofs/overview).
+
 ## Активные P0/P1 задачи — TON / полный Acton coverage, issue #300
 
 Ниже — findings, подтверждённые шестью проверками активных Tolk
@@ -331,8 +351,8 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     `aiNonce: Int as uint64`, `aiSignedDecisionCount` и receive
     `AISignedDecision` (opcode `0x7a1e5c01`). Проверяется Ed25519-подпись
     (`checkSignature(signed.hash(), msg.signature, self.aiOraclePubKey)`) над
-    ячейкой `domain(32) | queryId(64) | nonce(64) | validUntil(32) | action(8) |
-    value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
+    ячейкой `domain(32) | contractAddress(267) | networkGlobalId(32) | queryId(64) |
+    nonce(64) | validUntil(32) | action(8) | value(16) | payloadHash(256)`. Домен `0x51a5c3d2` отделяет подпись от любого
     другого layout-а. Replay закрыт дважды: строго возрастающий `nonce` **и**
     expiry `validUntil`. `sender()` намеренно не проверяется — авторитет даёт
     подпись, поэтому релеем может быть любой горячий кошелёк. Ключ ставит и
@@ -386,10 +406,12 @@ testnet rehearsal остаются открытыми; deployment и реаль�
     этих констант, а Master и AI принимают только те же значения. Это убирает
     ложную возможность записать в Master значение, которое кошелёк не сможет
     применить.
-  - Миграция: изменение политики требует `ProposeWalletCode` → 48h →
-    `Apply Wallet Code`; существующие кошельки не меняют адрес и код задним
-    числом. После миграции новые кошельки получают новую политику, поэтому
-    обновление должно сопровождаться планом для уже созданных кошельков.
+  - Граница активного Tolk target: wallet-code migration намеренно
+    fail-closed. `ProposeWalletCode` остаётся в ABI, но owner-вызов завершается
+    exit 1172; в этой версии нет работающего `Apply Wallet Code` пути. Старый
+    Tact migration design не является доступной функцией текущего Tolk target.
+    Любое будущее включение требует отдельного protocol generation, пересчёта
+    Master/DeFi/Wallet addresses и плана для уже созданных кошельков.
   - Проверка: `scripts/security_check.ts` и source regression guard проверяют
     единый источник констант, производные caps и запрет рассинхронизированной
     конфигурации.
@@ -651,7 +673,11 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
   - Ветка: `ai/full-sync-2026-10`; исходный commit: `51011ad7e96827a77a167c7812e34e223d5f9d8a`.
   - Контракты: outbound Master query IDs получили отдельное tagged namespace и allocator materialization before each send; payout bounce recovery больше не путает caller IDs с ledger IDs; governance vote key использует полный uint64 proposal ID; первый mint и mint-доставки подчиняются лимитам; wallet не потребляет forward payload при проверке mint marker; farm accrual settle-ится перед переключением; неподдерживаемая wallet-code migration закрыта fail-closed.
   - dApp/minter: устранена гонка балансов при смене кошелька; TON Connect UI и `@ton/core` локально vendor/bundle; proxy явно маршрутизирует mainnet/testnet и v2/v3; `image_data` кодируется из base64 в on-chain binary snake form. UI подтверждает только `submitted`, не выдавая принятие wallet за on-chain success.
-  - Automation: auto-merge проверяет список файлов PR на protected paths; keygen не печатает приватный материал; scout падает закрыто при ошибках API; оптимизаторы соблюдают заявленный budget.
+  - Automation: auto-merge требует явную метку `automerge`, уважает
+    `do-not-merge`, проверяет полный rollup и обязательные lint/CI/security
+    contexts, а PR с protected runtime/deployment paths (включая `worker/**`,
+    `tolk/contracts/**` и workflows) оставляет на отдельный human-reviewed путь;
+    keygen не печатает приватный материал; scout падает закрыто при ошибках API.
   - Проверено: Tact compiler прямым запуском с увеличенным Node stack, 298 Node regression tests, 32 Python tests, `tsc --noEmit`, ABI verify, DApp ABI, deployment artifact check, pins check, hub audit и root `npm audit` (0 advisories). Minter install/build прошли, CI-mode test suite: 15 suites / 88 tests; dependency audit находит 57 advisories (7 moderate, 50 high), полный fix требует breaking upgrade и lockfile не менялся.
   - Остаются blockers к закрытию/PR: `npm run build` с обычным launcher падает из-за Tact compiler stack overflow; `security_check.ts` содержит устаревший invariant старого qid guard; build hashes требуют regeneration после contract changes. Эти три protected areas не менялись. Отдельные findings об event-driven/manual workflow dispatch, multi-file atomic sync, pending-state reconciliation minter, unbounded AI action history и semantics emergency pause/trading остаются открытыми либо требуют уточнения требований.
   - Изменения Tact меняют code hashes и адреса; никакого deployment, публикации адресов или on-chain действия не выполнялось.
@@ -685,6 +711,11 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     `qsrSwapByPayout` для обратного поиска payout → swap. Глобальный lock
     удалён: ни один незавершённый swap не блокирует AddLiquidity/RemoveLiquidity/
     SwapToTon/SwapToQsr/buyback.
+  - Дополнительное hardening issue #411: каждый `ResolveQsrSwap` требует не
+    менее 0.05 TON от вызывающего и проверяет, что после 0.02 TON query envelope,
+    fee reserve, storage reserve, `tonReserve` и `tonClaimsHeld` остаются
+    покрыты. Недофинансированный probe отклоняется до отправки сообщения; pool
+    reserves не используются для оплаты permissionless повторных probes.
   - Legacy cutover: decoder принимает recovery-блоки v1 и v2, нормализует
     single-slot swap в map и активный `deferredBuyback` в `heldBuybacks`;
     добавлены fixtures старого cell layout (v1 и v2) с проверкой, что
@@ -860,3 +891,57 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     требуют скачанного toolchain.
   - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
     на pinned Acton 1.2.1.
+
+
+- [~] **T-41 On-chain health attestation registry для пяти модулей.**
+  - Добавлен `tolk/contracts/QuasarHealthRegistry.tolk` и регистрация в
+    `tolk/Acton.toml`. Реестр принимает отчёты только от owner-configured
+    reporter адресов для Master, DeFi, Staking, Referral и AdminTimelock;
+    проверяет module ID, sender, возрастающий nonce, status и ограниченное
+    окно checkedAt/validUntil; сохраняет invariantHash и domain-separated
+    reportHash. Reporter rotation сохраняет nonce и немедленно отзывает старый
+    адрес. Никаких переводов, mint/burn или управляющих команд у реестра нет.
+  - Транзакционные регрессии: owner-only reporter configuration, spoofed
+    reporter, accepted report, nonce replay, expiry/overlong report,
+    reporter rotation, unsupported module и invalid status в
+    `tolk/tests/quasar-health-registry.test.tolk`.
+  - Граница доверия: Acton выполняет реальные тестовые сценарии off-chain;
+    on-chain реестр хранит ограниченные attestations о результате. Он не
+    исполняет тестовый код и не может независимо доказать корректность
+    произвольного invariantHash. Автоматические reporter adapters в пяти
+    модулях, независимый монитор и deployment не входят в этот increment.
+  - Приёмка: Acton 1.2.1 build/test, ABI/wrapper snapshot и build-hash
+    synchronization должны пройти на CI; до этого implementation считается
+    предварительной. Изменение добавляет новый контракт и меняет артефакты
+    сборки; адреса нового поколения должны вычисляться только из проверенных
+    артефактов. Источники: [Tolk message handling](https://docs.ton.org/tolk/features/message-handling),
+    [TON internal messages](https://docs.ton.org/foundations/messages/internal).
+
+- [ ] **T-43 Ограничить срок жизни подписанного AI-решения on-chain и off-chain.**
+  - Файлы: `tolk/contracts/QuasarMaster.tolk`, `tolk/tests/quasar-master.test.tolk`, `scripts/ai_oracle.ts`, `tests/ai_oracle.test.ts`.
+  - Изменение: контракт принимает `validUntil` только в диапазоне `[now, now + 600]` секунд; CLI подписывает только TTL `1..600` секунд (default 600). Добавлен тест отказа для TTL 601 секунду и unit-тест границ signer.
+  - Приёмка: pinned Acton 1.2.1 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
+  - Источники: [TON security best practices](https://docs.ton.org/contract-dev/techniques/security), [Tolk message handling](https://docs.ton.org/tolk/features/message-handling).
+
+
+- [~] **T-44 Buyback bounce accounting must credit only TON actually returned after bounce fees.**
+  - Файлы: `tolk/contracts/QuasarDeFi.tolk:onBouncedMessage`,
+    `tolk/tests/quasar-defi.test.tolk`, `docs/DEFI_BOUNCE_VALIDATION.md`.
+  - Проблема: bounced `BuybackTon` body сохраняет номинальный outbound amount,
+    но фактически возвращённое значение меньше из-за bounce/network fees.
+    Восстановление reserve по body amount создаёт завышенный TON credit.
+  - Исправление в этой ветке: все tombstone/current/previous buyback recovery
+    paths зачисляют только `in.valueCoins`; bounce отвергается, если returned
+    value превышает номинал из body. Fee accumulator откатывается один раз.
+    Acton trace разворачивает Master с намеренно несовпадающим pending query ID,
+    исполняет настоящий outbound `BuybackTon`, отказ Master и emulator-generated
+    bounce; тест проверяет reserve delta, returned TON ниже номинала, fee rollback,
+    replay и forged callback.
+  - Приёмка остаётся открытой до pinned Acton CI, полного Master/DeFi mutation
+    inventory, MuTON review, ABI/build-hash parity и независимого security review.
+    Изменения Tolk меняют code hashes и derived addresses нового поколения;
+    public message/getter ABI и storage layout должны остаться совместимыми.
+    Не выполнять deployment, address publication или live transaction.
+  - Источники: [TON message handling](https://docs.ton.org/tolk/features/message-handling),
+    [TON internal messages](https://docs.ton.org/foundations/messages/internal),
+    [TON transaction phases](https://docs.ton.org/foundations/phases).

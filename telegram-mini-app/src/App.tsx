@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { THEME, TonConnectUIProvider, useTonConnectUI } from '@tonconnect/ui-react';
+import { THEME, TonConnectUIProvider, useTonAddress, useTonConnectUI } from '@tonconnect/ui-react';
 import { CONTRACTS, getExplorerUrl, NETWORK_NAME } from './data/contracts';
 import { useAddressBalances } from './lib/balances';
 import { BalanceChip } from './components/Balance';
@@ -16,9 +16,10 @@ const manifestUrl = new URL('/tonconnect-manifest.json', window.location.origin)
 
 function MiniApp() {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
+  const walletAddress = useTonAddress();
   const [telegramContext, setTelegramContext] = useState(false);
   const [showArchitecture, setShowArchitecture] = useState(false);
-  const balances = useAddressBalances(!showArchitecture);
+  const balances = useAddressBalances(!showArchitecture, walletAddress || undefined, 30_000);
 
   useEffect(() => {
     const cleanup = initializeTelegramWebApp();
@@ -34,7 +35,7 @@ function MiniApp() {
   }, [setTonConnectOptions, tonConnectUI]);
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" id="top">
       <header className="topbar">
         <a className="brand" href="#top" aria-label="QUASAR — на главную">
           <img src="/quasar-icon.png" alt="" className="brand-icon" />
@@ -98,7 +99,7 @@ function MiniApp() {
         </div>
       ) : (
       <>
-      <div className="section-heading">
+      <div className="section-heading" id="wallet">
         <div>
           <p className="eyebrow">ACCOUNT</p>
           <h2>Ваш кошелёк</h2>
@@ -107,7 +108,7 @@ function MiniApp() {
       </div>
       <WalletCard />
 
-      <div className="section-heading section-heading-spaced">
+      <div className="section-heading section-heading-spaced" id="protocol">
         <div>
           <p className="eyebrow">ON-CHAIN DATA</p>
           <h2>Состояние протокола</h2>
@@ -143,7 +144,7 @@ function MiniApp() {
       </div>
       <AiInsights />
 
-      <div className="section-heading section-heading-spaced">
+      <div className="section-heading section-heading-spaced" id="monitoring">
         <div>
           <p className="eyebrow">SYSTEM MONITORING</p>
           <h2>Мониторинг</h2>
@@ -194,6 +195,16 @@ function MiniApp() {
         )}
       </section>
       </>
+      )}
+
+      {!showArchitecture && (
+        <nav className="mobile-dock" aria-label="Быстрая навигация">
+          <a href="#top"><span aria-hidden="true">⌂</span><small>Главная</small></a>
+          <a href="#wallet"><span aria-hidden="true">◈</span><small>Кошелёк</small></a>
+          <a href="#protocol"><span aria-hidden="true">◉</span><small>Протокол</small></a>
+          <a href="#ai"><span aria-hidden="true">✧</span><small>AI</small></a>
+          <a href="#monitoring"><span aria-hidden="true">⌁</span><small>Статус</small></a>
+        </nav>
       )}
 
       <aside className="safety-note">

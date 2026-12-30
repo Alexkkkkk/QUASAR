@@ -7,7 +7,7 @@ Evidence обязан содержать:
 - полный 40-символьный release commit;
 - адреса и code/StateInit hashes для Master, Wallet, DeFi и AdminTimelock;
 - публичные адреса owner, admin, guardian, treasury и oracle;
-- все 10 высокоуровневых сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения; machine-readable evidence дополнительно должно содержать 16 granular IDs, требуемых `scripts/testnet_rehearsal_check.ts` (см. незакрытый crosswalk в `GATE8_REHEARSAL_CHECKLIST.md`);
+- все 10 высокоуровневых сценариев из `REHEARSAL_SCENARIO_MATRIX.md` с `PASS`, transaction hash, ссылкой на trace и временем наблюдения; machine-readable evidence дополнительно должно содержать 16 granular IDs, требуемых `scripts/testnet_rehearsal_check.ts`. Соответствие групп B1–B10 этим IDs зафиксировано в `docs/gate8/scenario-crosswalk.json` и проверяется `scripts/check_gate8_crosswalk.py` (`npm run gates:check`); наличие crosswalk не заменяет on-chain evidence, а сценарии B5–B10 остаются PENDING до фактической репетиции.
 - три подтверждения: security review, key verification и независимая репетиция.
 
 Файл не должен содержать mnemonic, seed, private key, API token или иные секреты. Валидатор проверяет только структуру и согласованность предоставленного evidence. Он не подтверждает подписи, не заменяет независимый аудит, не получает данные из TON и не отправляет транзакции.

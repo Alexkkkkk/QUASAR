@@ -2,7 +2,7 @@
 
 > Рабочий чеклист для подготовки и проверки Stage B. Он не заменяет governance approval, независимое ревью, on-chain evidence или подпись release pack и сам по себе не закрывает Gate 8.
 
-Ниже — полный чеклист, собранный из собственного определения гейта 8 в репозитории, а не из общих соображений. Первое, что важно знать: высокоуровневые группы B1–B10 в матрице и ручном evidence-шаблоне отличаются от 16 granular IDs, которые требует машинный валидатор. Поэтому до Stage B нужна проверенная crosswalk; этот документ — предлагаемый черновик (draft) и сам не закрывает Gate 8.
+Ниже — чеклист по определениям Gate 8 в репозитории. Важно различать группы B1–B10 и 16 granular IDs машинного валидатора. Crosswalk уже зафиксирована в `docs/gate8/scenario-crosswalk.json`, сверяется с `scripts/testnet_rehearsal_check.ts` командой `python3 scripts/check_gate8_crosswalk.py` (также входит в `npm run gates:check`) и покрыта `tests/test_gate8_crosswalk.py`. Crosswalk — только план соответствия, не on-chain evidence и не закрытие Gate 8.
 
 1. Как гейт 8 определён в репозитории
 
@@ -16,7 +16,7 @@
 
 Ключевое правило закрытия (из RELEASE_GATES_STATUS.md, раздел Reading rules): «A checkbox in the two checklists is signed by humans only; this file never ticks them». То есть валидатор со статусом GO не закрывает гейт 8 — он лишь подтверждает структурную полноту evidence.
 
-2. Блокер №1: отсутствует проверенная crosswalk между группами B5–B10 и IDs валидатора
+2. Crosswalk B1–B10 ↔ 16 granular IDs: подготовлена, on-chain evidence отсутствует
 
 | Источник | Назначение |
 |---|---|
@@ -24,8 +24,10 @@
 | `scripts/testnet_rehearsal_check.ts` | Машинный JSON-пак обязан содержать 16 granular IDs: `master-mint`, `master-transfer`, `master-burn`, `master-unauthorized-admin`, `wallet-transfer`, `wallet-insufficient-balance`, `wallet-bounce-accounting`, `defi-liquidity`, `defi-swap`, `defi-farming`, `defi-bounce`, `timelock-execute-after-delay`, `timelock-execute-too-early`, `timelock-invalid-target`, `all-invalid-message`, `all-underfunded-bounce`. |
 
 - [x] Согласовать подписи B1–B10 в ручном шаблоне с высокоуровневой матрицей. Это изменение документации не меняет валидатор, статусы сценариев или Gate 8.
-- [ ] Зафиксировать проверенную crosswalk от B1–B10 к 16 granular IDs до Stage B; machine-readable evidence должен содержать IDs валидатора.
-- [ ] Сверить детализацию матрицы с валидатором: happy path включает отдельные `master-mint`, `master-transfer` и `master-burn`; планировать отдельные транзакции и evidence для каждого ID.
+- [x] Crosswalk зафиксирована в `docs/gate8/scenario-crosswalk.json`; `python3 scripts/check_gate8_crosswalk.py` сверяет точный набор IDs, категории, target contracts и покрытие B5–B10. Регрессии находятся в `tests/test_gate8_crosswalk.py`.
+- [ ] Повторно выполнить `python3 scripts/check_gate8_crosswalk.py` и тесты на выбранном release commit; приложить CI run к Stage A evidence.
+- [x] Сверить детализацию матрицы с валидатором: happy path включает отдельные `master-mint`, `master-transfer` и `master-burn`; отдельные ID уже перечислены в crosswalk.
+- [ ] До Stage B подтвердить, что каждый из 16 ID имеет отдельную транзакцию/evidence-запись; одна crosswalk не подтверждает выполнение.
 
 3. Решение target для master-* сценариев
 
@@ -158,7 +160,6 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 - [ ] Ни одного ключа, матчащего /(mnemonic|seed|private.?key|secret|token)/i — валидатор рекурсивно режет пак по этим именам; поэтому поле для API-ключа нельзя называть apiToken.
 - [ ] npm run testnet:rehearsal:check -- artifacts/testnet-rehearsal.json → {"status":"GO","scenarios":16,"roles":5}.
 - [ ] Три approval-флага выставлены людьми, не оператором-исполнителем: securityReview, keysVerified, independentRehearsal.
-
 12. Критерии закрытия гейта 8 (и что закрытием не является)
 
 - [ ] Валидатор вернул GO — необходимое, но недостаточное условие.
@@ -176,7 +177,8 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 | B3 DeFi deploy, tx 3cd8ec59… | RECORDED, 2026-12-09 04:07:59 UTC | там же |
 | B4 Timelock deploy, tx 6ed9aee6…, get_min_delay=259200 | RECORDED, 2026-12-09 04:08:31 UTC | там же |
 | B2 Wallet | RECORDED: active в snapshot; первая дата активности не подтверждена этим evidence-пакетом; новой tx от 9 декабря нет | там же + TESTNET_REHEARSAL_EVIDENCE.md |
-| Скрипты сверки и валидатор | готовы | scripts/b10_reconciliation.py, scripts/testnet_rehearsal_check.ts |
+| Crosswalk B1–B10 ↔ 16 IDs | подготовлена и имеет локальные регрессионные тесты; требует повторного запуска на release commit | docs/gate8/scenario-crosswalk.json, scripts/check_gate8_crosswalk.py, tests/test_gate8_crosswalk.py |
+| Скрипты сверки и валидатор | готовы; фактический on-chain прогон не выполнен | scripts/b10_reconciliation.py, scripts/testnet_rehearsal_check.ts |
 | B5–B10 | PENDING (все) | docs/REHEARSAL_SCENARIO_MATRIX.md |
 
 14. Что я не делал и почему

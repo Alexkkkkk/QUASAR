@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "ai:smoke": "tsx src/lib/ai/smoke.ts"
+    "ai:smoke": "npx --yes tsx@4.23.16 src/lib/ai/smoke.ts"
   },
   "dependencies": {
     "@tonconnect/ui-react": "6.1.2",

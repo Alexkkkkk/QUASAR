@@ -190,3 +190,31 @@ test("CI deploy fails when Telegram rejects command registration", (t) => {
     /FAKE_BOT_TOKEN|FAKE_WEBHOOK_SECRET|FAKE_CF_TOKEN/,
   );
 });
+
+
+test("webhook setup preserves pending Telegram updates and publishes implemented AI commands", () => {
+  const ci = readFileSync(path.join(workerDir, "ci-deploy.sh"), "utf8");
+  const manual = readFileSync(path.join(workerDir, "configure-telegram.sh"), "utf8");
+  for (const [name, script] of [["CI", ci], ["manual", manual]]) {
+    assert.doesNotMatch(script, /drop_pending_updates\s*=\s*true/);
+    for (const command of ["ai", "image", "tts"]) {
+      assert.match(script, new RegExp('"command"\\s*:\\s*"' + command + '"'), `${name} command menu is missing /${command}`);
+    }
+  }
+});
+
+test("CI deploy fails closed when any required Telegram/Cloudflare secret is absent", (t) => {
+  for (const [secret, message] of [
+    ["CLOUDFLARE_API_TOKEN", /CLOUDFLARE_API_TOKEN/],
+    ["BOT_TOKEN", /BOT_TOKEN/],
+    ["WEBHOOK_SECRET", /WEBHOOK_SECRET/],
+  ]) {
+    const fixture = installStubs(makeCommandStubs());
+    t.after(() => rmSync(fixture.directory, { recursive: true, force: true }));
+    const result = runScript(path.join(workerDir, "ci-deploy.sh"), fixture, { [secret]: "" });
+    assert.notEqual(result.status, 0, `missing ${secret} must fail`);
+    assert.match(result.stderr, message);
+    assert.deepEqual(readCalls(fixture.callsFile), [], `missing ${secret} must fail before network calls`);
+    assert.doesNotMatch(result.stdout + result.stderr, /FAKE_BOT_TOKEN|FAKE_WEBHOOK_SECRET|FAKE_CF_TOKEN/);
+  }
+});

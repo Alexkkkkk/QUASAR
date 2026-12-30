@@ -1,12 +1,13 @@
 name: QUASAR Tests
 
-# Matrix test suite over every package in the monorepo:
-#   contracts — Tolk/Acton build, security check, Acton emulation, ABI snapshots
-#   dapp      — Vitest unit tests (non-watch CLI) + production build
-#   python    — the unittest-based agent tests, executed through pytest
+# Canonical Tolk/Acton build and tests run once in QUASAR CI / canonical-build.
+# Node.js and Python suites run once in QUASAR CI / validate / verify.
+# Lightweight compatibility jobs preserve required Tests (contracts) and
+# Tests (python) status contexts while their real suites stay in those gates.
+# This workflow also runs the independent dApp, secret-scan and Worker checks.
 #
-# The GitHub Pages deploy workflow is intentionally disabled. These checks
-# remain required merge gates and do not publish the website or contracts.
+# Publishing is owned by pages-deploy.yml (workflow_dispatch only). These
+# checks remain merge gates and never publish the website or contracts.
 
 on:
   push:
@@ -38,52 +39,31 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        if: matrix.package != 'python'
+        if: matrix.package == 'dapp'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            integrations/minter-tasks/package-lock.json
+          cache-dependency-path: integrations/minter-tasks/package-lock.json
 
-      - name: Install dependencies (contracts)
+      - name: Confirm contract tests are covered by shared CI
         if: matrix.package == 'contracts'
-        run: npm ci
-
-      - name: Set up Acton (contracts)
-        if: matrix.package == 'contracts'
-        uses: ton-blockchain/setup-acton@0f9f436843d740466cae2d7411ff59072dde942e # v1.2.0
-        with:
-          working-directory: tolk
-
-      - name: Initialize Acton project (contracts)
-        if: matrix.package == 'contracts'
-        working-directory: tolk
-        run: acton init --stdlib-only
-
-      - name: Build contracts and run security check
-        if: matrix.package == 'contracts'
-        run: |
-          npm run build
-          npm run security:check
-
-      - name: Run node:test suites
-        if: matrix.package == 'contracts'
-        run: node --import tsx --test tests/*.test.ts
-
-      - name: Install Python dependencies (contracts)
-        if: matrix.package == 'contracts'
-        run: python3 -m pip install --quiet -r requirements.txt
-
-      - name: Run unittest suites
-        if: matrix.package == 'contracts'
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
+        run: echo "Canonical Tolk build and Acton tests run once in required QUASAR CI / canonical-build."
 
       - name: Install dependencies (dApp)
         if: matrix.package == 'dapp'
         working-directory: integrations/minter-tasks
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+
+      - name: Type-check the dApp
+        if: matrix.package == 'dapp'
+        working-directory: integrations/minter-tasks
+        run: npx tsc --noEmit
+
+      - name: Audit dApp dependencies
+        if: matrix.package == 'dapp'
+        working-directory: integrations/minter-tasks
+        run: npm audit --audit-level=moderate
 
       - name: Run dApp unit tests
         if: matrix.package == 'dapp'
@@ -100,12 +80,46 @@ jobs:
           SKIP_PREFLIGHT_CHECK: true
         run: npm run build
 
-      - name: Set up Python test dependencies
+      - name: Confirm Python tests are covered by shared CI
         if: matrix.package == 'python'
-        run: python3 -m pip install --quiet -r requirements.txt pytest
+        run: echo "Python pytest suite runs in required QUASAR CI / validate / verify."
 
-      - name: Run Python tests with pytest
-        if: matrix.package == 'python'
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python3 -m pytest tests -q
+  dapp-secret-scan:
+    name: dApp client-secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reject a bundled Toncenter key in the dApp
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern="(TONCENTER_API_KEY[[:space:]]*=[[:space:]]*[\"'][0-9a-fA-F]{32,}|X-API-Key[\"']?[[:space:]]*:[[:space:]]*[\"'][0-9a-fA-F]{32,})"
+          if files=$(grep -rIlE "$pattern" integrations/minter-tasks/src integrations/minter-tasks/config-overrides.js 2>/dev/null); then
+            echo "::error title=Client secret detected::A hard-coded Toncenter key was found in the dApp source."
+            printf '%s\n' "$files"
+            exit 1
+          fi
+          echo "No bundled Toncenter key found."
+
+  worker-durable-object-smoke:
+    name: Worker Durable Object (local SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Exercise Worker entrypoint and SQLite Durable Object locally
+        run: bash worker/test-durable-object-local.sh

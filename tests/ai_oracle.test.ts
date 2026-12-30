@@ -22,6 +22,8 @@ import {
   parseOracleDecision,
   requestOracleDecision,
   runKeygenCommand,
+  runSignCommand,
+  validateSignedDecisionTtl,
   resolveGrokApiKey,
   type FetchLike,
   type OracleProvider,
@@ -343,7 +345,14 @@ test("oracle decision parser accepts a well-formed decision", () => {
     confidence: 0.7,
     rationale: "insufficient market data",
   });
-  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "buyback", "distribute", "pause"]);
+  assert.deepEqual([...ORACLE_ACTIONS], ["hold", "rebalance", "buyback", "distribute", "pause"]);
+});
+
+test("oracle decision parser accepts the bounded rebalance recommendation", () => {
+  const decision = parseOracleDecision(
+    '{"action":"rebalance","riskScore":65,"confidence":0.9,"rationale":"measured risk increase"}',
+  );
+  assert.equal(decision.action, "rebalance");
 });
 
 test("oracle decision parser unwraps a fenced code block and surrounding prose", () => {
@@ -464,4 +473,71 @@ test("oracle CLI prints one decision as JSON with an injected provider", async (
   const parsed = JSON.parse(out.join("\n")) as { model: string; decision: { action: string } };
   assert.equal(parsed.model, "grok-4.7");
   assert.equal(parsed.decision.action, "hold");
+});
+
+test("oracle signer rejects an unknown explicit key kind instead of silently using a seed", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0"], {
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_SIGNING_KEY_KIND: "secrett",
+    },
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 1);
+  assert.equal(out.length, 0);
+  assert.match(err.join("\n"), /ORACLE_SIGNING_KEY_KIND must be exactly/);
+});
+
+test("oracle signer keeps seed as the documented default when key kind is omitted", async () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0", "2"], {
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_CONTRACT_ADDRESS: `0:${"11".repeat(32)}`,
+      ORACLE_NETWORK_GLOBAL_ID: "-3",
+    },
+    stdout: (line) => out.push(line),
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 0, err.join("\n"));
+  const signed = JSON.parse(out.join("\n")) as { nonce: string; signature: string };
+  assert.equal(signed.nonce, "2");
+  assert.match(signed.signature, /^[0-9a-f]{128}$/);
+});
+
+test("oracle signer refuses to sign without an explicit contract and network domain", async () => {
+  const err: string[] = [];
+  const code = await runSignCommand(["heartbeat", "0"], {
+    env: { ORACLE_SIGNING_KEY: "00".repeat(32) },
+    stdout: () => {},
+    stderr: (line) => err.push(line),
+  });
+  assert.equal(code, 1);
+  assert.match(err.join("\n"), /missing ORACLE_CONTRACT_ADDRESS/);
+
+  const networkErr: string[] = [];
+  const networkCode = await runSignCommand(["heartbeat", "0"], {
+    env: {
+      ORACLE_SIGNING_KEY: "00".repeat(32),
+      ORACLE_CONTRACT_ADDRESS: `0:${"11".repeat(32)}`,
+    },
+    stdout: () => {},
+    stderr: (line) => networkErr.push(line),
+  });
+  assert.equal(networkCode, 1);
+  assert.match(networkErr.join("\n"), /missing ORACLE_NETWORK_GLOBAL_ID/);
+});
+
+test("signed AI decision TTL is bounded to the on-chain 10-minute window", () => {
+  assert.doesNotThrow(() => validateSignedDecisionTtl(1));
+  assert.doesNotThrow(() => validateSignedDecisionTtl(600));
+  assert.throws(() => validateSignedDecisionTtl(601), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(0), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(-1), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(900), /TTL must be an integer/);
+  assert.throws(() => validateSignedDecisionTtl(1.5), /TTL must be an integer/);
 });

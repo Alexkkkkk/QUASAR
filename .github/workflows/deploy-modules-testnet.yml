@@ -207,13 +207,19 @@ jobs:
         run: python3 scripts/report_module_deployment.py
 
       - name: Record module deployment status
+        env:
+          BROADCAST: ${{ inputs.broadcast }}
+          MASTER_ADDRESS: ${{ inputs.master_address }}
+          OWNER_ADDRESS: ${{ inputs.owner_address }}
+          STATEINIT_TIME: ${{ inputs.stateinit_time }}
+          MIN_DELAY: ${{ inputs.min_delay }}
         run: |
           {
             echo '## Testnet module deployment'
             echo "- Environment gate: testnet (branch policy + WALLET_MNEMONIC secret)."
-            echo "- Broadcast: ${{ inputs.broadcast }}."
+            echo "- Broadcast: $BROADCAST."
             echo "- Scope: QuasarWallet, QuasarDeFi, QuasarAdminTimelock. QuasarMasterCore is not redeployed by this workflow."
-            echo "- Core (untouched): ${{ inputs.master_address }}"
-            echo "- Owner / admin / deployer: ${{ inputs.owner_address }}"
-            echo "- Pinned DeFi StateInit time: ${{ inputs.stateinit_time }}; timelock min delay: ${{ inputs.min_delay }} s."
+            echo "- Core (untouched): $MASTER_ADDRESS"
+            echo "- Owner / admin / deployer: $OWNER_ADDRESS"
+            echo "- Pinned DeFi StateInit time: $STATEINIT_TIME; timelock min delay: $MIN_DELAY s."
           } >> "$GITHUB_STEP_SUMMARY"

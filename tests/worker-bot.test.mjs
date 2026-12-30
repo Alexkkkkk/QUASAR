@@ -4,13 +4,15 @@ import worker from "../worker/bot-worker.js";
 
 class MemoryKV {
   values = new Map();
+  options = new Map();
   async get(key, type) {
     const value = this.values.get(key);
     if (value === undefined) return null;
     return type === "json" ? JSON.parse(value) : value;
   }
-  async put(key, value) {
+  async put(key, value, options = {}) {
     this.values.set(key, String(value));
+    this.options.set(key, options);
   }
   async delete(key) {
     this.values.delete(key);
@@ -142,6 +144,59 @@ test("/start sends HTML menu with inline keyboard and tracks user", async (t) =>
   assert.equal(await environment.CACHE.get("messages:total"), "1");
 });
 
+test('Ask AI button sends a separate prompt instead of only editing the menu', async (t) => {
+  const calls = telegramStub(t);
+  const response = await post(
+    {
+      callback_query: {
+        id: "ai-button-1",
+        data: "ai-hint",
+        message: { message_id: 77, chat: { id: 44 } },
+      },
+    },
+    env(),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].method, "answerCallbackQuery");
+  assert.equal(calls[1].method, "sendMessage");
+  assert.match(calls[1].body.text, /Напишите свой вопрос следующим сообщением/);
+  assert.equal(calls.some((call) => call.method === "editMessageText"), false);
+});
+
+test("plain text sent after Ask AI button is forwarded to Workers AI", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  let receivedMessages;
+  environment.AI = {
+    run: async (_model, request) => {
+      receivedMessages = request.messages;
+      return { response: "AI ответил." };
+    },
+  };
+
+  await post(
+    {
+      callback_query: {
+        id: "ai-button-followup",
+        data: "ai-hint",
+        message: { message_id: 78, chat: { id: 45 } },
+      },
+    },
+    environment,
+  );
+  const response = await post(
+    { message: { chat: { id: 45 }, text: "Что умеет QUASAR?" } },
+    environment,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(receivedMessages.at(-1).role, "user");
+  assert.equal(receivedMessages.at(-1).content, "Что умеет QUASAR?");
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 2);
+  assert.match(calls.at(-1).body.text, /AI ответил/);
+});
+
 test("/contracts lists the four recorded active testnet contract addresses", async (t) => {
   const calls = telegramStub(t);
   await post({ message: { chat: { id: 43 }, text: "/contracts" } }, env());
@@ -257,6 +312,41 @@ test("/pool calls TON testnet getter and caches the result", async (t) => {
   assert.match(telegramCalls[0].text, /Резерв TON: <code>2<\/code>/);
   assert.match(telegramCalls[0].text, /Резерв QSR: <code>0\.1<\/code>/);
   assert.match(telegramCalls[1].text, /cached|кэша/);
+});
+
+test("/pool preserves legitimate zero balances and reports getter fetch provenance", async (t) => {
+  const environment = env();
+  const originalFetch = globalThis.fetch;
+  const replies = [];
+  let getterCalls = 0;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("runGetMethod")) {
+      getterCalls++;
+      return new Response(JSON.stringify({
+        ok: true,
+        result: {
+          exit_code: 0,
+          stack: [["num", "0x0"], ["num", "0x0"], ["num", "0x0"]],
+        },
+      }), { status: 200 });
+    }
+    replies.push(JSON.parse(options.body).text);
+    return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await post({ message: { chat: { id: 190 }, text: "/pool" } }, environment);
+  await post({ message: { chat: { id: 190 }, text: "/pool" } }, environment);
+
+  assert.equal(getterCalls, 1);
+  assert.match(replies[0], /Getter: OK/);
+  assert.match(replies[0], /Выпуск LP: <code>0<\/code>/);
+  assert.match(replies[0], /Резерв TON: <code>0<\/code>/);
+  assert.match(replies[0], /Резерв QSR: <code>0<\/code>/);
+  assert.match(replies[0], /получено .* возраст \d+ с/);
+  assert.match(replies[1], /Getter: OK/);
+  assert.match(replies[1], /из кэша/);
+  assert.match(replies[1], /возраст \d+ с/);
 });
 
 test("/farm renders coin amounts separately from Unix timestamps", async (t) => {
@@ -561,4 +651,38 @@ test("photo messages use Qwen multimodal image_url input without fetching caller
   assert.equal(input.messages[0].content[1].type, "image_url");
   assert.match(input.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
   assert.equal(sentText, "👁 A test photo.");
+});
+
+
+test("group join updates deduplicate welcome and reconcile campaign attribution", async (t) => {
+  const environment = env();
+  const calls = telegramStub(t);
+  const serviceMessage = {
+    message: {
+      chat: { id: -100541, type: "supergroup" },
+      new_chat_members: [{ id: 54101, first_name: "New member", is_bot: false }],
+    },
+  };
+  const membershipUpdate = {
+    chat_member: {
+      chat: { id: -100541, type: "supergroup" },
+      new_chat_member: {
+        status: "member",
+        user: { id: 54101, first_name: "New member", is_bot: false },
+      },
+      invite_link: { name: "launch-post" },
+    },
+  };
+
+  const first = await post(serviceMessage, environment);
+  const second = await post(membershipUpdate, environment);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+
+  const record = await environment.CACHE.get("gmember:-100541:54101", "json");
+  assert.equal(record.active, true);
+  assert.equal(record.source, "launch-post");
+  assert.ok(record.welcomeSentAt);
+  assert.equal(environment.CACHE.options.get("gmember:-100541:54101").expirationTtl, 90 * 24 * 60 * 60);
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 1);
 });

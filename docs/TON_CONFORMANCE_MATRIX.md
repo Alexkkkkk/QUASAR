@@ -19,7 +19,7 @@ Escrow-схема выплат QSR заменяет прямую пересыл�
 | --- | --- | --- | --- |
 | Приём выплаты | `PoolPayout` списывает баланс в escrow и атомарно отвечает `PayoutEscrowed`; при невозможности ответа транзакция откатывается и `PoolPayout` bounce'ится в DeFi | `PayoutEscrowed` — единственный терминальный успех QSR-ноги; `PayoutFailed` возвращает резерв и переводит swap в status 2 | — |
 | Доставка | `ClaimPoolPayout` (beneficiary или permissionless на beneficiary), `TokenExcesses` подтверждает доставку и удаляет escrow, bounce сохраняет escrow и сбрасывает только маркер попытки | — | — |
-| Наблюдаемость | `QueryPoolPayout` → `PoolPayoutState` (0 нет, 1 escrow, 2 claim в полёте) | `ResolveQsrSwap` после `QSR_SWAP_TIMEOUT` опрашивает escrow и не двигает стоимость | — |
+| Наблюдаемость | `QueryPoolPayout` → `PoolPayoutState` (0 нет, 1 escrow, 2 claim в полёте) | `ResolveQsrSwap` после `QSR_SWAP_TIMEOUT` опрашивает escrow; каждый probe требует ≥0.05 TON от вызывающего и сохраняет pool/storage reserves | — |
 | Buyback | — | `TokenNotification` всегда кредитует резерв; исполнимый buyback → `BuybackTon`, неисполнимый → `heldBuybacks` + `BuybackHeld`; `ExecuteHeldBuyback` | `BuybackHeld` терминально очищает `buybackSwapPending` без кредита пула; `BuybackTon` при `pending == 0` принимает proceeds исполненного held-buyback и отправляет их в treasury |
 
 Ссылки: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
@@ -59,7 +59,12 @@ Codec-регрессии находятся в
 [TON Docs](https://docs.ton.org/tolk/features/contract-abi).
 
 `tolk/tests/master-mint-bounce.test.tolk` проверяет owner-only mint и возврат
-`totalSupply` после bounce исходящего `InternalTransfer`.
+`totalSupply` после bounce исходящего `InternalTransfer`, включая два независимых
+pending mint, которые отклоняются и восстанавливают supply по отдельности.
+`ProposeWalletCode` сохранён в ABI, но active Tolk handler намеренно fail-closed:
+owner-вызов завершается exit 1172. Регрессия в
+`tolk/tests/quasar-master.test.tolk` фиксирует, что compiled wallet code не
+меняется. Это не поддерживаемая функция миграции и не 48-часовой apply flow.
 `tolk/tests/wallet-regression.test.tolk` проверяет отказ повторного pending
 queryId, wallet-side TEP-89 с минимальным gas budget и marker-first pool payout
 bounce с восстановлением баланса и `PayoutFailed`. Это дополнительные
@@ -243,6 +248,22 @@ unchanged. No deployment, live transaction, or address publication was performed
 These constructed-bounce emulator tests are local conformance evidence only; they
 do not establish live-network behavior or replace an internal-review.
 
+
+The BuybackTon bounce accounting path is separately tracked as T-44 in
+`docs/TASKS.md`. The bounced body preserves the nominal outbound TON amount,
+while `InMessageBounced.valueCoins` represents the TON value actually returned
+after bounce fees. The DeFi handler now credits only that returned value in the
+tombstone, active-query and previous-query recovery paths, rejects a returned
+value above the nominal body amount, and reverses the associated fee accumulator
+exactly once. An Acton trace deploys a real QuasarMaster with a deliberately
+different pending buyback query, observes its rejection and the emulator-created
+bounce, then checks the DeFi reserve delta and replay/forgery behavior. This is
+local emulator evidence, not a live-network guarantee. Sources:
+[TON message handling](https://docs.ton.org/tolk/features/message-handling),
+[internal messages](https://docs.ton.org/foundations/messages/internal),
+[transaction phases](https://docs.ton.org/foundations/phases).
+
+
 The active TEP-74/Tolk wire suite also checks 128-byte `AiActionLog.actionType`
 and `reason` snake strings across cell references, plus malformed
 `EventFeeDistributed` root/fee/defi tails (missing or truncated refs and trailing
@@ -272,3 +293,67 @@ trace does not block principal settlement in the tested build, but fee revenue
 must not be assumed from this evidence. Any compatible future fee generation
 needs separate addresses and migration/release review. Sources: [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
 [TON message handling](https://docs.ton.org/tolk/features/message-handling).
+
+
+## On-chain module health attestations — PR #544
+
+`QuasarHealthRegistry` is a separate append-by-nonce report registry for the
+five protocol module IDs: Master (1), DeFi (2), Staking (3), Referral (4), and
+AdminTimelock (5). The owner configures one reporter address per module. Reports
+are accepted only from that exact sender and only when the nonce increases, the
+status is 1 (healthy), 2 (degraded), or 3 (failed), and the check/expiry window
+is bounded by the configured maximum validity. The stored report hash is
+domain-separated and binds the registry address, module, reporter, nonce,
+timestamps, status, and invariant digest.
+
+The contract is a provenance/recency registry, **not** an on-chain test runner
+or an independent proof that the submitted invariant digest is true. Test
+execution remains in Acton emulation; a trusted reporter must derive its report
+from actual test/monitor evidence. Module-native reporter adapters and automatic
+cross-contract reporting are not implemented in this increment. No automatic
+pause or financial recovery is triggered by a failed report. Acton emulator
+tests cover reporter authorization, replay, expiry, rotation, unsupported
+module IDs, and status bounds. Build, ABI/wrapper synchronization, and generated
+hash verification remain CI acceptance gates. See `docs/TASKS.md` T-41.
+
+## AI signed-decision policy boundary
+
+| Requirement | On-chain enforcement | Off-chain enforcement | Verification |
+| --- | --- | --- | --- |
+| Signed decision authenticity | Ed25519 over domain, exact `QuasarMaster` address, TON `GLOBALID`, and decision fields; owner-managed public key | Signer requires `ORACLE_CONTRACT_ADDRESS` and `ORACLE_NETWORK_GLOBAL_ID`; relayer has no authority | `QuasarMaster` signed-decision handler; `scripts/ai_oracle.ts` |
+| Replay and expiry | Contract address + TON `GLOBALID` binding; strictly increasing nonce; `validUntil >= now` | Signer requires explicit target address, network ID, nonce and bounded TTL | `get_ai_nonce`; `validateSignedDecisionTtl`; cross-domain Acton and oracle tests |
+| AI decision lifetime | `validUntil <= now + 600 seconds` | CLI accepts TTL 1–600 seconds; default 600 seconds | T-29; full CI required |
+| Execution authority | Fixed on-chain action IDs only; no model-driven arbitrary calls | Model returns bounded schema; deterministic preflight can force `hold` | `docs/OFFCHAIN_INTEGRATIONS.md`; oracle regression suite |
+
+The model remains off-chain. TON contracts verify signatures, expiry, nonce and
+bounded action semantics; they do not execute model code or call an inference API.
+
+## Signed AI policy guard — issue #545
+
+The active `AiSignedDecision` route is a bounded authorization lane, not an
+on-chain language model. The Tolk receiver now requires AI mode to be enabled,
+a configured Ed25519 public key, a strictly increasing nonce, and
+`blockchain.now() <= validUntil <= blockchain.now() + 600`. The off-chain
+`runSignCommand` applies the same 1..600 second TTL bound. Signed actions remain
+restricted to heartbeat, burn-share in 0..100, and pause; unpause still requires
+owner-granted full autonomy.
+
+Regression coverage is added for disabled AI mode, overlong TTL rejection, and
+the signature check on a decision within the permitted time window. TypeScript
+coverage pins the signer TTL and deterministic injected clock. These changes
+are **pending pinned Acton 1.2.1 build/test, ABI snapshot verification, build
+hash regeneration, and full CI**; do not treat this entry as release evidence
+until those checks are green.
+
+The model and deterministic risk analysis stay off-chain. TVM verifies only
+fixed-format cryptographic authorization and protocol invariants. TON's
+recommended Tolk/Acton toolchain and Ed25519 signature-verification pattern are
+documented at [Tolk](https://docs.ton.org/tolk/overview) and
+[signing](https://docs.ton.org/contracts/techniques/signing). TON Merkle proofs
+are a separate mechanism for proving chain state; this change does not claim
+that AI observations themselves are accompanied by verified Merkle proofs:
+[proofs overview](https://docs.ton.org/foundations/proofs/overview).
+
+The older address-authorized AI message family remains a separate compatibility
+surface and is not converted to Ed25519-only authorization by this increment.
+No live deployment, migration, or address publication was performed.

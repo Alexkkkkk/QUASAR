@@ -19,6 +19,32 @@
 import { Address } from "@ton/core";
 import { addressSliceStack, addressFromStack, type StackItem } from "./ton_api.js";
 
+type V3GetterStackItem = {
+  type: "num" | "cell" | "slice";
+  value: string;
+};
+
+/**
+ * API v3 uses object-shaped stack entries and raw base64 BoCs. The v2
+ * adapter's StackItem type also permits tuple entries and { bytes } BoCs;
+ * normalize both forms at this boundary so callers can share stack builders.
+ */
+function toV3GetterStackItem(item: StackItem): V3GetterStackItem {
+  const type = Array.isArray(item) ? item[0] : item.type;
+  const rawValue = Array.isArray(item) ? item[1] : item.value;
+  if (type !== "num" && type !== "cell" && type !== "slice") {
+    throw new Error(`Unsupported TON API v3 getter stack type: ${String(type)}`);
+  }
+  const value =
+    rawValue && typeof rawValue === "object" && "bytes" in rawValue
+      ? (rawValue as { bytes?: unknown }).bytes
+      : rawValue;
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`Invalid TON API v3 getter stack value for type ${type}`);
+  }
+  return { type, value };
+}
+
 export type ToncenterFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
 export type ToncenterV3Network = "mainnet" | "testnet";
@@ -506,12 +532,12 @@ export class ToncenterV3Client {
   async runGetMethod(
     address: string | Address,
     method: string,
-    stack: unknown[] = [],
+    stack: StackItem[] = [],
   ): Promise<unknown[]> {
     const result = await this.post<{ stack?: unknown[] }>("/runGetMethod", {
       address: addressText(address),
       method,
-      stack,
+      stack: stack.map(toV3GetterStackItem),
     });
     if (!result || !Array.isArray(result.stack)) {
       throw new Error(`getter ${method} returned no stack`);

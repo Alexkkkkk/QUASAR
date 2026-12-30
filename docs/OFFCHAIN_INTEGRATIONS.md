@@ -187,18 +187,89 @@ the relaying wallet can be a hot address with no privileges.
 | Item | Value |
 | --- | --- |
 | Message | `AISignedDecision`, explicit opcode `0x7a1e5c01` |
-| Signed cell | `domain(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
+| Signed cell | `domain(32) ‖ contractAddress(267) ‖ networkGlobalId(32) ‖ queryId(64) ‖ nonce(64) ‖ validUntil(32) ‖ action(8) ‖ value(16) ‖ payloadHash(256)` |
 | Domain tag | `0x51a5c3d2` (`AI_DECISION_DOMAIN`) |
 | Actions | `0` heartbeat, `1` setBurnShare (0..100), `2` pause (unpause needs `aiFullAutonomy`) |
-| Replay guard | strictly increasing `nonce` **and** `validUntil` expiry |
+| Replay guard | exact target contract address, TON `GLOBALID`, strictly increasing `nonce`, and `validUntil` expiry |
 | Key management | `SetAiOracleKey` / `ClearAiOracleKey`, owner-only; no key ⇒ `No oracle key` |
 
 ```bash
-npm run oracle:keygen                                  # seed + public key
-npm run oracle:sign -- setBurnShare 70 1 600           # nonce 1, 10 min TTL
+npm run oracle:keygen -- --out ./oracle-private-key.json
+export ORACLE_CONTRACT_ADDRESS='<exact QuasarMaster address>'
+export ORACLE_NETWORK_GLOBAL_ID='-3' # mainnet: -239; testnet: -3
+npm run oracle:sign -- setBurnShare 70 <next_nonce> 600
 ```
+
+The keygen command requires an explicit new output path and creates the private
+file with mode `0600`; do not commit it or paste its contents into chat, logs,
+or CI. The signing command is local: it requires the exact target contract address and
+the network's signed ConfigParam 19 / `GLOBALID`, prints a body for a
+human-controlled relay, and does not submit a transaction. The address and
+network ID are part of the signed preimage; omitting either fails closed. This
+changes the signature preimage, not the `AiSignedDecision` message ABI or
+contract storage layout. Signatures created with the previous preimage are
+invalid and must not be relayed.
+
+**Nonce handling is operationally significant.** Before signing, read the
+current `get_ai_nonce()` value from the target Master and use a strictly
+greater nonce. The CLI's fallback nonce is `1` for compatibility, not a safe
+production default: after nonce 1 has been accepted, another signature using
+nonce 1 is rejected on-chain with exit code 1230. Never reuse a nonce; coordinate
+signers so concurrent operators cannot issue the same next nonce. The contract
+stores the accepted nonce only after signature verification.
+
+The default signing TTL is 600 seconds. The contract rejects both expired decisions
+and decisions whose `validUntil` exceeds `blockchain.now() + 600` seconds. The
+CLI enforces the same 1–600 second window before signing, so the off-chain and
+on-chain policy boundaries match. `validUntil` remains a uint32 Unix timestamp;
+the signed cell builder checks its wire range before signing.
+
+The signed route is not the entire legacy AI surface. The legacy direct AI
+receivers still authorize by configured sender address; do not infer that every
+AI-related message is protected by Ed25519 merely because `AISignedDecision`
+is. Review and restrict those legacy paths separately before enabling any
+autonomous operation.
 
 The signing side lives in `scripts/ai_oracle.ts`
 (`buildSignedDecisionCell` / `signOracleDecision`), and both halves of the wire
 format are pinned by `tests/ai_oracle_signed.test.ts` — a field reordering on
 either side fails the suite instead of failing in production.
+
+
+## Unified QUASAR AI control plane
+
+The AI control plane is a deliberately split trust pipeline; model inference is
+never executed inside TVM:
+
+1. **Telemetry and evidence** — TON API v3 / Streaming events and protocol
+   getters provide chain observations. Inputs are timestamped and freshness
+   checked; indexer output is treated as data, not as an authority.
+2. **Deterministic risk preflight** — `scripts/oracle_signals.ts` computes
+   bounded volatility, robust outliers, drawdown and outflow signals. Missing,
+   stale, incomplete or high-risk observations fail closed to `hold`.
+3. **AI inference** — `scripts/ai_oracle.ts` asks the configured provider for
+   a constrained JSON assessment. The model cannot produce arbitrary contract
+   calls or transaction payloads.
+4. **Policy and signature** — the off-chain signer creates a domain-separated
+   Ed25519 decision. The signer limits TTL to 600 seconds; the contract checks
+   AI mode, configured public key, expiry, nonce monotonicity and signature.
+5. **On-chain deterministic guard** — `QuasarMaster` only accepts the fixed
+   action enum: heartbeat, bounded burn-share update, and emergency pause.
+   Unpause remains gated by owner-granted full autonomy. The contract never
+   parses natural language or runs model code.
+6. **Governance and observability** — contract state, action logs and emitted
+   events are read back by the indexer and shown in the Mini App. A displayed
+   recommendation is not an executed action; execution is confirmed only by
+   chain state and finalized trace.
+
+The following remain outside AI authority: wallet custody and private keys,
+arbitrary TON/Jetton transfers, minting or supply changes through the signed
+lane, owner/guardian changes, arbitrary code upgrades, and timelock bypass.
+A model output is advisory until deterministic preflight, signature and
+on-chain policy checks all pass.
+
+The older address-authorized AI message family remains a separate compatibility
+surface. It is not made Ed25519-only by the signed-decision guard; keep its
+oracle address owner-managed and review each legacy receiver independently
+before enabling broad autonomy. This distinction prevents the Mini App or
+operator documentation from overstating the security boundary.

@@ -13,10 +13,13 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> QUASAR has not launched in production and has no mainnet addresses. Do not send real funds or treat projected returns as a promise of profit. `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active on TON testnet; other modules are not confirmed on-chain. The current Tolk release has not received an independent audit.
+> **Launch status: MAINNET NO-GO.** There has been no production launch and no mainnet addresses. Do not send real funds. The current Tolk release has not received an independent audit. Tests, green CI and testnet accounts do not establish mainnet readiness.
 
 > [!IMPORTANT]
 > The Tolk/Acton generation is not automatically compatible with the earlier Tact implementation. The generations differ in code, storage schema, `StateInit`, addresses and ABI. Any transition requires a separate migration plan.
+
+> [!TIP]
+> **Check the Telegram Mini App online:** [quasar-mini-app.pages.dev](https://quasar-mini-app.pages.dev) — public view-only client for TON testnet: live protocol metrics, optional TON Connect, no private keys and no transaction signing.
 
 ## Contents
 
@@ -42,20 +45,15 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 
 | Area | State |
 | --- | --- |
-| Active contract language | Tolk, built with Acton `1.2.1` |
-| Project version | `3.0.0` |
-| TON mainnet | No addresses; no production launch |
-| TON testnet | `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` are active; addresses and transactions are in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
-| Public website configuration | [`website/deployment.json`](website/deployment.json) contains the `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock` testnet addresses with their transaction hashes; `QuasarWallet` stays unpublished until its activation transaction is recorded |
-| Other Tolk targets | On-chain deployments are not confirmed |
-| `customPackUnpack` wrapper generation | Fixed in `scripts/acton_custom_packunpack.mjs`; both `declarations` and `types` ABI layouts are covered with fail-closed regressions |
-| Shared `SweepTon` opcode | Fixed: one `0x871208ba` declaration in `tolk/contracts/QuasarCommon.tolk`, checked for Master and DeFi |
-| GitHub Pages | Static site is published manually; publishing does not deploy contracts |
-| Independent audit of the Tolk release | None; historical reports cover an earlier code generation |
+| Version | `3.0.0` |
+| Contract toolchain | Tolk + Acton `1.2.1` |
+| TON mainnet | **NO-GO** — no production launch or mainnet addresses |
+| TON testnet | The evidence snapshot records `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active; see [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) for details and limitations |
+| Other Tolk targets | On-chain deployment is not confirmed |
+| Independent audit of the current Tolk release | Not performed |
+| Release gates | Tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
 
-Builds, tests and `deployment:preflight` do not sign transactions or send messages to TON. Release gates and testnet evidence are tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md).
-
-The wrapper-generator and shared-opcode fixes are recorded in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) and covered by `tests/acton_custom_packunpack.test.mjs` and `tests/shared_opcode_registry.test.mjs`. These checks close repository-side defects only; they do not replace the on-chain rehearsal or independent audit.
+Builds, tests, CI and `deployment:preflight` do not sign transactions or send messages to TON. Testnet evidence does not establish mainnet readiness.
 
 ## Architecture
 
@@ -95,7 +93,7 @@ Exact messages, opcodes, fields and getters are defined by the Tolk sources and 
 | [`scripts/`](scripts/) | Build, artifact synchronization, ABI checks, deployment and off-chain tools. |
 | [`tests/`](tests/) | Repository Node.js and Python tests. |
 | [`docs/`](docs/) | ABI, operational runbooks, specifications and historical material. |
-| [`website/`](website/) | Static TON Connect UI and tracked Git deployment config; only the core testnet deployment is published. |
+| [`website/`](website/) | Static TON Connect UI and tracked Git deployment config; publishes testnet addresses for `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock`. |
 | [`examples/`](examples/) | Standalone educational Acton projects; excluded from the QUASAR build. |
 | [`integrations/minter-tasks/`](integrations/minter-tasks/) | Separate web app with its own `package.json`, lockfile and license. |
 | [`.github/workflows/`](.github/workflows/) | CI, tests, security checks, Pages and manually gated deployment workflows. |
@@ -124,12 +122,13 @@ cd QUASAR
 npm ci
 python3 -m pip install -r requirements.txt
 ./scripts/setup-toolchain.sh
+source "$HOME/.acton/bin/env"
 npm test
 ```
 
 `setup-toolchain.sh` installs the pinned Acton CLI and initializes its standard library. `npm run acton:init` only refreshes Acton’s standard library. The CLI version is pinned in `tolk/Acton.toml`; the command does not rewrite the pin or replace the CLI. `npm test` runs the Tolk build (including Acton tests), source-level security checks, Node.js tests and the Python unittest suite. To run the emulator tests directly, use `npm run test:tolk`.
 
-After `setup-toolchain.sh`, add the CLI to the current shell's `PATH`: `source $HOME/.acton/bin/env`. Without that step `npm test` fails on a clean checkout with `acton: command not found`, because the installer does not modify `PATH` and does not restart the shell. CI adds the path in a separate step, so a local run must repeat it manually.
+The setup command does not modify `PATH` or restart the shell. The command above adds the pinned Acton CLI to the current shell; if you open a new shell later, run `source "$HOME/.acton/bin/env"` there before using Acton or running `npm test`. CI configures this path in its own job.
 
 ## Commands
 
@@ -144,7 +143,7 @@ After `setup-toolchain.sh`, add the CLI to the current shell's `PATH`: `source $
 | `npm run test:tolk` | Run Acton emulator tests directly. |
 | `npm run test:tolk:fuzz` | Fuzz suite with the pinned seed `20261024`. |
 | `npm run test:tolk:coverage` | Coverage run with a 50% minimum. |
-| `npm run test:tolk:mutation` | Critical mutation run for `QuasarMaster`; the configured minimum caught-mutation rate is `0%`, so the result is not a quality threshold. |
+| `npm run test:tolk:mutation` | Critical mutation run for `QuasarMaster`; the `10%` floor is anti-vacuity only, not a quality gate or security sign-off. |
 | `npm run test:tolk:gas` / `npm run test:tolk:gas:check` | Write / verify the gas snapshot. |
 
 ### ABI, security and release checks
@@ -167,19 +166,23 @@ Other commands, including Oracle, migration, gas and TON Docs tooling, are liste
 
 Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
 
-[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. The mutation command's minimum caught-mutation rate is zero. These checks help find regressions; they do not replace an independent audit or specialist review.
+[`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. Critical mutation testing uses a `10%` minimum only as an anti-vacuity floor, not an approved quality target or security sign-off. PR #582 also runs focused MuTON DeFi and gas-profiling jobs in security-depth; standalone [MuTON DeFi](.github/workflows/muton-defi.yml) and [DeFi gas profiling](.github/workflows/defi-gas-profile.yml) workflows remain available for repeat campaigns. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
 
 The Dockerfile builds a verification image and runs deployment preflight. [`deploy-setup.yml`](.github/workflows/deploy-setup.yml) can publish that image to GHCR on a matching push; the image contains no wallet keys and sends no transactions.
 
 ## Deployment and security
 
-The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) now publishes the confirmed `QuasarDeFi` and `QuasarAdminTimelock` module addresses with their transaction hashes; `QuasarWallet` remains unpublished because this evidence pack does not establish its activation transaction. No mainnet addresses exist.
+The recorded testnet snapshot shows `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. Their addresses and confirmed transactions, where recorded, are listed in the [rehearsal evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md). [`website/deployment.json`](website/deployment.json) publishes testnet addresses for `QuasarMasterCore`, `QuasarDeFi` and `QuasarAdminTimelock`. The `QuasarDeFi` and `QuasarAdminTimelock` entries include confirmed transaction hashes; the `QuasarMasterCore` entry does not include an activation transaction hash. `QuasarWallet` is intentionally omitted because its activation transaction is not established by the evidence pack. No mainnet addresses exist.
 
-The 2026-12-09 snapshot records `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active. The evidence pack does not establish Wallet's first-active date, and a Wallet transaction on December 9 is not confirmed. Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
+Staking, vesting and referral targets are not confirmed on testnet. Regular pull request checks do not perform on-chain operations.
 
 A release requires a separate code and ABI review, rehearsal of rejection and bounce paths, a state and authority decision, and a signed release decision. Use `npm run deployment:preflight` only as a local check: it does not sign or send transactions. Current procedures and gates: [`testnet checklist`](docs/TESTNET_DEPLOY_CHECKLIST.md), [`release gates`](docs/RELEASE_GATES_STATUS.md), [`mainnet readiness`](docs/MAINNET_READINESS_CHECKLIST.md).
 
 Never commit seed phrases, private keys, `.env` files or real deployment state. Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md), not in a public issue.
+
+## Security analysis
+
+- [Security analysis tooling](docs/SECURITY_ANALYSIS_TOOLING.md) — Acton mutation sessions, TSA symbolic analysis and TON trace replay.
 
 ## Documentation
 
@@ -191,6 +194,7 @@ Never commit seed phrases, private keys, `.env` files or real deployment state. 
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — contribution and local checks.
 - [`docs/TON_CONFORMANCE_MATRIX.md`](docs/TON_CONFORMANCE_MATRIX.md) — TON standards and conformance checks.
 - [`docs/SECURITY_TECHNICAL_SPECIFICATION.md`](docs/SECURITY_TECHNICAL_SPECIFICATION.md) — technical security specification.
+- [`docs/DEFI_BOUNCE_VALIDATION.md`](docs/DEFI_BOUNCE_VALIDATION.md) — MuTON, gas profiling and bounce/replay evidence.
 - [`docs/AUDIT_STATUS.md`](docs/AUDIT_STATUS.md) — historical audits, not an audit of the current Tolk release.
 
 ## Contributing

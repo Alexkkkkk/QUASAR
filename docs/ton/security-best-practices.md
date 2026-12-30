@@ -172,13 +172,13 @@ fun onExternalMessage(inMsgBody: slice) {
 
 ## Unconditional accepting of external messages [#unconditional-accepting-of-external-messages]
 
-Incoming [external messages](https://docs.ton.org/llms/foundations/messages/external-in/content.md) do not transfer funds. Receiving smart contract must pay for their processing from its balance. Upon receiving an external message, a smart contract can spend some free gas ([`gas_credit`](https://docs.ton.org/llms/foundations/config/content.md)) in order to decide whether it is ready to accept it, and then pay for its further processing.
+Incoming [external messages](https://docs.ton.org/llms/foundations/messages/external-in/content.md) do not transfer funds. Receiving smart contract must pay for their processing from its balance. Upon receiving an external message, a smart contract can spend some free gas ([`gas_credit`](https://docs.ton.org/llms/foundations/config/content.md#20-and-21)) in order to decide whether it is ready to accept it, and then pay for its further processing.
 
-External messages are usually accepted through the [`ACCEPT`](https://docs.ton.org/llms/tvm/instructions/content.md) TVM instruction, which sets `gas_limit` to its maximum possible value specified in the network configuration, and sets `gas_credit` to zero. From this point on, the contract will have to pay for the entire processing of the incoming message.
+External messages are usually accepted through the [`ACCEPT`](https://docs.ton.org/llms/tvm/instructions/content.md#f800-accept) TVM instruction, which sets `gas_limit` to its maximum possible value specified in the network configuration, and sets `gas_credit` to zero. From this point on, the contract will have to pay for the entire processing of the incoming message.
 
 Therefore, if `ACCEPT` is not guarded by a condition, an attacker might repeatedly send messages, and spend the entire balance of the contract.
 
-The [`SETGASLIMIT`](https://docs.ton.org/llms/tvm/instructions/content.md) instruction can lead to the same issue.
+The [`SETGASLIMIT`](https://docs.ton.org/llms/tvm/instructions/content.md#f801-setgaslimit) instruction can lead to the same issue.
 
 ### Vulnerable code [#vulnerable-code-3]
 
@@ -210,7 +210,7 @@ Using `throw` with exit codes `0` and `1` can unexpectedly terminate execution. 
 
 ## Gas limitation [#gas-limitation]
 
-The [out of gas error](https://docs.ton.org/llms/tvm/exit-codes/content.md) cannot be handled in the contract's code. Measure worst-case execution paths and maintain explicit fee and reserve assumptions. Try to precompute gas consumption whenever possible.
+The [out of gas error](https://docs.ton.org/llms/tvm/exit-codes/content.md#13-out-of-gas-error) cannot be handled in the contract's code. Measure worst-case execution paths and maintain explicit fee and reserve assumptions. Try to precompute gas consumption whenever possible.
 
 Note that checking only the attached value against the computed gas is not sufficient. Storage fees, forwarding fees, outgoing action fees, variable execution paths, and any required balance reserve must also be considered.
 

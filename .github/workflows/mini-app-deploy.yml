@@ -72,16 +72,19 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN не задан в секретах репозитория"
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$GIT_REF" = "refs/heads/main" ]; then
             BRANCH="main"
             echo "production=true" >> "$GITHUB_OUTPUT"
           else
-            BRANCH="${{ github.ref_name }}"
+            BRANCH="$REF_NAME"
             echo "production=false" >> "$GITHUB_OUTPUT"
           fi
           echo "deploy branch: $BRANCH"
