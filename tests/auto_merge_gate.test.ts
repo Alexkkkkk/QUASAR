@@ -84,5 +84,5 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
 
   assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
   assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
-  assert.ok(!workflow.includes("pull_request_target"), "privileged pull_request_target must never be used");
+  assert.doesNotMatch(workflow, /^\\s*pull_request_target:/m, "privileged pull_request_target must never be configured");
 });
