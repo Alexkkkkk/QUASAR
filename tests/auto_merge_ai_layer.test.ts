@@ -32,7 +32,7 @@ test(
     const body = await workflow();
 
     // workflow_run can expose a privileged workflow to untrusted workflow
-    // completion events. Keep only the trusted schedule and manual trigger.
+    // completion events. Keep only the trusted schedule.
     assert.ok(
       !body.includes("workflow_run:"),
       "privileged workflow_run trigger must stay disabled",
