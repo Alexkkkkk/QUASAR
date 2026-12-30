@@ -27,7 +27,7 @@ function blockAfter(source: string, marker: string, closing: string): string {
 }
 
 test(
-  "the sweep uses trusted scheduled/manual triggers and accepts both Dependabot login spellings",
+  "the sweep uses trusted triggers and accepts Dependabot logins",
   async () => {
     const body = await workflow();
 
@@ -56,6 +56,7 @@ test(
     assert.ok(body.includes('"dependabot[bot]"'), "the REST spelling must stay accepted");
   },
 );
+
 test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
   const body = await workflow();
   const gate = /as \$rollup \|[\s\S]*?\n\s*'\s*<<<"\$\{pr_json\}"\)/.exec(body)?.[0];
@@ -64,10 +65,10 @@ test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
     gate.includes('"CodeQL"') && gate.includes("NEUTRAL"),
     "CodeQL must be allowed to finish NEUTRAL",
   );
-  assert.ok(
-    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(gate),
-    "only CodeQL may relax to NEUTRAL/SKIPPED",
+  const codeqlNeutral = gate.includes(
+    '.name == "CodeQL" and (.conclusion == "NEUTRAL" or .conclusion == "SKIPPED")',
   );
+  assert.ok(codeqlNeutral, "only CodeQL may relax to NEUTRAL/SKIPPED");
 });
 
 test("the AI layer runs on every swept PR and can only withhold", async () => {
@@ -158,7 +159,7 @@ test("the advisor CLI withholds a protected path without an API key", (t) => {
   );
 });
 
-test("the advisor CLI degrades to the deterministic verdict when the provider is absent", (t) => {
+test("the advisor falls back when the provider is unavailable", (t) => {
   try {
     execFileSync("python3", ["--version"], { encoding: "utf8" });
   } catch {
