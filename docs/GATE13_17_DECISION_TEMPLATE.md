@@ -17,14 +17,13 @@ Gate 8  (B5–B10 on-chain rehearsal + reconciliation)
    |
 Gate 11 (мониторинг развёрнут, alarm drill проведён)
    |
-Gate 16 (независимый аудит exact release source)
-   |
    +--> Gate 13 (evidence pack заполнен и подписан 5 ролями)
             |
             +--> Gate 17 (решение о mainnet readiness)
 ```
 
-Правило: Gate 13 не открывается, пока 3, 4, 6, 8, 11, 16 не подписаны.
+Правило: Gate 13 не открывается, пока 3, 4, 6, 8 и 11 не подписаны.
+Gate 16 permanently waived by owner и не является зависимостью Gate 13 или Gate 17.
 Gate 17 не рассматривается, пока не закрыт Gate 13. Gate 18 (GitHub Pages)
 идёт отдельно и блокером выпуска не является.
 
@@ -37,7 +36,7 @@ Gate 17 не рассматривается, пока не закрыт Gate 13.
 | Gate 6 | Адреса и пороги мультисигов, `get_min_delay() >= 259200`, pause drill | governance | `open` |
 | Gate 8 | B5–B10: tx hashes, getter-записи, bounce-трассы, reconciliation с нулевой дельтой | deployer + governance | `open` |
 | Gate 11 | Мониторинг развёрнут, алерты доставлены, stale-data drill | operations | `open` |
-| Gate 16 | Отчёт аудита на exact commit, critical/high закрыты и перепроверены | внешний аудитор | `open` |
+| Gate 16 | Независимый внешний аудит | governance | `WAIVED — OWNER POLICY` |
 
 ## 3. Пять подтверждений для `migration:release-check`
 
@@ -48,7 +47,7 @@ Gate 17 не рассматривается, пока не закрыт Gate 13.
 |---|---|---|
 | `governance` | governance | решение о выпуске принято |
 | `independentSnapshot` | второй оператор | снапшот воспроизведён независимо |
-| `securityReview` | reviewer / аудитор | ревью и аудит завершены |
+| `securityReview` | внутренний квалифицированный reviewer (не автор) | внутреннее security review завершено; это не внешний аудит |
 | `testnetRehearsal` | deployer | B5–B10 записаны и сверены |
 | `multisigGo` | владельцы ключей | пороги и роли подтверждены |
 

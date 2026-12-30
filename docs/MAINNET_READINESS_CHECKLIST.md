@@ -33,9 +33,16 @@ ready for mainnet. Every unchecked item blocks a public launch.
 - [ ] Generated testnet addresses and code hashes match the reviewed release
   artifacts.
 - [ ] A qualified internal security review covers the final source, generated
-  BOCs, action traces and state-transition plan.
+  BOCs, action traces and state-transition plan. This internal review remains
+  mandatory even though the owner has permanently waived an external
+  independent audit as a release prerequisite. No independent audit has been
+  performed or is planned; the waiver is not evidence of security.
 - [ ] All critical/high findings are remediated and re-reviewed with the same
   reproducibility gates.
+
+Owner policy: an external independent security audit is not planned and is not
+required for release. This does not reduce the internal-review, testnet,
+multisig, monitoring, or explicit release-decision requirements.
 - [ ] Admin, guardian, treasury and AI-oracle keys are verified against their
   documented custodians, multisig thresholds are confirmed on-chain, and the
   deployed `get_min_delay()` is at least 259200 seconds (72 hours).
