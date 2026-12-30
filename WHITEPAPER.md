@@ -1,239 +1,313 @@
-# QUASAR — Whitepaper
+# QUASAR
+## White Paper — техническая и концептуальная документация
 
-**Version:** 1.0  
-**Status:** Technical description of the current implementation  
-**Network:** TON  
-**Token:** QSR  
-**Repository:** https://github.com/Alexkkkkk/QUASAR
+**Версия:** 2.0 — проект редакции  
+**Версия протокола:** 3.0.0  
+**Блокчейн:** The Open Network (TON)  
+**Токен:** QSR  
+**Язык:** Русский  
+**Репозиторий:** https://github.com/Alexkkkkk/QUASAR
 
-> This document describes the QUASAR design and the state of its source code at the time of publication. It is not investment advice or a promise of returns. Parameters controlled by the owner or AI Oracle may change within the permissions of the smart contracts.
+> Документ описывает проектную архитектуру и документированное состояние QUASAR. Он не является инвестиционной рекомендацией, предложением приобрести токены или обещанием доходности. Наличие исходного кода не означает доступность всех описанных функций в сети.
 
-## 1. Executive Summary
+## 1. Введение
 
-QUASAR is a Jetton and DeFi ecosystem built on the TON blockchain. The project combines the QSR token, an embedded TON/QSR constant-product market maker, LP farming, staking, referrals, vesting, and a configurable AI Oracle governance layer.
+QUASAR — экспериментальная модульная DeFi-экосистема на блокчейне TON, предназначенная для работы с цифровым активом QSR и предоставления инфраструктуры для децентрализованных финансовых операций.
 
-The architecture is intended to keep core QSR operations in transparent on-chain contracts and expose system state through getters and events. The user interface connects to TON wallets through TON Connect.
+Проект объединяет несколько технологических направлений:
 
-## 2. Vision and Principles
+- Jetton-токен QSR;
+- управление токенами и переводами;
+- обмен TON и QSR;
+- предоставление ликвидности;
+- LP-механики и farming;
+- staking и вознаграждения;
+- vesting и referral-механизмы;
+- административное управление;
+- аналитические и автоматизированные off-chain-инструменты.
 
-QUASAR is built around five principles:
+Основная идея QUASAR — построить модульную инфраструктуру, в которой критические финансовые операции выполняются смарт-контрактами TON, а пользовательское приложение обеспечивает доступ к функциям протокола.
 
-1. **On-chain accounting.** Balances, fees, reserves, staking, and governance actions should be represented in contract state.
-2. **Modularity.** Jetton logic, the DeFi pool, and the web interface are separated into distinct components.
-3. **Controlled automation.** The AI Oracle can process signals and propose actions, while its authority is constrained by operating modes, cooldowns, emergency mechanisms and owner override. Legacy veto fields remain in storage for compatibility but are not an active governance path.
-4. **Protection against extreme operations.** The code includes slippage protection, a reentrancy guard, transaction limits, and wallet limits.
-5. **Public verifiability.** Before mainnet, the project needs an internal-review, testnet deployment, published contract addresses, and verification that the documentation matches the implementation.
+QUASAR находится на стадии разработки и технической подготовки. Наличие исходного кода или отдельного testnet-развёртывания не означает, что все функции доступны пользователям.
 
-## 3. Architecture
+## 2. Миссия и принципы
 
-### 3.1 QuasarMaster
+Миссия QUASAR — создать прозрачную и расширяемую DeFi-инфраструктуру в экосистеме TON.
 
-The main QUASAR contract is responsible for:
+Проект опирается на пять принципов:
 
-- the Jetton master and QSR issuance;
-- user Jetton wallets;
-- fee processing;
-- burn and buyback accounting;
-- staking and rewards;
-- referrals;
-- vesting;
-- AI Oracle controls, cooldowns, veto, and emergency pause;
-- configuration of the DeFi pool address.
+1. **Прозрачность:** важные параметры и состояния протокола должны быть доступны для проверки.
+2. **Модульность:** компоненты могут развиваться независимо при сохранении совместимости интерфейсов.
+3. **Контроль пользователя:** операции должны учитывать ограничения, заданные пользователем.
+4. **Автоматизация с ограничениями:** внешние автоматизированные системы не должны обладать неограниченными полномочиями.
+5. **Проверяемость:** документация, исходники, ABI и фактическое состояние сети должны согласовываться.
 
-### 3.2 QuasarWallet
+## 3. Архитектура протокола
 
-Each user wallet stores a QSR balance and communicates with the master contract. During transfers, the wallet sends the master contract the fee information, original sender, and receiver. Fee processing and limits are enforced by the master contract logic.
+QUASAR использует TON и смарт-контракты на языке Tolk с инструментарием Acton 1.2.1.
 
-### 3.3 QuasarDeFi
+### 3.1. Jetton-инфраструктура
 
-The DeFi contract implements a TON/QSR constant-product market maker with:
+Jetton-компоненты отвечают за:
 
-- TON and QSR reserves;
-- proportional LP tokens;
-- QSR-to-TON swaps;
-- TON-to-QSR swaps;
-- liquidity deposits and withdrawals;
-- LP staking and farm rewards;
-- swap, LP-output, and price-impact estimates.
+- выпуск QSR;
+- хранение пользовательских балансов;
+- переводы;
+- сжигание токенов;
+- взаимодействие с другими контрактами.
 
-Swaps accept minimum-output parameters, minTonOut and minQsrOut. The transaction is rejected if the calculated output is below the user-defined minimum. The contract also includes a reentrancy guard.
+В проекте предусмотрены QuasarMasterCore, расширенный QuasarMaster и QuasarWallet. Их фактическое состояние развёртывания следует проверять по deployment evidence для конкретного релиза.
 
-### 3.4 Web Interface
+### 3.2. DeFi-модуль
 
-The website package provides a TON Connect interface for wallet connection and interaction with the deployed contracts. Contract addresses are expected to be loaded from deployment configuration after deployment.
+QuasarDeFi предназначен для реализации автоматизированного обмена и управления ликвидностью.
 
-## 4. QSR Token
+Проектная функциональность включает:
 
-QSR is the Jetton of the QUASAR ecosystem with a base precision of 9 decimals. The token is intended for:
+- TON/QSR liquidity pool;
+- CPMM-модель;
+- обмен TON на QSR;
+- обмен QSR на TON;
+- добавление ликвидности;
+- вывод ликвидности;
+- LP-позиции;
+- farming-механики.
 
-- transfers and internal fee processing;
+Для операций обмена предусмотрены минимальные допустимые значения результата — minTonOut и minQsrOut.
+
+### 3.3. Staking
+
+Staking предназначен для блокировки QSR на определённый срок с возможностью получения вознаграждений. Модель предусматривает учёт суммы депозита, периода блокировки, расчёт вознаграждения, обработку вывода и контроль доступного пула вознаграждений.
+
+Фактические условия определяются состоянием контрактов и их конфигурацией.
+
+### 3.4. Vesting
+
+Vesting предназначен для постепенного предоставления токенов по установленному графику. Параметры записи могут включать общий объём распределения, дату начала, cliff-период, продолжительность разблокировки, уже полученную сумму и доступный остаток.
+
+### 3.5. Referral
+
+Referral-механизм предусматривает регистрацию реферальной связи и учёт вознаграждений за соответствующую активность. Начисления зависят от действующей конфигурации и фактически совершённых операций.
+
+### 3.6. Административный Timelock
+
+QuasarAdminTimelock предназначен для отложенного выполнения административных операций с возможностью отмены.
+
+В зафиксированной конфигурации testnet минимальная задержка составляет 259 200 секунд (72 часа). Наличие контракта не означает, что все административные полномочия протокола уже переведены под его управление.
+
+## 4. Токен QSR
+
+QSR — основной цифровой актив экосистемы QUASAR.
+
+Предполагаемые направления использования:
+
+- переводы между пользователями;
+- взаимодействие с DeFi-модулем;
+- предоставление ликвидности;
 - staking;
-- referral activity;
-- farming rewards;
-- liquidity provision in the TON/QSR pool.
+- farming;
+- предусмотренные протоколом реферальные механики.
 
-### Supply cap
+**Точность токена:** 9 десятичных знаков.
 
-The QuasarMaster initializer sets a hard maximum supply of 1,000,000,000 QSR
-(9 decimals). Minting is rejected when the cap would be exceeded. The owner
-must still explicitly stop minting after the intended initial distribution;
-the cap alone does not define a fair allocation or prove that the supply is
-fully distributed.
+В исходной конфигурации расширенного QuasarMaster задан максимальный предел выпуска в 1 000 000 000 QSR. Этот предел сам по себе не определяет фактическое распределение токенов, объём первоначального выпуска или график эмиссии.
 
-## 5. Fees and Distribution
+### 4.1. Экономическая модель
 
-The master contract initializer sets the base fee to 30 basis points, or 0.30%. The initial burn share is 50% of the collected fee.
+Экономика QSR должна строиться на понятных и проверяемых правилах:
 
-After the burn, the remaining amount is routed by default as follows:
+- ограничение эмиссии;
+- прозрачный учёт комиссий;
+- раздельный учёт резервов;
+- контролируемое распределение вознаграждений;
+- публичное описание изменений параметров.
 
-- 15% of the remainder to the buyback pool;
-- 10% of the remainder to the staking rewards pool;
-- 5% of the remainder to the DeFi pool when a DeFi address is configured;
-- the balance to the treasury;
-- up to 1% of the original fee to a referrer when a valid referral record exists.
+Окончательная таблица распределения токенов должна быть опубликована после подтверждения параметров первоначального выпуска.
 
-When a feature is disabled or the DeFi address is not configured, the relevant amount is returned to the treasury according to the current contract logic. Final values should be verified through the configuration getter and the EventFeeDistributed event.
+## 5. Комиссии и распределение
 
-### Initial protection parameters
+В конфигурации расширенного master предусмотрена базовая комиссия перевода 30 базисных пунктов (0,30%).
 
-| Parameter | Value at initialization |
+Исходная модель распределения предусматривает сжигание части комиссии, направление части остатка в buyback, пополнение пула staking-вознаграждений, поддержку DeFi-пула, направление оставшейся суммы в treasury и возможные реферальные начисления.
+
+Эти значения описывают конфигурацию исходного кода, а не неизменяемые обязательства протокола. Фактическое распределение зависит от активной версии контракта и его настроек.
+
+## 6. Обмен и ликвидность
+
+QUASAR использует модель Constant Product Market Maker.
+
+Базовая математическая модель:
+
+\[
+x \cdot y = k
+\]
+
+где x и y — резервы двух активов, а k — произведение резервов в рамках модели.
+
+Пользователь предоставляет активы пулу и получает LP-токены, отражающие его долю ликвидности.
+
+Основные риски:
+
+- изменение рыночного соотношения активов;
+- проскальзывание;
+- impermanent loss;
+- недостаточная ликвидность;
+- изменение комиссий и параметров пула.
+
+LP-токены не гарантируют фиксированный доход или сохранение рыночной стоимости внесённых активов.
+
+## 7. Staking и Farming
+
+Staking и farming предназначены для стимулирования участия в экосистеме.
+
+В исходной конфигурации расширенного master указаны следующие начальные параметры:
+
+| Параметр | Значение |
 |---|---:|
-| Transfer fee | 0.30% |
-| Burn share | 50% of the fee |
-| Maximum transaction | 1% of supply |
-| Maximum wallet | 3% of supply |
-| Transfer cooldown | 5 seconds |
-| Buyback threshold | 10 TON |
-| Buyback cooldown | 1 hour |
-| Buyback burn percentage | 100% |
+| Минимальный staking | 100 QSR |
+| Номинальная ставка staking | 20% годовых |
+| Период блокировки | 30 дней |
+| Начальная ставка farming | 0,1 QSR/сек. |
 
-These are initialized values, not immutable promises. Some may be changed by the owner or AI Oracle in the permitted operating mode.
+Указанные значения являются параметрами исходной конфигурации, а не обещанием доходности.
 
-## 6. DeFi and Liquidity
+Фактическое вознаграждение зависит от доступного резерва, числа участников, продолжительности участия и действующих настроек.
 
-### 6.1 Constant-Product Market Maker
+## 8. Buyback и Burn
 
-The pool uses a constant-product reserve model. For the first liquidity deposit, LP supply is calculated from the square root of the deposited TON and QSR amounts. Subsequent LP minting is proportional to the existing reserves.
+Модель buyback и burn предназначена для управления частью комиссионных потоков.
 
-A user supplies a minimum acceptable swap output. If the calculated result is below that value, the operation is rejected. This reduces execution surprises but does not remove market risk or impermanent loss.
+Предусмотренные направления:
 
-### 6.2 Yield Farming
+- накопление средств в buyback-пуле;
+- выполнение операции при достижении установленного порога;
+- контроль интервала между операциями;
+- сжигание установленной части QSR;
+- учёт расходов и результатов операций.
 
-LP tokens can be staked in the farm. The initial DeFi configuration sets the reward rate to 0.1 QSR per second and the farm end time to one year after initialization. The owner can update the farm configuration within the current contract permissions.
+Экономический эффект зависит от фактической ликвидности и рыночных условий. Сжигание токенов само по себе не гарантирует роста их цены.
 
-APY is not a fixed promise. Actual returns depend on reward rate, total LP staked, participation duration, liquidity, and the available reward balance.
+## 9. Автоматизация и AI Oracle
 
-## 7. Staking
+AI Oracle рассматривается как отдельный off-chain-компонент.
 
-The initial master-contract staking configuration is:
+Его назначение — обработка внешних сигналов и формирование подписанных сообщений для предусмотренных контрактом действий.
 
-- minimum stake: 100 QSR;
-- nominal APY: 20% in basis-point format;
-- lock period: 30 days;
-- rewards paid from the staking rewards pool.
+Возможные источники данных:
 
-A nominal APY does not guarantee a sufficient rewards balance or a particular market value for QSR. Users should evaluate both the contract state and the market risks before staking.
+- ценовые показатели;
+- волатильность;
+- рыночная активность;
+- аномалии;
+- аналитические сигналы.
 
-## 8. Referral Program
+AI Oracle не является автономным смарт-контрактом с собственным интеллектом. Для его работы необходима внешняя инфраструктура, источники данных и механизм подписания сообщений.
 
-When enabled, a user can register a referrer. The initial reward is 100 basis points, or 1% of the fee associated with eligible activity by the referred user. Rewards are escrowed by the contract and can be claimed through ClaimReferralRewards.
+Автоматизация должна оставаться ограниченной полномочиями, установленными контрактами.
 
-Referral rewards are not guaranteed income. They depend on actual fee-generating activity, the contract state, and the availability of rewards.
+## 10. Пользовательское приложение
 
-## 9. Vesting
+QUASAR предусматривает Telegram Mini App и web-интерфейс с поддержкой TON Connect.
 
-The contract supports vesting records with:
+Ключевые направления интерфейса:
 
-- a total allocation;
-- a cliff;
-- a vesting duration;
-- the amount already claimed;
-- a start time.
+- просмотр состояния протокола;
+- отображение доступных метрик;
+- подключение TON-кошелька;
+- просмотр информации о токене;
+- доступ к функциям DeFi;
+- отображение пользовательских позиций.
 
-Tokens become claimable progressively after the cliff according to the current implementation. Each vesting schedule and beneficiary entitlement should be published separately before mainnet.
+Текущая публичная версия Mini App описана как view-only клиент TON testnet. Подключение кошелька не означает, что приложение запрашивает или хранит приватные ключи.
 
-## 11. AI Oracle and Governance
+## 11. Текущий статус разработки
 
-The AI Oracle has a separate oracle address and can receive signals about price, volatility, sentiment, and anomalies. Supported action types include changes to the fee, treasury, anti-whale limits, buyback settings, trading status, emergency pause, and oracle rotation.
+QUASAR 3.0.0 находится на предзапусковом этапе. Репозиторий содержит Tolk-контракты и инфраструктуру сборки на Acton 1.2.1.
 
-Initial governance parameters include:
+Отдельные компоненты имеют testnet deployment evidence. Это не следует трактовать как подтверждение того, что все модули интегрированы, доступны пользователям или готовы к mainnet.
 
-- AI disabled at initialization;
-- full autonomy disabled at initialization;
-- AI action cooldown: 6 hours;
-- heartbeat timeout: 7 days;
-- owner override window: 24 hours;
-- veto threshold: 10% of supply in the current configuration.
+Перед использованием любой функции необходимо сверить:
 
-This does not mean that the contract independently reasons without external infrastructure. The AI Oracle requires a trusted external service or agent that signs and sends messages. Before autonomy is enabled, the project should define the trust model, data sources, monitoring, key rotation, and shutdown procedures.
+- адрес контракта;
+- сеть;
+- версию исходников;
+- build hash;
+- статус deployment;
+- соответствие ABI;
+- актуальные release gates.
 
-## 12. Buyback and Burn
+Mainnet не считается запущенным. Не следует использовать реальные средства до отдельного официального объявления о готовности.
 
-The buyback pool accumulates its configured share of fees. When the threshold is reached and the cooldown has elapsed, the master contract executes the current buyback path and updates burn and spending counters.
+## 12. Безопасность и управление рисками
 
-### Current implementation limitation
+Безопасность QUASAR должна обеспечиваться сочетанием:
 
-In the current QuasarMaster source, the buyback executes in two legs. The burn leg destroys `burnPercent` of the pool directly from the reserve. When a DeFi address is configured and `burnPercent` is below 100, the remaining share is delivered to the QuasarDeFi pool marked with a buyback payload; the pool credits the liquidity and atomically executes a real CPMM swap in the same transaction, returning the TON proceeds to the master, which forwards them to the treasury and reports them through `EventBuybackSwapped` and the `totalTonSpent` counter. With the default `burnPercent = 100` the program is a pure burn; setting a lower burn percentage through `SetBuybackConfig` enables the AMM leg.
+- тестирования контрактов;
+- проверки авторизации сообщений;
+- контроля TON bounce-сценариев;
+- защиты от повторного исполнения операций;
+- проверки арифметики и округлений;
+- анализа ABI и BOC;
+- контроля административных полномочий;
+- мониторинга состояния сети;
+- документированных процедур реагирования.
 
-## 13. Security and Risk Disclosure
+Пользователи должны учитывать возможность потери средств из-за ошибок смарт-контрактов, рыночной волатильности, недостаточной ликвидности, неверной конфигурации или действий привилегированных ролей.
 
-QUASAR is at a pre-testnet/mainnet stage and should not be used with significant funds until the following work is complete:
+До отдельного официального объявления QUASAR не следует считать готовым к использованию с реальными средствами в mainnet.
 
-- internal-review of the current Tolk contracts;
-- unit, integration, and property-based tests for fees, mint, burn, swaps, staking, claims, and vesting;
-- review of owner and AI Oracle permissions;
-- review of coins, basis-point arithmetic, and rounding;
-- review of TON bounce and reentrancy scenarios;
-- corrected and tested buyback semantics;
-- confirmed supply cap and final token allocation;
-- published contract addresses and build hashes;
-- emergency response procedures and event monitoring.
+## 13. Дорожная карта
 
-Repository tracking for this checklist lives in `docs/MAINNET_READINESS_CHECKLIST.md` and the linked GitHub issues/PRs. Publishing `docs/build-hashes.json` in CI covers only build-artifact hashes; deployment addresses still need a real published release once testnet/mainnet deployments exist.
+### Этап I — Техническая стабилизация
 
-Key user risks include:
+- согласование документации с исходным кодом;
+- завершение тестирования контрактов;
+- проверка критических сценариев;
+- согласование ABI и deployment-артефактов.
 
-- loss of funds from smart-contract defects;
-- QSR and TON price volatility;
-- impermanent loss for liquidity providers;
-- parameter changes by the owner or AI Oracle;
-- an insufficient rewards pool;
-- deployment errors or incorrect contract addresses;
-- legal and tax restrictions in the user's jurisdiction.
+### Этап II — Testnet
 
-## 14. Roadmap
+- проверка взаимодействия контрактов;
+- публичные тестовые сценарии;
+- тестирование обменов и ликвидности;
+- проверка staking и vesting;
+- проверка административных процедур;
+- сбор и публикация технических доказательств.
 
-### Phase 1 — Hardening
+### Этап III — Экосистема
 
-- resolve discrepancies between the README and the implementation;
-- define and enforce the supply model and token allocation;
-- add comprehensive contract tests;
+- улучшение Telegram Mini App;
+- расширение аналитики;
+- развитие интерфейсов управления;
+- улучшение мониторинга;
+- развитие документации для разработчиков.
 
-### Phase 2 — Testnet
+### Этап IV — Дальнейшее развитие
 
-- deploy the master and DeFi contracts on TON testnet;
-- validate TON Connect and deployment configuration;
-- run public swap, liquidity, staking, and claim scenarios;
-- publish addresses and reproducible build instructions.
+- расширение DeFi-инструментов;
+- улучшение автоматизации;
+- новые интеграции;
+- дополнительные механизмы управления;
+- исследование межсетевых возможностей.
 
-### Phase 3 — Launch
+Каждый этап зависит от фактического завершения предыдущих задач.
 
-- resolve all critical and high-severity findings;
-- define owner and oracle governance procedures;
-- conduct a controlled launch with limits;
-- consider mainnet only after the preceding steps are complete.
+## 14. Правовые положения
 
-### Phase 4 — Further Development
+Данный документ носит исключительно информационный и технический характер.
 
-- secure randomness;
-- full buyback integration with the DEX;
-- expanded analytics and governance;
-- possible cross-chain functionality after a separate security review.
+Он не является предложением приобрести токены, инвестиционной рекомендацией, обещанием доходности, гарантией ликвидности, гарантией сохранности средств или юридической и налоговой консультацией.
 
-## 15. Legal Status and Disclaimer
+Пользователь самостоятельно оценивает применимые законодательные и налоговые требования.
 
-QSR should not be described as a guaranteed investment product or as a promise of returns. Each user is responsible for evaluating technical, market, legal, and tax risks. Publishing the source code under the MIT License does not guarantee security, returns, network availability, or preservation of funds.
+## 15. Заключение
 
-## 16. Conclusion
+QUASAR представляет собой модульную DeFi-архитектуру для TON, объединяющую Jetton-инфраструктуру, обмен, ликвидность, staking, vesting, referral-механики и инструменты автоматизации.
 
-QUASAR proposes a modular TON DeFi architecture combining QSR, a constant-product pool, farming, staking, referrals, vesting, and a configurable AI Oracle. Its strength is the breadth of the on-chain model and the availability of an open technical foundation. Its most important pre-launch task is to bring the product claims, token economics, and actual implementation into one verifiable standard, then validate the result through internal review.
+Главная цель проекта — развитие проверяемой, расширяемой и понятной инфраструктуры, в которой технические возможности не смешиваются с неподтверждёнными обещаниями.
+
+**QUASAR — modular DeFi infrastructure built on TON.**
+
+---
+
+*Документ является проектной редакцией White Paper. Перед официальной публикацией необходимо сверить экономические параметры с точным release commit, уточнить распределение QSR и привести каждое описание функции в соответствие с фактически доступной версией протокола.*
