@@ -183,7 +183,7 @@ def check_repository(root: Path) -> list[Problem]:
                 )
                 continue
 
-            if not target.is_file():
+            if not target.exists():
                 problems.append(
                     Problem(
                         source.relative_to(root),
@@ -194,7 +194,7 @@ def check_repository(root: Path) -> list[Problem]:
                 )
                 continue
 
-            if fragment and target.suffix.lower() in {".md", ".markdown", ".html", ".htm"}:
+            if fragment and target.is_file() and target.suffix.lower() in {".md", ".markdown", ".html", ".htm"}:
                 if target not in anchor_cache:
                     anchor_cache[target] = _anchors(target)
                 anchors = anchor_cache[target]
