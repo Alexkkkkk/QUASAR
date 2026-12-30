@@ -52,9 +52,7 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
   // the workflow (protected paths, labels, author rules) belongs to other tests.
   const jqBlock = /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
   assert.ok(jqBlock, "auto-merge.yml must declare the $required status list");
-  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map(
-    (match) => match[1],
-  );
+  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 
   assert.deepEqual(
     [...workflowContexts].sort(),
@@ -69,8 +67,9 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     "utf8",
   );
 
-  const pullRequestEvents =
-    /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(workflow)?.[1];
+  const pullRequestEvents = /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(
+    workflow,
+  )?.[1];
   assert.ok(pullRequestEvents, "auto-merge must declare pull_request event types");
 
   for (const event of [
@@ -104,14 +103,8 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     workflow.includes("scripts/ai/merge_advisor.py"),
     "main AI merge layer must be retained",
   );
-  assert.ok(
-    workflow.includes("workflow_dispatch:"),
-    "manual dispatch must remain available",
-  );
-  assert.ok(
-    workflow.includes('cron: "*/15 * * * *"'),
-    "scheduled sweep must remain as fallback",
-  );
+  assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
   assert.ok(
     !/^\s*pull_request_target:/m.test(workflow),
     "privileged pull_request_target must never be configured",
