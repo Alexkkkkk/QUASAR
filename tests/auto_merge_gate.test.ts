@@ -52,7 +52,9 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
   // the workflow (protected paths, labels, author rules) belongs to other tests.
   const jqBlock = /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
   assert.ok(jqBlock, "auto-merge.yml must declare the $required status list");
-  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map(
+    (match) => match[1],
+  );
 
   assert.deepEqual(
     [...workflowContexts].sort(),
@@ -60,7 +62,6 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
     "auto-merge.yml required contexts must match the active main ruleset exactly",
   );
 });
-
 
 test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
   const workflow = await readFile(
