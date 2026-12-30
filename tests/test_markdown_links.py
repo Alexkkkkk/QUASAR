@@ -26,6 +26,10 @@ class MarkdownLinkCheckTests(unittest.TestCase):
         self.write("docs/guide.md", "# Setup\n")
         self.assertEqual(check_repository(self.root), [])
 
+    def test_same_file_anchor_is_supported(self) -> None:
+        self.write("README.md", "# Start\n[Jump](#start)\n")
+        self.assertEqual(check_repository(self.root), [])
+
     def test_missing_local_file_is_reported(self) -> None:
         self.write("README.md", "[Missing](docs/missing.md)\n")
         problems = check_repository(self.root)
@@ -64,6 +68,11 @@ class MarkdownLinkCheckTests(unittest.TestCase):
         )
         self.write("README.md", content)
         self.assertEqual(check_repository(self.root), [])
+
+    def test_repository_local_links_are_valid(self) -> None:
+        repository_root = Path(__file__).resolve().parents[1]
+        problems = check_repository(repository_root)
+        self.assertEqual(problems, [])
 
     def test_reference_links_are_checked(self) -> None:
         self.write(
