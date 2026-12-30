@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,92 +26,88 @@ function blockAfter(source: string, marker: string, closing: string): string {
   return rest.slice(0, end);
 }
 
-test("the sweep uses trusted triggers and accepts Dependabot logins", async () => {
+function runAdvisor(prJson: string, out: string, env = process.env): void {
+  const args = [
+    "scripts/ai/merge_advisor.py",
+    "--pr-json",
+    prJson,
+    "--owner",
+    "Alexkkkkk",
+    "--out",
+    out,
+  ];
+  execFileSync("python3", args, {
+    cwd: new URL("..", import.meta.url).pathname,
+    encoding: "utf8",
+    env,
+  });
+}
+
+test("trusted sweep triggers and Dependabot identities", async () => {
   const body = await workflow();
 
-  // workflow_run can expose a privileged workflow to untrusted workflow
-  // completion events. Keep only the trusted schedule.
-  assert.ok(
-    !body.includes("workflow_run:"),
-    "privileged workflow_run trigger must stay disabled",
-  );
-  assert.ok(
-    !body.includes("workflow_dispatch:"),
-    "manual dispatch must not select an untrusted ref",
-  );
-  assert.ok(body.includes("ref: main"), "the scheduled job must check out trusted main scripts");
-  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
-  assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
-
-  // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
-  assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
-  assert.ok(body.includes('"dependabot[bot]"'), "the REST spelling must stay accepted");
+  assert.ok(!body.includes("workflow_run:"), "no workflow_run trigger");
+  assert.ok(!body.includes("workflow_dispatch:"), "no manual dispatch");
+  assert.ok(body.includes("ref: main"), "checkout trusted main");
+  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "hourly sweep remains");
+  assert.ok(!body.includes("*/15 * * * *"), "no 15-minute sweep");
+  assert.ok(body.includes('"app/dependabot"'), "accept gh login");
+  assert.ok(body.includes('"dependabot[bot]"'), "accept REST login");
 });
 
-test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
+test("only CodeQL may finish NEUTRAL or SKIPPED", async () => {
   const body = await workflow();
   const gate = /as \$rollup \|[\s\S]*?\n\s*'\s*<<<"\$\{pr_json\}"\)/.exec(body)?.[0];
-  assert.ok(gate, "the required-context jq gate must exist");
+
+  assert.ok(gate, "required-context gate exists");
   assert.ok(
     gate.includes('"CodeQL"') && gate.includes("NEUTRAL"),
-    "CodeQL must be allowed to finish NEUTRAL",
+    "CodeQL neutral is allowed",
   );
-  const codeqlNeutral = gate.includes(
-    '.name == "CodeQL" and (.conclusion == "NEUTRAL" or .conclusion == "SKIPPED")',
+  assert.ok(
+    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(
+      gate,
+    ),
+    "only CodeQL relaxes",
   );
-  assert.ok(codeqlNeutral, "only CodeQL may relax to NEUTRAL/SKIPPED");
 });
 
-test("the AI layer runs on every swept PR and can only withhold", async () => {
+test("the advisor can only withhold", async () => {
   const body = await workflow();
 
-  assert.ok(body.includes("python3 scripts/ai/merge_advisor.py"), "the advisor must be invoked");
-  assert.ok(body.includes("--human-override"), "the owner override must be wired");
-  assert.ok(body.includes('"ai-merge-ok"'), "the override label must be `ai-merge-ok`");
+  assert.ok(body.includes("python3 scripts/ai/merge_advisor.py"), "advisor is invoked");
+  assert.ok(body.includes("--human-override"), "owner override is wired");
+  assert.ok(body.includes('"ai-merge-ok"'), "override label is wired");
 
   const withhold = body.indexOf('if [[ "${advisor_decision}" != "SWEEP" ]]');
   const arm = body.indexOf("--auto --squash");
-  assert.ok(withhold > 0, "the HOLD branch must exist");
-  assert.ok(arm > withhold, "the HOLD branch must be evaluated before arming auto-merge");
-  assert.ok(
-    body.includes("continue"),
-    "a HOLD must skip the pull request rather than arm the queue",
-  );
+  assert.ok(withhold > 0 && arm > withhold, "HOLD precedes auto-merge");
+  assert.ok(body.includes("continue"), "HOLD skips the PR");
 
-  // The advisor is a veto only: it never touches git or the merge API.
   const advisor = await readFile(ADVISOR, "utf8");
-  assert.ok(!advisor.includes("gh pr merge"), "the advisor must never merge anything");
-  assert.ok(!advisor.includes("subprocess"), "the advisor must not shell out");
+  assert.ok(!advisor.includes("gh pr merge"), "advisor never merges");
+  assert.ok(!advisor.includes("subprocess"), "advisor never shells out");
 });
 
-test("protected paths are identical in the sweep and in the advisor", async () => {
+test("protected paths match in workflow and advisor", async () => {
   const body = await workflow();
   const advisor = await readFile(ADVISOR, "utf8");
-
   const workflowPrefixes = quoted(blockAfter(body, "protected_prefixes = (", ")"));
   const advisorPrefixes = quoted(blockAfter(advisor, "PROTECTED_PREFIXES = (", ")"));
 
-  assert.ok(workflowPrefixes.includes("scripts/ai/"), "AI merge advisor code must be protected");
-  assert.deepEqual(
-    workflowPrefixes,
-    advisorPrefixes,
-    "the advisor's protected prefixes must mirror the workflow exactly",
-  );
+  assert.ok(workflowPrefixes.includes("scripts/ai/"), "AI advisor path is protected");
+  assert.deepEqual(workflowPrefixes, advisorPrefixes);
 
   const workflowExact = quoted(blockAfter(body, "protected_exact = {", "}"));
   const advisorExact = quoted(blockAfter(advisor, "PROTECTED_EXACT = frozenset(", "\n)"));
-  assert.deepEqual(
-    workflowExact,
-    advisorExact,
-    "the advisor's protected file list must mirror the workflow exactly",
-  );
+  assert.deepEqual(workflowExact, advisorExact);
 });
 
-test("the advisor CLI withholds a protected path without an API key", (t) => {
+test("protected paths produce a deterministic HOLD without an API key", (t) => {
   try {
     execFileSync("python3", ["--version"], { encoding: "utf8" });
   } catch {
-    t.skip("python3 is not available in this environment");
+    t.skip("python3 is not available");
     return;
   }
 
@@ -131,11 +127,7 @@ test("the advisor CLI withholds a protected path without an API key", (t) => {
     }),
   );
 
-  execFileSync(
-    "python3",
-    ["scripts/ai/merge_advisor.py", "--pr-json", prJson, "--owner", "Alexkkkkk", "--out", out],
-    { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" },
-  );
+  runAdvisor(prJson, out);
 
   const verdict = JSON.parse(readFileSync(out, "utf8")) as {
     decision: string;
@@ -144,17 +136,14 @@ test("the advisor CLI withholds a protected path without an API key", (t) => {
   };
   assert.equal(verdict.decision, "HOLD");
   assert.equal(verdict.engine, "deterministic");
-  assert.ok(
-    verdict.reasons.some((reason) => reason.includes("protected path changed")),
-    "the veto must name the offending path",
-  );
+  assert.ok(verdict.reasons.some((reason) => reason.includes("protected path changed")));
 });
 
-test("the advisor falls back when the provider is unavailable", (t) => {
+test("provider absence uses the deterministic fallback", (t) => {
   try {
     execFileSync("python3", ["--version"], { encoding: "utf8" });
   } catch {
-    t.skip("python3 is not available in this environment");
+    t.skip("python3 is not available");
     return;
   }
 
@@ -165,7 +154,7 @@ test("the advisor falls back when the provider is unavailable", (t) => {
     prJson,
     JSON.stringify({
       number: 4243,
-      title: "chore(deps-dapp): bump vite from 8.4.2 to 8.4.5 in /integrations/minter-tasks",
+      title: "chore(deps-dapp): bump vite from 8.4.2 to 8.4.5",
       author: { login: "app/dependabot" },
       labels: [{ name: "automerge" }],
       files: [
@@ -178,17 +167,12 @@ test("the advisor falls back when the provider is unavailable", (t) => {
     }),
   );
 
-  execFileSync(
-    "python3",
-    ["scripts/ai/merge_advisor.py", "--pr-json", prJson, "--owner", "Alexkkkkk", "--out", out],
-    {
-      cwd: new URL("..", import.meta.url).pathname,
-      encoding: "utf8",
-      env: { ...process.env, GROQ_API_KEY: "" },
-    },
-  );
+  runAdvisor(prJson, out, { ...process.env, GROQ_API_KEY: "" });
 
-  const verdict = JSON.parse(readFileSync(out, "utf8")) as { decision: string; engine: string };
+  const verdict = JSON.parse(readFileSync(out, "utf8")) as {
+    decision: string;
+    engine: string;
+  };
   assert.equal(verdict.engine, "deterministic-fallback");
-  assert.equal(verdict.decision, "SWEEP", "an unavailable provider must not deadlock the queue");
+  assert.equal(verdict.decision, "SWEEP");
 });
