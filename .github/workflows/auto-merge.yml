@@ -20,8 +20,12 @@ on:
     workflows:
       - "QUASAR CI"
       - "QUASAR Tests"
+      - "QUASAR AI review"
     types:
       - completed
+  # AI review is an advisory signal that wakes the sweep; deterministic required
+  # checks, ownership, labels, and protected-path rules remain the only merge gates.
+  # The workflow_run handler reads PR metadata/checks only and never consumes AI artifacts.
   # Also catch external check providers (for example, app-owned decision checks).
   # GitHub suppresses this event for check runs created by Actions itself.
   check_run:
