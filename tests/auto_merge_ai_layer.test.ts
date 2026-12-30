@@ -162,7 +162,13 @@ test("the advisor CLI degrades to the deterministic verdict when the provider is
       title: "chore(deps-dapp): bump vite from 8.4.2 to 8.4.5 in /integrations/minter-tasks",
       author: { login: "app/dependabot" },
       labels: [{ name: "automerge" }],
-      files: [{ path: "integrations/minter-tasks/package-lock.json", additions: 4, deletions: 4 }],
+      files: [
+        {
+          path: "integrations/minter-tasks/package-lock.json",
+          additions: 4,
+          deletions: 4,
+        },
+      ],
     }),
   );
 
@@ -178,5 +184,9 @@ test("the advisor CLI degrades to the deterministic verdict when the provider is
 
   const verdict = JSON.parse(readFileSync(out, "utf8")) as { decision: string; engine: string };
   assert.equal(verdict.engine, "deterministic-fallback");
-  assert.equal(verdict.decision, "SWEEP", "an unavailable provider must not deadlock the queue");
+  assert.equal(
+    verdict.decision,
+    "SWEEP",
+    "an unavailable provider must not deadlock the queue",
+  );
 });
