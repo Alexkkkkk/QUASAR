@@ -116,7 +116,7 @@ def render() -> str:
     codes = code_hashes()
     deploy = deployment()
     lines = [
-        "# Gate 16 — пакет для независимого аудита",
+        "# Gate 16 — архивный пакет (внешний аудит снят владельцем)",
         "",
         "> Сгенерировано `scripts/build_audit_pack.py --write`. Это архивный индекс,",
         "> а не аудит и не активный release gate. Внешний независимый аудит",
