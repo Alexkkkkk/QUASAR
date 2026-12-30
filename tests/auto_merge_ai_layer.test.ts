@@ -47,10 +47,13 @@ test("trusted sweep triggers and Dependabot identities", async () => {
   const body = await workflow();
 
   assert.ok(!body.includes("workflow_run:"), "no workflow_run trigger");
-  assert.ok(!body.includes("workflow_dispatch:"), "no manual dispatch");
+  assert.ok(!body.includes("pull_request_target:"), "no privileged pull_request_target");
   assert.ok(body.includes("ref: main"), "checkout trusted main");
-  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "hourly sweep remains");
-  assert.ok(!body.includes("*/15 * * * *"), "no 15-minute sweep");
+  assert.ok(/cron:\s*"\*\/15 \* \* \* \*"/.test(body), "recovery sweep remains on schedule");
+  assert.ok(
+    body.includes("github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'"),
+    "manual dispatch is limited to the protected default branch",
+  );
   assert.ok(body.includes('"app/dependabot"'), "accept gh login");
   assert.ok(body.includes('"dependabot[bot]"'), "accept REST login");
 });
