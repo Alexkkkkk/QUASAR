@@ -14,6 +14,19 @@ on:
       - ready_for_review
       - labeled
       - unlabeled
+  # Re-evaluate the complete required-check rollup when the two CI workflows finish.
+  # The sweep only reads PR metadata/checks; it never checks out or executes PR code.
+  workflow_run:
+    workflows:
+      - "QUASAR CI"
+      - "QUASAR Tests"
+    types:
+      - completed
+  # Also catch external check providers (for example, app-owned decision checks).
+  # GitHub suppresses this event for check runs created by Actions itself.
+  check_run:
+    types:
+      - completed
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
