@@ -27,25 +27,25 @@ function blockAfter(source: string, marker: string, closing: string): string {
 }
 
 test("the sweep uses trusted triggers and accepts Dependabot logins", async () => {
-    const body = await workflow();
+  const body = await workflow();
 
-    // workflow_run can expose a privileged workflow to untrusted workflow
-    // completion events. Keep only the trusted schedule.
-    assert.ok(
-      !body.includes("workflow_run:"),
-      "privileged workflow_run trigger must stay disabled",
-    );
-    assert.ok(
-      !body.includes("workflow_dispatch:"),
-      "manual dispatch must not select an untrusted ref",
-    );
-    assert.ok(body.includes("ref: main"), "the scheduled job must check out trusted main scripts");
-    assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
-    assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
+  // workflow_run can expose a privileged workflow to untrusted workflow
+  // completion events. Keep only the trusted schedule.
+  assert.ok(
+    !body.includes("workflow_run:"),
+    "privileged workflow_run trigger must stay disabled",
+  );
+  assert.ok(
+    !body.includes("workflow_dispatch:"),
+    "manual dispatch must not select an untrusted ref",
+  );
+  assert.ok(body.includes("ref: main"), "the scheduled job must check out trusted main scripts");
+  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
+  assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
 
-    // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
-    assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
-    assert.ok(body.includes('"dependabot[bot]"'), "the REST spelling must stay accepted");
+  // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
+  assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
+  assert.ok(body.includes('"dependabot[bot]"'), "the REST spelling must stay accepted");
 });
 
 test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
