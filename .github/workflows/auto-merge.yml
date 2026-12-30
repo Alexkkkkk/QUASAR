@@ -3,7 +3,7 @@ name: QUASAR auto-merge
 # GitHub's native auto-merge performs the actual merge only after every
 # required check on protected main is green. Draft PRs are promoted only after
 # their complete check rollup has finished without failures. This workflow
-# intentionally avoids pull_request_target.
+# intentionally avoids pull_request_target and never executes PR code.
 #
 # Two layers decide whether a pull request enters that queue:
 #   1. deterministic rules (trusted author, protected paths, SemVer major,
@@ -13,12 +13,26 @@ name: QUASAR auto-merge
 #      owner lifts it with the `ai-merge-ok` label. If the provider is down the
 #      deterministic verdict stands, so an API outage can never deadlock the
 #      queue.
+# The AI merge layer is veto-only; deterministic rules remain the merge authority.
 
 on:
-  # Schedule is the only trigger. Re-run a scheduled run for manual recovery;
-  # workflow_dispatch can select an untrusted branch ref for privileged code.
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - labeled
+      - unlabeled
+  # Re-evaluate for external check providers. Actions-owned checks do not emit
+  # check_run events; the schedule remains a recovery fallback.
+  check_run:
+    types:
+      - completed
+  # Manual recovery is accepted only from the protected default branch.
+  workflow_dispatch:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: read
@@ -30,6 +44,7 @@ concurrency:
 
 jobs:
   sweep:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

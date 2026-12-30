@@ -60,3 +60,53 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
     "auto-merge.yml required contexts must match the active main ruleset exactly",
   );
 });
+
+test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
+    "utf8",
+  );
+
+  const pullRequestEvents = /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(
+    workflow,
+  )?.[1];
+  assert.ok(pullRequestEvents, "auto-merge must declare pull_request event types");
+
+  for (const event of [
+    "opened",
+    "synchronize",
+    "reopened",
+    "ready_for_review",
+    "labeled",
+    "unlabeled",
+  ]) {
+    assert.match(
+      pullRequestEvents,
+      new RegExp(`- ${event}\\b`),
+      `missing pull_request event: ${event}`,
+    );
+  }
+
+  assert.ok(
+    !/^\s*workflow_run:/m.test(workflow),
+    "privileged workflow_run trigger must not be used",
+  );
+  assert.ok(
+    workflow.includes("check_run:\n    types:\n      - completed"),
+    "external check providers must trigger a re-evaluation",
+  );
+  assert.ok(
+    workflow.includes("AI merge layer is veto-only"),
+    "AI may veto but cannot grant merge authority",
+  );
+  assert.ok(
+    workflow.includes("scripts/ai/merge_advisor.py"),
+    "main AI merge layer must be retained",
+  );
+  assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
+  assert.ok(
+    !/^\s*pull_request_target:/m.test(workflow),
+    "privileged pull_request_target must never be configured",
+  );
+});
