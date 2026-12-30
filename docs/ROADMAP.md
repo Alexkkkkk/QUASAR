@@ -36,7 +36,7 @@
 - закрепить версии Node.js, npm, Python и Acton;
 - обеспечить чистую установку и повторяемую сборку;
 - сверять compiler-derived ABI, wrappers, BOC и code hashes;
-- публиковать единый статус компонентов: source / built / tested / testnet-active / verified;
+- публиковать единый статус компонентов: source / built / tested / testnet-active / verified; статус ведётся в [`COMPONENT_STATUS.md`](COMPONENT_STATUS.md) (машинный источник — `docs/component-status.json`);
 - связать README, White Paper, release gates и deployment evidence;
 - добавить автоматическую проверку ссылок и актуальности документации.
 

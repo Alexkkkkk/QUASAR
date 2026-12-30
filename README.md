@@ -52,6 +52,7 @@ QUASAR — набор контрактов и инструментов для э
 | Остальные Tolk targets | On-chain deployment не подтверждён |
 | Независимый аудит текущего Tolk-релиза | Не проводился; владелец не планирует его и снял как release-gate |
 | Release gates | Ведутся в [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
+| Статус компонентов | Единый реестр source / built / tested / testnet-active / verified — [`docs/COMPONENT_STATUS.md`](docs/COMPONENT_STATUS.md) |
 
 Сборка, тесты, CI и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Testnet evidence не является подтверждением готовности к mainnet.
 
@@ -187,6 +188,7 @@ Staking, vesting и referral targets не подтверждены в testnet. �
 ## Документация
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — продуктовая и техническая дорожная карта с измеримыми критериями этапов.
+- [`docs/COMPONENT_STATUS.md`](docs/COMPONENT_STATUS.md) — единый реестр статуса компонентов и deployment evidence (генерируется из `docs/component-status.json`).
 - [`WHITEPAPER.md`](WHITEPAPER.md) — техническое описание проекта.
 - [`CHANGELOG.md`](CHANGELOG.md) — история изменений.
 - [`tolk/README.md`](tolk/README.md) — детали Acton/Tolk build pipeline.
