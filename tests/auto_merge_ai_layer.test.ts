@@ -45,7 +45,7 @@ test(
       body.includes("ref: main"),
       "the scheduled job must check out trusted main scripts",
     );
-    assert.ok(/cron:\s*"7 \\* \\* \\* \\*"/.test(body), "an hourly sweep must remain");
+    assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
     assert.ok(
       !body.includes("*/15 * * * *"),
       "the throttled 15-minute cron must be gone",
