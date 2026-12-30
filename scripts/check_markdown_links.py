@@ -136,7 +136,12 @@ def _is_external(destination: str) -> bool:
 
 def _resolve_target(source: Path, raw_path: str, root: Path) -> Path:
     decoded = unquote(raw_path)
-    target = root / decoded.lstrip("/") if decoded.startswith("/") else source.parent / decoded
+    if not decoded:
+        target = source
+    elif decoded.startswith("/"):
+        target = root / decoded.lstrip("/")
+    else:
+        target = source.parent / decoded
     target = target.resolve()
 
     try:
