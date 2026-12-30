@@ -41,15 +41,9 @@ test(
       !body.includes("workflow_dispatch:"),
       "manual dispatch must not select an untrusted ref",
     );
-    assert.ok(
-      body.includes("ref: main"),
-      "the scheduled job must check out trusted main scripts",
-    );
+    assert.ok(body.includes("ref: main"), "the scheduled job must check out trusted main scripts");
     assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
-    assert.ok(
-      !body.includes("*/15 * * * *"),
-      "the throttled 15-minute cron must be gone",
-    );
+    assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
 
     // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
     assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
@@ -199,9 +193,5 @@ test("the advisor falls back when the provider is unavailable", (t) => {
 
   const verdict = JSON.parse(readFileSync(out, "utf8")) as { decision: string; engine: string };
   assert.equal(verdict.engine, "deterministic-fallback");
-  assert.equal(
-    verdict.decision,
-    "SWEEP",
-    "an unavailable provider must not deadlock the queue",
-  );
+  assert.equal(verdict.decision, "SWEEP", "an unavailable provider must not deadlock the queue");
 });
