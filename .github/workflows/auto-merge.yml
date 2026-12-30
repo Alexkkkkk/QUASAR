@@ -16,14 +16,10 @@ name: QUASAR auto-merge
 
 on:
   workflow_dispatch:
-  # Primary trigger: sweep as soon as a CI run finishes. The previous
-  # 15-minute cron was throttled by GitHub down to two or three runs per day, so
-  # Dependabot PRs sat here un-armed until they fell behind main.
-  workflow_run:
-    workflows: ["QUASAR CI"]
-    types: [completed]
+  # Avoid workflow_run: it grants a privileged workflow a path from another
+  # workflow's completion event. A bounded hourly sweep plus manual dispatch
+  # keeps the merge job on trusted triggers only.
   schedule:
-    # Hourly safety net only; the event trigger above is the primary path.
     - cron: "7 * * * *"
 
 permissions:
