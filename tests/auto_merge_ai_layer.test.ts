@@ -65,7 +65,9 @@ test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
     "CodeQL must be allowed to finish NEUTRAL",
   );
   assert.ok(
-    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(gate),
+    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(
+      gate,
+    ),
     "only CodeQL may relax to NEUTRAL/SKIPPED",
   );
 });
