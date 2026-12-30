@@ -15,6 +15,11 @@
 
 ### Changed
 
+- `scripts/build_manifest.ts` gained a fail-closed `--verify` mode: it recomputes
+  `manifestSha256`, re-hashes every recorded artifact, refuses missing or modified
+  entries and rejects secret-like paths; the shared checks workflow now generates,
+  verifies and uploads `docs/release-manifest.json` for every successful build.
+
 - `deploy-testnet.yml` now requires an explicit `owner_address`, restricts
   `broadcast=true` to an in-workflow branch allowlist, and verifies the deployer
   balance before opening the wallet.
