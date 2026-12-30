@@ -87,7 +87,7 @@ GROQ_API_KEY=... python3 scripts/ai/merge_advisor.py \
 
 | Переменная | Назначение |
 | --- | --- |
-| `GROQ_API_KEY` | ключ провайдера (объявлен в `workflow_call.secrets`, `secrets: inherit` запрещён) |
+| `GROQ_API_KEY` | секрет репозитория в Settings → Secrets and variables → Actions; значение не выводится в логи |
 | `AI_MERGE_MODEL` | модель, по умолчанию `openai/gpt-oss-120b` |
 
 ## Тесты
