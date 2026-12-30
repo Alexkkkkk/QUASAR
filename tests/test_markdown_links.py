@@ -72,6 +72,7 @@ class MarkdownLinkCheckTests(unittest.TestCase):
     def test_repository_local_links_are_valid(self) -> None:
         repository_root = Path(__file__).resolve().parents[1]
         problems = check_repository(repository_root)
+        self.maxDiff = None
         self.assertEqual(problems, [])
 
     def test_reference_links_are_checked(self) -> None:
