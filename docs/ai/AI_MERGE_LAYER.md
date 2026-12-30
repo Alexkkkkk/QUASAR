@@ -94,9 +94,10 @@ GROQ_API_KEY=... python3 scripts/ai/merge_advisor.py \
 
 - `tests/test_ai_merge_advisor.py` — 19 модульных тестов: префильтр, вето,
   порог уверенности, строгая схема, деградация, override, границы патча;
-- `tests/auto_merge_ai_layer.test.ts` — связка: событийный триггер, оба логина
-  Dependabot, послабление для `NEUTRAL` CodeQL, «вето только запрещает»,
-  совпадение списков защищённых путей в workflow и в советнике, плюс два
+- `tests/auto_merge_ai_layer.test.ts` — связка: безопасные scheduled/manual-триггеры
+  (без привилегированного `workflow_run`), оба логина Dependabot, послабление для
+  `NEUTRAL` CodeQL, «вето только запрещает», совпадение списков защищённых путей,
+  плюс два
   end-to-end запуска CLI (вето по защищённому пути и деградация без ключа).
 
 ## Почему это появилось
