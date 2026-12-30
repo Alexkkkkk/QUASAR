@@ -61,6 +61,8 @@ class GatePackTest(unittest.TestCase):
         self.assertIn("scripts/build_audit_pack.py", text)
         self.assertIn("архивный индекс", text)
         self.assertIn("а не аудит", text)
+        generator = (ROOT / "scripts/build_audit_pack.py").read_text(encoding="utf-8")
+        self.assertIn("# Gate 16 — архивный пакет", generator)
 
     def test_runbook_covers_every_monitor(self) -> None:
         config = json.loads(
