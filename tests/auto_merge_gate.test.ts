@@ -68,7 +68,8 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     "utf8",
   );
 
-  const pullRequestEvents = /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(workflow)?.[1];
+  const pullRequestEvents =
+    /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(workflow)?.[1];
   assert.ok(pullRequestEvents, "auto-merge must declare pull_request event types");
 
   for (const event of [
@@ -79,14 +80,39 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     "labeled",
     "unlabeled",
   ]) {
-    assert.match(pullRequestEvents, new RegExp(`- ${event}\\b`), `missing pull_request event: ${event}`);
+    assert.match(
+      pullRequestEvents,
+      new RegExp(`- ${event}\\b`),
+      `missing pull_request event: ${event}`,
+    );
   }
 
-  assert.ok(!/^\s*workflow_run:/m.test(workflow), "privileged workflow_run trigger must not be used");
-  assert.ok(workflow.includes("check_run:\n    types:\n      - completed"), "external check providers must trigger a re-evaluation");
-  assert.ok(workflow.includes("AI merge layer is veto-only"), "AI may veto but cannot grant merge authority");
-  assert.ok(workflow.includes("scripts/ai/merge_advisor.py"), "main AI merge layer must be retained");
-  assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
-  assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
-  assert.ok(!/^\s*pull_request_target:/m.test(workflow), "privileged pull_request_target must never be configured");
+  assert.ok(
+    !/^\s*workflow_run:/m.test(workflow),
+    "privileged workflow_run trigger must not be used",
+  );
+  assert.ok(
+    workflow.includes("check_run:\n    types:\n      - completed"),
+    "external check providers must trigger a re-evaluation",
+  );
+  assert.ok(
+    workflow.includes("AI merge layer is veto-only"),
+    "AI may veto but cannot grant merge authority",
+  );
+  assert.ok(
+    workflow.includes("scripts/ai/merge_advisor.py"),
+    "main AI merge layer must be retained",
+  );
+  assert.ok(
+    workflow.includes("workflow_dispatch:"),
+    "manual dispatch must remain available",
+  );
+  assert.ok(
+    workflow.includes('cron: "*/15 * * * *"'),
+    "scheduled sweep must remain as fallback",
+  );
+  assert.ok(
+    !/^\s*pull_request_target:/m.test(workflow),
+    "privileged pull_request_target must never be configured",
+  );
 });
