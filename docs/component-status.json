@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "title": "QUASAR component status registry",
+  "note": "Единственный машиночитаемый источник статуса компонентов. Записи подтверждаются только файлами репозитория и опубликованным evidence; всё неподтверждённое помечено UNKNOWN. Реестр не является аудитом, security sign-off или разрешением на deployment.",
+  "statusValues": ["CONFIRMED", "UNKNOWN"],
+  "statusOrder": ["source", "built", "tested", "testnet-active", "verified"],
+  "statusMeaning": {
+    "source": "исходник контракта присутствует в репозитории",
+    "built": "BOC/ABI артефакт присутствует в docs/build-hashes.json для этого коммита",
+    "tested": "Acton-сьюит компонента присутствует в tolk/tests",
+    "testnet-active": "опубликованный адрес подтверждён on-chain evidence в этом реестре",
+    "verified": "независимая проверка кода и хранилища третьей стороной"
+  },
+  "defaults": {
+    "owner": "Alexkkkkk",
+    "network": "testnet"
+  },
+  "components": [
+    {
+      "id": "QuasarMasterCore",
+      "role": "Утверждённый целевой master-контракт (immutable Core); legacy QuasarMaster не является заменой.",
+      "source": "tolk/contracts/QuasarMasterCore.tolk",
+      "abi": "docs/abi/quasar-master-core.json",
+      "boc": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
+      "test": "tolk/tests/quasar-master-core.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "CONFIRMED",
+        "verified": "UNKNOWN"
+      },
+      "deployment": {
+        "network": "testnet",
+        "address": "kQBZDPZVrc8XwnA3DgKFFU50Paykx9jDduNP2rfV2e7lH5ei",
+        "contractName": "QuasarMasterCore",
+        "codeHash": "7fc8b03643b5b9f4334cc3da5eb1a21502b8b0d3d0a0d3195272315f708c262c",
+        "codeHashMethod": "Cell.hash() representation hash корневой ячейки",
+        "stateInitRef": null,
+        "txHash": null,
+        "observedAt": "2026-12-11",
+        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
+      },
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "Активационная транзакция не опубликована в deployment.json: адрес подтверждён account-state снимком, а не историей первого деплоя."
+      ]
+    },
+    {
+      "id": "QuasarWallet",
+      "role": "Jetton wallet QSR (TEP-74).",
+      "source": "tolk/contracts/QuasarWallet.tolk",
+      "abi": "docs/abi/quasar-wallet.json",
+      "boc": "tolk/build/synchronized/boc/QuasarWallet.boc",
+      "test": "tolk/tests/wallet-jetton.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "CONFIRMED",
+        "verified": "UNKNOWN"
+      },
+      "deployment": {
+        "network": "testnet",
+        "address": "kQDKfcPIaOutJMWjFDKoAJTErImrqk6ThiPAvvzRnUhCeCFe",
+        "contractName": "QuasarWallet",
+        "codeHash": "bde5394992fb6e8ac9f4421d6e08c046d89ca0ed6cb0bffdd21c130c832de428",
+        "codeHashMethod": "Cell.hash() representation hash корневой ячейки",
+        "stateInitRef": null,
+        "txHash": null,
+        "observedAt": "2026-12-11",
+        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
+      },
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "Активность подтверждена только snapshot от 2026-12-11; транзакция активации не записана, поэтому адрес намеренно не публикуется в website/deployment.json."
+      ]
+    },
+    {
+      "id": "QuasarDeFi",
+      "role": "CPMM-пул QSR/TON и связанные DeFi-операции.",
+      "source": "tolk/contracts/QuasarDeFi.tolk",
+      "abi": "docs/abi/quasar-defi.json",
+      "boc": "tolk/build/synchronized/boc/QuasarDeFi.boc",
+      "test": "tolk/tests/quasar-defi.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "CONFIRMED",
+        "verified": "UNKNOWN"
+      },
+      "deployment": {
+        "network": "testnet",
+        "address": "kQBnQGMJDtODvaY1FLDIFkzIBhfs34aEH33KmvRrebFhtUsY",
+        "contractName": "QuasarDeFi",
+        "codeHash": "052567918dc0228048a18756f5122b2764792f520955ee9836d424b2a177747b",
+        "codeHashMethod": "Cell.hash() representation hash корневой ячейки",
+        "stateInitRef": null,
+        "txHash": "3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e",
+        "observedAt": "2026-12-09T04:07:59Z",
+        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
+      },
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": []
+    },
+    {
+      "id": "QuasarAdminTimelock",
+      "role": "Административный timelock (единственный путь админ-изменений).",
+      "source": "tolk/contracts/QuasarAdminTimelock.tolk",
+      "abi": "docs/abi/quasar-admin-timelock.json",
+      "boc": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
+      "test": "tolk/tests/admin-timelock.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "CONFIRMED",
+        "verified": "UNKNOWN"
+      },
+      "deployment": {
+        "network": "testnet",
+        "address": "kQAXQgR7zYxsyKEtIxVJrb8n9XE6zlv7e78s5cbfu4VTbSae",
+        "contractName": "QuasarAdminTimelock",
+        "codeHash": "3dd37598e69fe82b5d74e74cd5208bb3a3342a5a5980fde76441ee2befe17140",
+        "codeHashMethod": "Cell.hash() representation hash корневой ячейки",
+        "stateInitRef": null,
+        "txHash": "6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f",
+        "observedAt": "2026-12-09T04:08:31Z",
+        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
+      },
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "get_min_delay() = 259200 секунд наблюдался в snapshot; изменение задержки этим реестром не подтверждается."
+      ]
+    },
+    {
+      "id": "QuasarMaster",
+      "role": "Legacy master поколения Tact-совместимости; не является утверждённой целью деплоя.",
+      "source": "tolk/contracts/QuasarMaster.tolk",
+      "abi": "docs/abi/quasar-master.json",
+      "boc": "tolk/build/synchronized/boc/QuasarMaster.boc",
+      "test": "tolk/tests/quasar-master.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "On-chain deployment не подтверждён; см. docs/CORE_VS_LEGACY_MIGRATION.md."
+      ]
+    },
+    {
+      "id": "QuasarStakingModule",
+      "role": "Модуль staking вокруг неизменного Core; выключен до owner-конфигурации.",
+      "source": "tolk/contracts/QuasarStakingModule.tolk",
+      "abi": "docs/abi/quasar-staking-module.json",
+      "boc": "tolk/build/synchronized/boc/QuasarStakingModule.boc",
+      "test": "tolk/tests/quasar-staking-module.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "Параметры (QSR master, lock duration, reward rate) не заданы; модуль выключен по умолчанию."
+      ]
+    },
+    {
+      "id": "QuasarVestingModule",
+      "role": "Модуль vesting вокруг неизменного Core.",
+      "source": "tolk/contracts/QuasarVestingModule.tolk",
+      "abi": "docs/abi/quasar-vesting-module.json",
+      "boc": "tolk/build/synchronized/boc/QuasarVestingModule.boc",
+      "test": "tolk/tests/quasar-vesting-module.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "Расписание создаётся только из ранее профинансированного sponsor balance."
+      ]
+    },
+    {
+      "id": "QuasarReferralModule",
+      "role": "Модуль одноуровневых реферальных начислений.",
+      "source": "tolk/contracts/QuasarReferralModule.tolk",
+      "abi": "docs/abi/quasar-referral-module.json",
+      "boc": "tolk/build/synchronized/boc/QuasarReferralModule.boc",
+      "test": "tolk/tests/quasar-referral-module.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "Требует trusted qualifier; выплаты ограничены отдельно профинансированным cap."
+      ]
+    },
+    {
+      "id": "QuasarAIOracle",
+      "role": "Изолированный on-chain AI attestation oracle (Ed25519-подписанные решения).",
+      "source": "tolk/contracts/QuasarAIOracle.tolk",
+      "abi": "docs/abi/quasar-ai-oracle.json",
+      "boc": "tolk/build/synchronized/boc/QuasarAIOracle.boc",
+      "test": "tolk/tests/quasar-ai-oracle.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": [
+        "AI не получает ключи и не может двигать средства: путь ограничен aiEnabled и ролью oracle в Core."
+      ]
+    },
+    {
+      "id": "QuasarHealthRegistry",
+      "role": "Реестр наблюдаемости здоровья протокола.",
+      "source": "tolk/contracts/QuasarHealthRegistry.tolk",
+      "abi": "docs/abi/quasar-health-registry.json",
+      "boc": "tolk/build/synchronized/boc/QuasarHealthRegistry.boc",
+      "test": "tolk/tests/quasar-health-registry.test.tolk",
+      "statuses": {
+        "source": "CONFIRMED",
+        "built": "CONFIRMED",
+        "tested": "CONFIRMED",
+        "testnet-active": "UNKNOWN",
+        "verified": "UNKNOWN"
+      },
+      "deployment": null,
+      "owner": "Alexkkkkk",
+      "reviewBy": "2027-03-31",
+      "limits": []
+    }
+  ]
+}
