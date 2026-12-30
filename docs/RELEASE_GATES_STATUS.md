@@ -8,6 +8,8 @@ HUMAN-REQUIRED** (with the owner and the action required). A gate marked
 CLOSED here means "the repository-side preparation is done and reproducible";
 it never substitutes a human signature or an on-chain fact.
 
+> **Decision clarification (2026-12-30):** Issue #399 contains an earlier checklist that listed a third-party audit as a mainnet blocker. The current owner policy is recorded in Gate 16 below: the external audit was waived as a release prerequisite and has not been performed. This waiver is not an audit, security assurance, or evidence that the contracts are safe. Gates 3, 4, 6, 8, 11, 13 and 17 remain independently open/required as stated here; the mainnet status remains **NO-GO**. The historical issue description must not be read as evidence that an audit occurred or as overriding the current gate register.
+
 ## Status table
 
 | # | Gate | Status | Evidence / Required action | Owner |
