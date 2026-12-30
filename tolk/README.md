@@ -19,6 +19,7 @@
 ```sh
 acton --version             # должен вывести acton 1.2.1
 python3 --version           # Python 3.11 или новее
+npm --version               # должен совпадать с packageManager в package.json
 python3 -m pip install -r requirements.txt
 ```
 
