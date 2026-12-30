@@ -10,6 +10,12 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname0(), "..");
 const outArg = process.argv.includes("--write");
 const outputPath = join(root, "docs", "release-manifest.json");
+const verifyIdx = process.argv.indexOf("--verify");
+const verifyTarget =
+  verifyIdx === -1 ? null : (process.argv[verifyIdx + 1] ?? "docs/release-manifest.json");
+// Entries that must never be published: dotfiles with secrets and obvious key material.
+const FORBIDDEN_ENTRY =
+  /(^|\/)\.env(?!\.example)|mnemonic|privkey|private[-_]?key|seed[-_]?phrase/i;
 
 function dirname0(): string {
   return fileURLToPath(new URL(".", import.meta.url));
@@ -103,7 +109,67 @@ function gitDirty(): boolean {
   }
 }
 
+async function verifyManifest(target: string): Promise<{ ok: boolean; problems: string[] }> {
+  const problems: string[] = [];
+  const rel = relative(root, resolve(root, target)).replaceAll("\\", "/");
+  let raw: string;
+  try {
+    raw = await readFile(resolve(root, target), "utf8");
+  } catch {
+    return { ok: false, problems: [`manifest not found: ${rel}`] };
+  }
+  let parsed: Manifest;
+  try {
+    parsed = JSON.parse(raw) as Manifest;
+  } catch {
+    return { ok: false, problems: [`manifest is not valid JSON: ${rel}`] };
+  }
+  if (parsed.kind !== "quasar-release-manifest" || parsed.schemaVersion !== 1)
+    problems.push("unexpected manifest kind or schemaVersion");
+  const { manifestSha256, ...body } = parsed;
+  const expected = createHash("sha256")
+    .update(`${JSON.stringify(body, null, 2)}\n`)
+    .digest("hex");
+  if (manifestSha256 !== expected)
+    problems.push("manifestSha256 does not match the canonical manifest body");
+  const pin = process.env.GITHUB_SHA ?? "";
+  if (pin && parsed.commit && parsed.commit !== pin)
+    problems.push(`commit pin ${parsed.commit} does not match GITHUB_SHA ${pin}`);
+  const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+  if (entries.length === 0) problems.push("manifest records no entries");
+  for (const entry of entries) {
+    if (FORBIDDEN_ENTRY.test(entry.file))
+      problems.push(`forbidden entry in manifest: ${entry.file}`);
+    try {
+      const { hash, bytes } = await sha256File(join(root, entry.file));
+      if (hash !== entry.sha256) problems.push(`sha256 mismatch: ${entry.file}`);
+      if (bytes !== entry.bytes) problems.push(`size mismatch: ${entry.file}`);
+    } catch {
+      problems.push(`missing artifact: ${entry.file}`);
+    }
+  }
+  // Only enforced where a canonical Tolk build exists (CI after the artifact
+  // download step). A bare checkout has nothing to record and must not be
+  // reported as an integrity failure.
+  if (
+    process.env.MANIFEST_REQUIRE_BUILD === "1" &&
+    !entries.some((entry) => entry.file.startsWith("tolk/build/synchronized/"))
+  )
+    problems.push("no canonical Tolk build artifacts recorded in the manifest");
+  return { ok: problems.length === 0, problems };
+}
+
 async function main() {
+  if (verifyTarget) {
+    const result = await verifyManifest(verifyTarget);
+    if (!result.ok) {
+      for (const problem of result.problems) console.error(`[manifest] FAIL: ${problem}`);
+      process.exit(1);
+    }
+    console.log(`[manifest] verified ${verifyTarget}`);
+    return;
+  }
+
   const dirs = [
     join(root, "scripts"),
     join(root, "tolk", "scripts"),
