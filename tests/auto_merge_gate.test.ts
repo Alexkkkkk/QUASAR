@@ -86,6 +86,8 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
   assert.ok(workflowRun, "auto-merge must re-evaluate after CI workflows complete");
   assert.match(workflowRun, /"QUASAR CI"/, "missing QUASAR CI completion trigger");
   assert.match(workflowRun, /"QUASAR Tests"/, "missing QUASAR Tests completion trigger");
+  assert.match(workflowRun, /"QUASAR AI review"/, "missing AI review completion trigger");
+  assert.match(workflow, /AI review is an advisory signal/, "AI must remain advisory, not a merge authority");
   assert.match(workflow, /check_run:\\s+types:\\s+- completed/, "external check providers must trigger a re-evaluation");
   assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
   assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
