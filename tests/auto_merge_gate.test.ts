@@ -60,3 +60,29 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
     "auto-merge.yml required contexts must match the active main ruleset exactly",
   );
 });
+
+
+test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
+    "utf8",
+  );
+
+  const pullRequestEvents = /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(workflow)?.[1];
+  assert.ok(pullRequestEvents, "auto-merge must declare pull_request event types");
+
+  for (const event of [
+    "opened",
+    "synchronize",
+    "reopened",
+    "ready_for_review",
+    "labeled",
+    "unlabeled",
+  ]) {
+    assert.match(pullRequestEvents, new RegExp(`- ${event}\\b`), `missing pull_request event: ${event}`);
+  }
+
+  assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
+  assert.ok(!workflow.includes("pull_request_target"), "privileged pull_request_target must never be used");
+});
