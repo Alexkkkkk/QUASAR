@@ -160,7 +160,7 @@ jobs:
              raise SystemExit(0)
 
           match = re.search(
-             r"\\bfrom\\s+v?(\\d+(?:\\.\\d+){1,2})\\s+to\\s+v?(\\d+(?:\\.\\d+){1,2})\\b",
+             r"\bfrom\s+v?(\d+(?:\.\d+){1,2})\s+to\s+v?(\d+(?:\.\d+){1,2})\b",
              title,
           )
           if not match:
