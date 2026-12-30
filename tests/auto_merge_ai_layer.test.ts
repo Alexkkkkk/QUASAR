@@ -60,14 +60,9 @@ test("only CodeQL may finish NEUTRAL or SKIPPED", async () => {
   const gate = /as \$rollup \|[\s\S]*?\n\s*'\s*<<<"\$\{pr_json\}"\)/.exec(body)?.[0];
 
   assert.ok(gate, "required-context gate exists");
+  assert.ok(gate.includes('"CodeQL"') && gate.includes("NEUTRAL"), "CodeQL neutral is allowed");
   assert.ok(
-    gate.includes('"CodeQL"') && gate.includes("NEUTRAL"),
-    "CodeQL neutral is allowed",
-  );
-  assert.ok(
-    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(
-      gate,
-    ),
+    /\.name == "CodeQL" and \(\.conclusion == "NEUTRAL" or \.conclusion == "SKIPPED"\)/.test(gate),
     "only CodeQL relaxes",
   );
 });
