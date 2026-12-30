@@ -85,7 +85,7 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
   assert.ok(!/^\s*workflow_run:/m.test(workflow), "privileged workflow_run trigger must not be used");
   assert.ok(workflow.includes("check_run:\n    types:\n      - completed"), "external check providers must trigger a re-evaluation");
   assert.ok(workflow.includes("AI merge layer is veto-only"), "AI may veto but cannot grant merge authority");
-t  assert.ok(workflow.includes("scripts/ai/merge_advisor.py"), "main AI merge layer must be retained");
+  assert.ok(workflow.includes("scripts/ai/merge_advisor.py"), "main AI merge layer must be retained");
   assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
   assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
   assert.ok(!/^\s*pull_request_target:/m.test(workflow), "privileged pull_request_target must never be configured");
