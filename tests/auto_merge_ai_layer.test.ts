@@ -33,6 +33,7 @@ test("the sweep uses trusted scheduled/manual triggers and accepts both Dependab
   // completion events. Keep only the trusted schedule and manual trigger.
   assert.ok(!body.includes("workflow_run:"), "privileged workflow_run trigger must stay disabled");
   assert.ok(body.includes("workflow_dispatch:"), "manual recovery trigger must remain");
+  assert.ok(body.includes("ref: main"), "manual dispatch must check out trusted main scripts");
   assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
   assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
 
