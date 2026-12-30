@@ -69,6 +69,7 @@ DEPENDABOT_LOGINS = ("dependabot[bot]", "app/dependabot")
 PROTECTED_PREFIXES = (
     ".github/workflows/",
     ".github/actions/",
+    "scripts/ai/",
     "worker/",
     "tolk/contracts/",
     "tolk/build/",
