@@ -3,9 +3,17 @@ name: QUASAR auto-merge
 # GitHub's native auto-merge performs the actual merge only after every
 # required check on protected main is green. Draft PRs are promoted only after
 # their complete check rollup has finished without failures. This workflow
-# intentionally avoids pull_request_target.
+# intentionally avoids pull_request_target and never checks out PR code.
 
 on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - labeled
+      - unlabeled
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
@@ -152,7 +160,7 @@ jobs:
              raise SystemExit(0)
 
           match = re.search(
-             r"\bfrom\s+v?(\d+(?:\.\d+){1,2})\s+to\s+v?(\d+(?:\.\d+){1,2})\b",
+             r"\\bfrom\\s+v?(\\d+(?:\\.\\d+){1,2})\\s+to\\s+v?(\\d+(?:\\.\\d+){1,2})\\b",
              title,
           )
           if not match:
