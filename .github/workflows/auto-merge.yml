@@ -3,9 +3,34 @@ name: QUASAR auto-merge
 # GitHub's native auto-merge performs the actual merge only after every
 # required check on protected main is green. Draft PRs are promoted only after
 # their complete check rollup has finished without failures. This workflow
-# intentionally avoids pull_request_target.
+# intentionally avoids pull_request_target and never checks out PR code.
 
 on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - labeled
+      - unlabeled
+  # Re-evaluate the complete required-check rollup when the two CI workflows finish.
+  # The sweep only reads PR metadata/checks; it never checks out or executes PR code.
+  workflow_run:
+    workflows:
+      - "QUASAR CI"
+      - "QUASAR Tests"
+      - "QUASAR AI review"
+    types:
+      - completed
+  # AI review is an advisory signal that wakes the sweep; deterministic required
+  # checks, ownership, labels, and protected-path rules remain the only merge gates.
+  # The workflow_run handler reads PR metadata/checks only and never consumes AI artifacts.
+  # Also catch external check providers (for example, app-owned decision checks).
+  # GitHub suppresses this event for check runs created by Actions itself.
+  check_run:
+    types:
+      - completed
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
