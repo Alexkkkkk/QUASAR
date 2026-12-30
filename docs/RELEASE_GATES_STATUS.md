@@ -27,8 +27,8 @@ it never substitutes a human signature or an on-chain fact.
 | 13 | Release evidence pack filled & signed | **OPEN — HUMAN** | Fill after gates 3, 4, 6, 8; five approvals (`governance`, `independentSnapshot`, `securityReview`, `testnetRehearsal`, `multisigGo`) feed `migration:release-check`, which fails closed without them | governance |
 | 14 | Migration/state-transition plan | **CLOSED (doc, fresh-deployment scope)** | `docs/TESTNET_STATE_MIGRATION_PLAN.md` + `docs/STATE_MIGRATION_PLAN.md`; fresh-deployment path requires no legacy snapshot (`TESTNET_BOOTSTRAP_PLAN.md`) | — |
 | 15 | CI/CD broadcast gating | **CLOSED (as designed: manual-gated)** | `.github/workflows/deploy-testnet.yml` and `.github/workflows/deploy-modules-testnet.yml`: environment `testnet`, branch allowlist, `check_broadcast_dispatch.py`, balance guard — broadcast stays manual `workflow_dispatch`; auto-broadcast intentionally NOT enabled | — |
-| 16 | Independent security audit of Tolk/Acton 3.0.0 | **OPEN — HUMAN** | External/qualified internal audit per `MAINNET_READINESS_CHECKLIST.md` §3; remediation loop with the same reproducibility gates | governance |
-| 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11, 13, 16 are signed; separate decision, not automated | governance |
+| 16 | Independent third-party security audit of Tolk/Acton 3.0.0 | **WAIVED — OWNER POLICY** | Owner has permanently waived an external independent audit as a release prerequisite. No independent audit has been performed or is planned; this waiver is not a security assurance and does not waive Gate 4 internal review or technical remediation. | governance |
+| 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11 and 13 are completed and signed; Gate 16 is permanently waived by owner and is not a prerequisite. Separate decision, not automated. | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
 
 ## CI merge enforcement (ruleset `QUASAR main protection`, id 24596486)
@@ -92,8 +92,9 @@ defect.
 | Monitoring reference config integrity | **CLOSED (repository-side hardening)** | `scripts/validate_monitoring_config.py` checks HTTPS, read-only reference shape, unique monitors, stale-data alarm and valid cadence/alert definitions without contacting the network. | `tests/test_monitoring_config.py` (5 tests), `python3 scripts/validate_monitoring_config.py monitoring/monitoring.example.json` |
 
 These closures are repository-side only. They do not close the on-chain
-rehearsal, independent review, multisig, monitoring, audit or release-decision
-gates listed above.
+rehearsal, internal review, multisig, monitoring or release-decision gates
+listed above. Gate 16 is waived by owner policy; no independent audit has
+been performed or is planned.
 
 ## Broadcast attempt log
 
