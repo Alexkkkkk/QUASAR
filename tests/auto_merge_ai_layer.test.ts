@@ -26,9 +26,7 @@ function blockAfter(source: string, marker: string, closing: string): string {
   return rest.slice(0, end);
 }
 
-test(
-  "the sweep uses trusted triggers and accepts Dependabot logins",
-  async () => {
+test("the sweep uses trusted triggers and accepts Dependabot logins", async () => {
     const body = await workflow();
 
     // workflow_run can expose a privileged workflow to untrusted workflow
