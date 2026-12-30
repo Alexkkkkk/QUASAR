@@ -26,7 +26,7 @@
     "zizmorcore/zizmor-action": "v0.9.2",
     "actions/setup-java": "v5.0.0",
     "actions/attest": "v4.2.2",
-    "ossf/scorecard-action": "v2.5.0"
+    "ossf/scorecard-action": "v2.6.0"
   },
   "workflowGlobs": [
     ".github/workflows/*.yml",
