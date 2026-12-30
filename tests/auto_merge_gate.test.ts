@@ -82,10 +82,10 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     assert.match(pullRequestEvents, new RegExp(`- ${event}\\b`), `missing pull_request event: ${event}`);
   }
 
-  assert.ok(!/^\\s*workflow_run:/m.test(workflow), "privileged workflow_run trigger must not be used");
-  assert.ok(workflow.includes("check_run:\\n    types:\\n      - completed"), "external check providers must trigger a re-evaluation");
+  assert.ok(!/^\s*workflow_run:/m.test(workflow), "privileged workflow_run trigger must not be used");
+  assert.ok(workflow.includes("check_run:\n    types:\n      - completed"), "external check providers must trigger a re-evaluation");
   assert.ok(workflow.includes("AI review is advisory"), "AI must remain advisory, not a merge authority");
   assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
   assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
-  assert.ok(!/^\\s*pull_request_target:/m.test(workflow), "privileged pull_request_target must never be configured");
+  assert.ok(!/^\s*pull_request_target:/m.test(workflow), "privileged pull_request_target must never be configured");
 });
