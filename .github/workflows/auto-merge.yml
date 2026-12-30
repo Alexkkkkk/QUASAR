@@ -108,6 +108,7 @@ jobs:
           protected_prefixes = (
               ".github/workflows/",
               ".github/actions/",
+              "scripts/ai/",
               "worker/",
               "tolk/contracts/",
               "tolk/build/",
