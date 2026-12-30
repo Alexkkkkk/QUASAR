@@ -186,6 +186,7 @@ Staking, vesting и referral targets не подтверждены в testnet. �
 
 ## Документация
 
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — продуктовая и техническая дорожная карта с измеримыми критериями этапов.
 - [`WHITEPAPER.md`](WHITEPAPER.md) — техническое описание проекта.
 - [`CHANGELOG.md`](CHANGELOG.md) — история изменений.
 - [`tolk/README.md`](tolk/README.md) — детали Acton/Tolk build pipeline.
