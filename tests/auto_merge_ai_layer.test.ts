@@ -26,17 +26,15 @@ function blockAfter(source: string, marker: string, closing: string): string {
   return rest.slice(0, end);
 }
 
-test("the sweep is event-driven and accepts both Dependabot login spellings", async () => {
+test("the sweep uses trusted scheduled/manual triggers and accepts both Dependabot login spellings", async () => {
   const body = await workflow();
 
-  assert.ok(body.includes("workflow_run:"), "the sweep must react to finished CI runs");
-  assert.ok(body.includes('workflows: ["QUASAR CI"]'));
-  assert.ok(body.includes("types: [completed]"));
-
-  // The 15-minute cron is throttled to a couple of runs per day, which is what
-  // left every Dependabot PR un-armed for hours.
+  // workflow_run can expose a privileged workflow to untrusted workflow
+  // completion events. Keep only the trusted schedule and manual trigger.
+  assert.ok(!body.includes("workflow_run:"), "privileged workflow_run trigger must stay disabled");
+  assert.ok(body.includes("workflow_dispatch:"), "manual recovery trigger must remain");
+  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly sweep must remain");
   assert.ok(!body.includes("*/15 * * * *"), "the throttled 15-minute cron must be gone");
-  assert.ok(/cron:\s*"7 \* \* \* \*"/.test(body), "an hourly safety net must remain");
 
   // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
   assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
