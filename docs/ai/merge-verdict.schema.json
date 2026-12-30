@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quasar.local/schemas/merge-verdict.schema.json",
+  "title": "QUASAR AI merge layer verdict",
+  "description": "Verdict produced by scripts/ai/merge_advisor.py for one pull request. The model may only veto: SWEEP grants nothing the deterministic layers have not already granted, HOLD blocks the sweep.",
+  "type": "object",
+  "required": ["decision", "risk", "confidence", "engine", "reasons", "pr"],
+  "additionalProperties": true,
+  "properties": {
+    "pr": { "type": "integer" },
+    "decision": { "enum": ["SWEEP", "HOLD"] },
+    "risk": { "enum": ["low", "medium", "high"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "engine": {
+      "enum": ["groq", "deterministic", "deterministic-fallback", "human-override", "fail-closed"]
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": { "type": "string", "maxLength": 240 }
+    },
+    "ai": { "type": ["object", "null"] },
+    "ai_error": { "type": ["string", "null"] },
+    "deterministic": { "type": ["object", "null"] },
+    "model": { "type": ["string", "null"] }
+  }
+}
