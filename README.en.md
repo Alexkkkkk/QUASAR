@@ -164,7 +164,7 @@ Other commands, including Oracle, migration, gas and TON Docs tooling, are liste
 
 ## Checks and CI
 
-Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/dapp-ci.yml).
+Pull requests run build and Acton tests, source security checks, ABI checks, Node.js/Python suites and separate dApp checks. See [`ci.yml`](.github/workflows/ci.yml), [`tests.yml`](.github/workflows/tests.yml) and [`dapp-ci.yml`](.github/workflows/mini-app-checks.yml).
 
 [`security-depth.yml`](.github/workflows/security-depth.yml) runs seeded fuzzing, coverage with a 50% floor and critical mutation testing. Critical mutation testing uses a `10%` minimum only as an anti-vacuity floor, not an approved quality target or security sign-off. PR #582 also runs focused MuTON DeFi and gas-profiling jobs in security-depth; standalone [MuTON DeFi](.github/workflows/muton-defi.yml) and [DeFi gas profiling](.github/workflows/defi-gas-profile.yml) workflows remain available for repeat campaigns. Surviving mutants, compile errors and timeouts require separate triage; CI does not replace an independent audit.
 
