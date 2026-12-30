@@ -15,10 +15,8 @@ name: QUASAR auto-merge
 #      queue.
 
 on:
-  workflow_dispatch:
-  # Avoid workflow_run: it grants a privileged workflow a path from another
-  # workflow's completion event. A bounded hourly sweep plus manual dispatch
-  # keeps the merge job on trusted triggers only.
+  # Schedule is the only trigger. Re-run a scheduled run for manual recovery;
+  # workflow_dispatch can select an untrusted branch ref for privileged code.
   schedule:
     - cron: "7 * * * *"
 
