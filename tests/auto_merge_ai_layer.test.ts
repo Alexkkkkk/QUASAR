@@ -46,8 +46,7 @@ test("the sweep uses trusted triggers and accepts Dependabot logins", async () =
     // `gh` reports `app/dependabot`; the REST payload says `dependabot[bot]`.
     assert.ok(body.includes('"app/dependabot"'), "the gh spelling must be accepted");
     assert.ok(body.includes('"dependabot[bot]"'), "the REST spelling must stay accepted");
-  },
-);
+});
 
 test("a NEUTRAL CodeQL run may not block the sweep forever", async () => {
   const body = await workflow();
