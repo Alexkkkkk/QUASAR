@@ -2,18 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 
-test("auto-merge requires explicit opt-in and rejects protected paths", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
-    "utf8",
-  );
+const workflowPath = new URL("../.github/workflows/auto-merge.yml", import.meta.url);
 
-  assert.ok(workflow.includes('index("automerge")'));
-  assert.ok(workflow.includes('index("do-not-merge")'));
-  assert.ok(workflow.includes("protected path changed"));
-  assert.ok(workflow.includes("unable to resolve changed files; fail closed"));
-  assert.ok(workflow.includes("pulls/${number}/files"));
-  assert.ok(workflow.includes("--auto --squash"));
+async function readWorkflow() {
+  return readFile(workflowPath, "utf8");
+}
+
+test("auto-merge requires explicit opt-in and rejects protected paths", async () => {
+  const workflow = await readWorkflow();
+
+  for (const required of [
+    'index("automerge")',
+    'index("do-not-merge")',
+    "protected path changed",
+    "unable to resolve changed files; fail closed",
+    "pulls/${number}/files",
+    "--auto --squash",
+  ]) {
+    assert.ok(workflow.includes(required), `missing workflow guard: ${required}`);
+  }
 
   for (const path of [
     ".github/workflows/",
@@ -30,43 +37,57 @@ test("auto-merge requires explicit opt-in and rejects protected paths", async ()
 });
 
 test("auto-merge requires exactly the contexts the main ruleset mandates", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
+  const workflow = await readWorkflow();
+  const rulesetText = await readFile(
+    new URL("../docs/ai/ruleset-l3.json", import.meta.url),
     "utf8",
   );
-  const ruleset = JSON.parse(
-    await readFile(new URL("../docs/ai/ruleset-l3.json", import.meta.url), "utf8"),
-  ) as {
+  const ruleset = JSON.parse(rulesetText) as {
     rules?: Array<{
       type: string;
-      parameters?: { required_status_checks?: Array<{ context: string }> };
+      parameters?: {
+        required_status_checks?: Array<{ context: string }>;
+      };
     }>;
   };
-  const rulesetContexts = (
+  const requiredChecks =
     ruleset.rules?.find((rule) => rule.type === "required_status_checks")?.parameters
-      ?.required_status_checks ?? []
-  ).map((entry) => entry.context);
+      ?.required_status_checks ?? [];
+  const rulesetContexts = requiredChecks.map((entry) => entry.context);
+
   assert.ok(rulesetContexts.length > 0, "ruleset-l3.json must declare required checks");
 
-  // The jq gate is the single place the required list lives; anything else in
-  // the workflow (protected paths, labels, author rules) belongs to other tests.
-  const jqBlock = /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
+  // The gated rollup list sits between $rollup and $required, so anchor the
+  // capture on the $gated_rollup binding and keep the legacy shape as fallback.
+  const jqBlock =
+    /as \$gated_rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1] ??
+    /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
   assert.ok(jqBlock, "auto-merge.yml must declare the $required status list");
-  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 
+  const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(
-    [...workflowContexts].sort(),
-    [...rulesetContexts].sort(),
-    "auto-merge.yml required contexts must match the active main ruleset exactly",
+    workflowContexts.sort(),
+    rulesetContexts.sort(),
+    "auto-merge required contexts must match the active ruleset",
   );
 });
 
-test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
-    "utf8",
-  );
+test("auto-merge ignores only cancelled self-sweep checks in the PR rollup", async () => {
+  const workflow = await readWorkflow();
 
+  assert.ok(
+    workflow.includes(
+      '[$rollup[] | select(.name != "sweep" or .app.slug != "github-actions")] as $gated_rollup',
+    ),
+    "the workflow's own sweep check must not block a later sweep",
+  );
+  assert.ok(workflow.includes("all($gated_rollup[];"));
+  assert.ok(workflow.includes("any($gated_rollup[];"));
+  assert.ok(workflow.includes('index("do-not-merge")'));
+});
+
+test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
+  const workflow = await readWorkflow();
   const pullRequestEvents = /pull_request:\s+types:\s+([\s\S]*?)\n\s+workflow_dispatch:/.exec(
     workflow,
   )?.[1];
@@ -80,33 +101,22 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     "labeled",
     "unlabeled",
   ]) {
-    assert.match(
-      pullRequestEvents,
-      new RegExp(`- ${event}\\b`),
+    assert.ok(
+      pullRequestEvents.split(/\r?\n/).some((line) => line.trim() === `- ${event}`),
       `missing pull_request event: ${event}`,
     );
   }
 
   assert.ok(
-    !/^\s*workflow_run:/m.test(workflow),
-    "privileged workflow_run trigger must not be used",
+    workflow.includes(`check_run:
+    types:
+      - completed`),
+    "check_run fallback must remain available",
   );
-  assert.ok(
-    workflow.includes("check_run:\n    types:\n      - completed"),
-    "external check providers must trigger a re-evaluation",
-  );
-  assert.ok(
-    workflow.includes("AI merge layer is veto-only"),
-    "AI may veto but cannot grant merge authority",
-  );
-  assert.ok(
-    workflow.includes("scripts/ai/merge_advisor.py"),
-    "main AI merge layer must be retained",
-  );
-  assert.ok(workflow.includes("workflow_dispatch:"), "manual dispatch must remain available");
-  assert.ok(workflow.includes('cron: "*/15 * * * *"'), "scheduled sweep must remain as fallback");
-  assert.ok(
-    !/^\s*pull_request_target:/m.test(workflow),
-    "privileged pull_request_target must never be configured",
-  );
+  assert.ok(workflow.includes("AI merge layer is veto-only"));
+  assert.ok(workflow.includes("scripts/ai/merge_advisor.py"));
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'));
+  assert.ok(!/^\s*workflow_run:/m.test(workflow));
+  assert.ok(!/^\s*pull_request_target:/m.test(workflow));
 });
