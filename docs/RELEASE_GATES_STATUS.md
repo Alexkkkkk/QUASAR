@@ -1,6 +1,6 @@
 # QUASAR — Release Gates Status
 
-Date: 2026-12-12. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
+Date: 2026-12-31. Branch of record: `main` — published deployment state and module-only deployment guards are current after PR #434, PR #435 and PR #436. This file tracks every
 release gate from [`TESTNET_DEPLOY_CHECKLIST.md`](TESTNET_DEPLOY_CHECKLIST.md)
 and [`MAINNET_READINESS_CHECKLIST.md`](MAINNET_READINESS_CHECKLIST.md) as
 either **CLOSED** (with in-repo, machine-verifiable evidence) or **OPEN —
@@ -8,7 +8,7 @@ HUMAN-REQUIRED** (with the owner and the action required). A gate marked
 CLOSED here means "the repository-side preparation is done and reproducible";
 it never substitutes a human signature or an on-chain fact.
 
-> **Decision clarification (2026-12-30):** Issue #399 contains an earlier checklist that listed a third-party audit as a mainnet blocker. The current owner policy is recorded in Gate 16 below: the external audit was waived as a release prerequisite and has not been performed. This waiver is not an audit, security assurance, or evidence that the contracts are safe. Gates 3, 4, 6, 8, 11, 13 and 17 remain independently open/required as stated here; the mainnet status remains **NO-GO**. The historical issue description must not be read as evidence that an audit occurred or as overriding the current gate register.
+> **Decision clarification (2026-12-30):** Issue #399 contains an earlier checklist that listed a third-party audit as a mainnet blocker. The current owner policy is recorded in Gate 16 below: the external audit was waived as a release prerequisite and has not been performed. This waiver is not an audit, security assurance, or evidence that the contracts are safe. Gates 3, 4, 6, 8, 11, 13, 17 and 19 remain independently open/required as stated here; the mainnet status remains **NO-GO**. The historical issue description must not be read as evidence that an audit occurred or as overriding the current gate register.
 
 ## Status table
 
@@ -32,6 +32,11 @@ it never substitutes a human signature or an on-chain fact.
 | 16 | Independent third-party security audit of Tolk/Acton 3.0.0 | **WAIVED — OWNER POLICY** | Owner has permanently waived an external independent audit as a release prerequisite. No independent audit has been performed or is planned; this waiver is not a security assurance and does not waive Gate 4 internal review or technical remediation. | governance |
 | 17 | Mainnet readiness decision | **OPEN — HUMAN** | Blocked until 3, 4, 6, 8, 11 and 13 are completed and signed; Gate 16 is permanently waived by owner and is not a prerequisite. Separate decision, not automated. | governance |
 | 18 | GitHub Pages publishing | **OPEN — HUMAN (unchanged)** | Manual publishing flow retained by design; not a launch blocker but tracked here | web ops |
+| 19 | Timelock authority wired to Master and DeFi | **OPEN — ENGINEERING + HUMAN** | Issue #615: current module deployment initializes the DeFi owner and timelock admin as the owner EOA; MasterCore is initialized with the deployer EOA and has no owner-transfer entrypoint. An active timelock account is not proof that privileged calls are routed through it. Design a non-circular authority model, add end-to-end queue/delay/execute and direct-call rejection tests, and make preflight fail closed on mismatched roles. No existing testnet account may be changed as part of this gate. | engineering + governance |
+
+### Timelock integration clarification (2026-12-31)
+
+The testnet snapshot proves that the `QuasarAdminTimelock` account is active and that its minimum delay getter returned 259200 seconds. It does **not** prove that the timelock controls the deployed Master/DeFi contracts. The current module workflow supplies the owner EOA as the DeFi owner and as the timelock admin; the core deployment initializes its owner from the deployer address. `QuasarMasterCore` authenticates `Mint` against its stored owner and has no ownership-transfer message. The timelock emits managed calls from its own contract address, so those calls cannot satisfy an EOA-owned target's owner check. This integration gap is tracked in [Issue #615](https://github.com/Alexkkkkk/QUASAR/issues/615) and keeps Gate 19 open. Account activity and standalone timelock tests are not end-to-end authority evidence.
 
 ## CI merge enforcement (ruleset `QUASAR main protection`, id 24596486)
 
