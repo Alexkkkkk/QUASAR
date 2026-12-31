@@ -408,3 +408,200 @@ get fun `test master bounce: matching buyback bounce restores reserves once`() {
     expect(master.getReserveBalance()).toEqual(80);
     expect(master.getBuybackState().pool).toEqual(100);
 }
+
+get fun `test master bounce: vesting staking referral and veto payouts restore each ledger once`() {
+    testing.setNow(100);
+    val owner = testing.treasury("master-payout-kinds-owner");
+    val vestingBeneficiary = testing.treasury("master-payout-kinds-vesting");
+    val stakingBeneficiary = testing.treasury("master-payout-kinds-staking");
+    val referralBeneficiary = testing.treasury("master-payout-kinds-referral");
+    val vetoBeneficiary = testing.treasury("master-payout-kinds-veto");
+    val outsider = testing.treasury("master-payout-kinds-outsider");
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.user.teamClaimed = 500;
+    storage
+        .user
+        .vestingSchedules
+        .set(
+            vestingBeneficiary.address,
+            VestingInfo {
+                totalAmount: 1000,
+                claimed: 500,
+                startTime: 10,
+                cliff: 20,
+                duration: 100,
+            },
+        );
+    storage
+        .user
+        .stakers
+        .set(
+            stakingBeneficiary.address,
+            StakeInfo {
+                amount: 1000,
+                startTime: 10,
+                lastClaim: 80,
+                lockEnd: 200,
+            },
+        );
+    storage.user.totalStaked = 1000;
+    storage.user.stakingRewardsPool = 0;
+    storage.user.pendingReferralRewards.set(referralBeneficiary.address, 5);
+    storage.user.pendingReferralTotal = 5;
+
+    val vetoActionId: uint64 = 77;
+    val vetoKey = beginCell()
+        .storeUint(vetoActionId, 64)
+        .storeAddress(vetoBeneficiary.address)
+        .endCell()
+        .hash() as int257;
+    storage.ai.vetoEscrows.set(vetoKey, 10);
+    storage.ai.vetoActionStake.set(vetoActionId as int257, 40);
+    storage.ai.totalVetoStake = 40;
+
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            2,
+            PendingMasterPayout {
+                kind: 2,
+                beneficiary: vestingBeneficiary.address,
+                amount: 100,
+                d1: 400,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            3,
+            PendingMasterPayout {
+                kind: 3,
+                beneficiary: stakingBeneficiary.address,
+                amount: 30,
+                d1: 0,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            4,
+            PendingMasterPayout {
+                kind: 4,
+                beneficiary: referralBeneficiary.address,
+                amount: 20,
+                d1: 0,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            5,
+            PendingMasterPayout {
+                kind: 5,
+                beneficiary: vetoBeneficiary.address,
+                amount: 15,
+                d1: vetoKey,
+                d2: vetoActionId as int257,
+                d3: 0,
+            },
+        );
+    val master = deployMasterFromStorage(owner, storage);
+
+    val forged = net.send(
+        master.getWalletAddress(outsider.address),
+        bouncedInternalTransfer(master, 2, 100, createEmptySlice()),
+    );
+    expect(forged).toHaveFailedTx({ to: master.address, bounced: true, exitCode: 1301 });
+    expect(master.getUserLiabilities(vestingBeneficiary.address).vestedUnclaimed).toEqual(500);
+    expect(master.getReserveBalance()).toEqual(0);
+
+    val wrongAmount = net.send(
+        master.getWalletAddress(stakingBeneficiary.address),
+        bouncedInternalTransfer(master, 3, 31, createEmptySlice()),
+    );
+    expect(wrongAmount).toHaveFailedTx({ to: master.address, bounced: true, exitCode: 1301 });
+    expect(master.getReserveBalance()).toEqual(0);
+    expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(0);
+
+    val vestingBounce = bouncedInternalTransfer(master, 2, 100, createEmptySlice());
+    val vestingResult = net.send(
+        master.getWalletAddress(vestingBeneficiary.address),
+        vestingBounce,
+    );
+    expect(vestingResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    val restoredVesting = master.getVestingInfo(vestingBeneficiary.address);
+    expect(restoredVesting).toBeNotNull();
+    if (restoredVesting != null) {
+        expect(restoredVesting.claimed).toEqual(400);
+        expect(restoredVesting.totalAmount).toEqual(1000);
+    }
+    expect(master.getUserLiabilities(vestingBeneficiary.address).vestedUnclaimed).toEqual(600);
+
+    val stakingBounce = bouncedInternalTransfer(master, 3, 30, createEmptySlice());
+    val stakingResult = net.send(
+        master.getWalletAddress(stakingBeneficiary.address),
+        stakingBounce,
+    );
+    expect(stakingResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(30);
+    val restoredStake = master.getStakeInfo(stakingBeneficiary.address);
+    expect(restoredStake).toBeNotNull();
+    if (restoredStake != null) {
+        expect(restoredStake.amount).toEqual(1000);
+        expect(restoredStake.lastClaim).toEqual(100);
+    }
+
+    val referralBounce = bouncedInternalTransfer(master, 4, 20, createEmptySlice());
+    val referralResult = net.send(
+        master.getWalletAddress(referralBeneficiary.address),
+        referralBounce,
+    );
+    expect(referralResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getPendingReferralReward(referralBeneficiary.address)).toEqual(25);
+    expect(master.getReserveSnapshot().referralLiability).toEqual(25);
+
+    val vetoBounce = bouncedInternalTransfer(master, 5, 15, createEmptySlice());
+    val vetoResult = net.send(master.getWalletAddress(vetoBeneficiary.address), vetoBounce);
+    expect(vetoResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getVetoEscrow(vetoBeneficiary.address, vetoActionId as int257)).toEqual(25);
+    expect(master.getVetoActionStake(vetoActionId as int257)).toEqual(55);
+    expect(master.getAutonomyState().totalVetoStake).toEqual(55);
+    expect(master.getReserveBalance()).toEqual(165);
+
+    // Every payout is removed from pendingMasterPayouts on first restoration.
+    // Replayed bounces must leave all four restored ledgers unchanged.
+    expect(
+        net.send(master.getWalletAddress(vestingBeneficiary.address), vestingBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(stakingBeneficiary.address), stakingBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(referralBeneficiary.address), referralBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(vetoBeneficiary.address), vetoBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+
+    expect(master.getUserLiabilities(vestingBeneficiary.address).vestedUnclaimed).toEqual(600);
+    expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(30);
+    expect(master.getPendingReferralReward(referralBeneficiary.address)).toEqual(25);
+    expect(master.getVetoEscrow(vetoBeneficiary.address, vetoActionId as int257)).toEqual(25);
+    expect(master.getVetoActionStake(vetoActionId as int257)).toEqual(55);
+    expect(master.getReserveBalance()).toEqual(165);
+}

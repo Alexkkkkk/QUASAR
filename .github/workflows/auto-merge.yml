@@ -250,6 +250,11 @@ jobs:
             # explicit SUCCESS.
             checks_ok="$(jq -r '
               .statusCheckRollup as $rollup |
+              # Ignore only this workflow-owned sweep check runs. Cancelled
+              # earlier sweeps are expected because concurrency cancels stale
+              # runs; they are not PR validation failures. Every other check
+              # still participates in the fail-closed rollup below.
+              [$rollup[] | select(.name != "sweep" or .app.slug != "github-actions")] as $gated_rollup |
               [
                 "validate / verify",
                 "CodeQL",
@@ -259,8 +264,8 @@ jobs:
                 "review",
                 "f61-decision"
               ] as $required |
-              ($rollup | length > 0) and
-              all($rollup[];
+              ($gated_rollup | length > 0) and
+              all($gated_rollup[];
                 if .__typename == "CheckRun" then
                   (.status == "COMPLETED" and (.conclusion == "SUCCESS" or .conclusion == "SKIPPED" or .conclusion == "NEUTRAL"))
                 else
@@ -268,7 +273,7 @@ jobs:
                 end
               ) and
               all($required[]; . as $name |
-                any($rollup[];
+                any($gated_rollup[];
                   .__typename == "CheckRun" and .name == $name and .status == "COMPLETED" and (
                     .conclusion == "SUCCESS" or
                     (.name == "CodeQL" and (.conclusion == "NEUTRAL" or .conclusion == "SKIPPED"))
