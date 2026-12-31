@@ -424,25 +424,31 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
 
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
     storage.user.teamClaimed = 500;
-    storage.user.vestingSchedules.set(
-        vestingBeneficiary.address,
-        VestingInfo {
-            totalAmount: 1000,
-            claimed: 500,
-            startTime: 10,
-            cliff: 20,
-            duration: 100,
-        },
-    );
-    storage.user.stakers.set(
-        stakingBeneficiary.address,
-        StakeInfo {
-            amount: 1000,
-            startTime: 10,
-            lastClaim: 80,
-            lockEnd: 200,
-        },
-    );
+    storage
+        .user
+        .vestingSchedules
+        .set(
+            vestingBeneficiary.address,
+            VestingInfo {
+                totalAmount: 1000,
+                claimed: 500,
+                startTime: 10,
+                cliff: 20,
+                duration: 100,
+            },
+        );
+    storage
+        .user
+        .stakers
+        .set(
+            stakingBeneficiary.address,
+            StakeInfo {
+                amount: 1000,
+                startTime: 10,
+                lastClaim: 80,
+                lockEnd: 200,
+            },
+        );
     storage.user.totalStaked = 1000;
     storage.user.stakingRewardsPool = 0;
     storage.user.pendingReferralRewards.set(referralBeneficiary.address, 5);
@@ -458,50 +464,62 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
     storage.ai.vetoActionStake.set(vetoActionId as int257, 40);
     storage.ai.totalVetoStake = 40;
 
-    storage.gov.pendingMasterPayouts.set(
-        2,
-        PendingMasterPayout {
-            kind: 2,
-            beneficiary: vestingBeneficiary.address,
-            amount: 100,
-            d1: 400,
-            d2: 0,
-            d3: 0,
-        },
-    );
-    storage.gov.pendingMasterPayouts.set(
-        3,
-        PendingMasterPayout {
-            kind: 3,
-            beneficiary: stakingBeneficiary.address,
-            amount: 30,
-            d1: 0,
-            d2: 0,
-            d3: 0,
-        },
-    );
-    storage.gov.pendingMasterPayouts.set(
-        4,
-        PendingMasterPayout {
-            kind: 4,
-            beneficiary: referralBeneficiary.address,
-            amount: 20,
-            d1: 0,
-            d2: 0,
-            d3: 0,
-        },
-    );
-    storage.gov.pendingMasterPayouts.set(
-        5,
-        PendingMasterPayout {
-            kind: 5,
-            beneficiary: vetoBeneficiary.address,
-            amount: 15,
-            d1: vetoKey,
-            d2: vetoActionId as int257,
-            d3: 0,
-        },
-    );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            2,
+            PendingMasterPayout {    
+                kind: 2,
+                beneficiary: vestingBeneficiary.address,
+                amount: 100,
+                d1: 400,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            3,
+            PendingMasterPayout {    
+                kind: 3,
+                beneficiary: stakingBeneficiary.address,
+                amount: 30,
+                d1: 0,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            4,
+            PendingMasterPayout {    
+                kind: 4,
+                beneficiary: referralBeneficiary.address,
+                amount: 20,
+                d1: 0,
+                d2: 0,
+                d3: 0,
+            },
+        );
+    storage
+        .gov
+        .pendingMasterPayouts
+        .set(
+            5,
+            PendingMasterPayout {    
+                kind: 5,
+                beneficiary: vetoBeneficiary.address,
+                amount: 15,
+                d1: vetoKey,
+                d2: vetoActionId as int257,
+                d3: 0,
+            },
+        );
     val master = deployMasterFromStorage(owner, storage);
 
     val forged = net.send(
