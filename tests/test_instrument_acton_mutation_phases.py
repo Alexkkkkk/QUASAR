@@ -81,7 +81,7 @@ def test_instrumenter_adds_separate_compile_and_test_timings(tmp_path: Path) -> 
 
     assert result.returncode == 0, result.stderr
     instrumented = source_path.read_text(encoding="utf-8")
-    assert instrumented.count("phase=compile_and_dependencies") == 3
+    assert instrumented.count("phase=compile_and_dependencies") == 5
     assert instrumented.count("phase=child_tests") == 2
     assert "let compile_phase_started_at = Instant::now();" in instrumented
     assert "let test_phase_started_at = Instant::now();" in instrumented
