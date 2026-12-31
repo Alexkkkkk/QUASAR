@@ -1,24 +1,33 @@
-# Security policy
-
-QUASAR is pre-testnet software and has not received a formal third-party
-review. Do not use it with significant funds.
+# Security Policy
 
 ## Reporting a vulnerability
 
-Do not publish exploit details in a public issue. Send a private report to
-`security@quasar-ton.dev` with:
+Do **not** open a public issue for security vulnerabilities.
+Use GitHub's private vulnerability reporting:
+**Security → Advisories → Report a vulnerability**, or contact the repository owner directly.
 
-- affected contract, file, or deployment flow;
-- concise impact assessment;
-- reproducible steps or a minimal proof of concept;
-- whether the issue is already deployed on testnet or mainnet.
-
-Do not include wallet mnemonics, private keys, API keys, or other secrets in a
-report.
+Include: affected component (Tolk contracts, dApp, worker, tooling), commit SHA or version,
+reproduction steps, and impact assessment. Please include a proof-of-concept where feasible.
 
 ## Scope
 
-Reports involving unauthorized transfers, supply or reserve accounting,
-permission bypasses, incorrect bounce handling, or deployment misconfiguration
-are in scope. Feature requests and documentation corrections belong in the
-public issue tracker.
+- `tolk/` — on-chain Tolk contracts (QuasarMaster, QuasarWallet, registries)
+- `scripts/` — off-chain signing, oracle, deployment tooling
+- `worker/`, website/dApp — Cloudflare Worker and web client
+- CI/CD — `.github/workflows/`, build and signing infrastructure
+
+## What we do not consider in scope
+
+- Findings requiring ownership of the deployer keys or multisig quorum
+- Issues in pinned third-party toolchains that are tracked upstream (e.g. ton-blockchain/acton)
+
+## Response targets
+
+- Initial triage: 72 hours
+- Fix or mitigation for critical findings: 7 days
+- Coordinated disclosure window: 90 days
+
+## Supported versions
+
+Only the latest `main` HEAD receives security fixes. Tagged releases are cut from `main`
+and verified against `docs/build-hashes.json`.

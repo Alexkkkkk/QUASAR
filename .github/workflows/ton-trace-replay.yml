@@ -32,7 +32,7 @@ jobs:
         run: npm ci
 
       - name: Install pinned TON trace replay library
-        run: npm install --prefix tools/trace-replay --no-package-lock --no-audit --no-fund
+        run: npm ci --prefix tools/trace-replay --no-audit --no-fund
 
       - name: Replay trace and verify state-update hashes
         env:
