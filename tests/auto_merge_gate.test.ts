@@ -61,6 +61,30 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
   );
 });
 
+test("auto-merge ignores only cancelled self-sweep checks in the PR rollup", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/auto-merge.yml", import.meta.url),
+    "utf8",
+  );
+
+  assert.ok(
+    workflow.includes('[$rollup[] | select(.name != "sweep")] as $gated_rollup'),
+    "the workflow's own sweep check must not block a later sweep when cancelled",
+  );
+  assert.ok(
+    workflow.includes("all($gated_rollup[];"),
+    "all non-sweep checks must still pass",
+  );
+  assert.ok(
+    workflow.includes('any($gated_rollup[];'),
+    "required contexts must be found in the filtered rollup",
+  );
+  assert.ok(
+    workflow.includes('index("do-not-merge")'),
+    "the safety label must remain enforced",
+  );
+});
+
 test("auto-merge reacts to PR changes and keeps safe fallback triggers", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/auto-merge.yml", import.meta.url),
