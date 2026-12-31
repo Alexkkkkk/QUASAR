@@ -83,7 +83,11 @@ fun sendCoreMint(to: address, amount: coins, walletCode: cell, queryId: uint64) 
     transfer.send(SEND_MODE_PAY_FEES_SEPARATELY);
 }
 
-type AllowedMessageToQuasarMasterCore = Mint | BurnNotification | ProvideWalletAddress | TokenExcesses
+type AllowedMessageToQuasarMasterCore =
+    | Mint
+    | BurnNotification
+    | ProvideWalletAddress
+    | TokenExcesses
 
 contract QuasarMasterCore {
     author: "QUASAR"
@@ -109,10 +113,15 @@ fun onInternalMessage(in: InMessage) {
             s.nextMintQueryId += 1;
             val mintQueryId = s.nextMintQueryId;
             s.totalSupply += msg.amount;
-            s.pendingMints.set(
-                mintQueryId as int257,
-                PendingCoreMint { receiver: msg.receiver, amount: msg.amount }.toCell(),
-            );
+            s
+                .pendingMints
+                .set(
+                    mintQueryId as int257,
+                    PendingCoreMint {
+                        receiver: msg.receiver,
+                        amount: msg.amount,
+                    }.toCell(),
+                );
             s.save();
             sendCoreMint(msg.receiver, msg.amount, s.walletCode, mintQueryId);
         }
