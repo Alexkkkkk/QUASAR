@@ -254,7 +254,7 @@ jobs:
               # earlier sweeps are expected because concurrency cancels stale
               # runs; they are not PR validation failures. Every other check
               # still participates in the fail-closed rollup below.
-              [$rollup[] | select(.name != "sweep")] as $gated_rollup |
+              [$rollup[] | select(.name != "sweep" or .app.slug != "github-actions")] as $gated_rollup |
               [
                 "validate / verify",
                 "CodeQL",
