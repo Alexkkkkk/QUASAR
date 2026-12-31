@@ -250,7 +250,7 @@ jobs:
             # explicit SUCCESS.
             checks_ok="$(jq -r '
               .statusCheckRollup as $rollup |
-              # Ignore only this workflow's own sweep check runs. Cancelled
+              # Ignore only this workflow-owned sweep check runs. Cancelled
               # earlier sweeps are expected because concurrency cancels stale
               # runs; they are not PR validation failures. Every other check
               # still participates in the fail-closed rollup below.
