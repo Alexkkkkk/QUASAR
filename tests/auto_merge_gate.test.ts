@@ -104,23 +104,22 @@ test("auto-merge reacts to PR changes and keeps safe fallback triggers", async (
     "labeled",
     "unlabeled",
   ]) {
-    assert.match(
-      pullRequestEvents,
-      new RegExp(`- ${event}\\\\b`),
+    assert.ok(
+      pullRequestEvents.split(/\r?\n/).some((line) => line.trim() === `- ${event}`),
       `missing pull_request event: ${event}`,
     );
   }
 
-  for (const [needle, message] of [
-    ["check_run:\\n    types:\\n      - completed", "check_run fallback"],
-    ["AI merge layer is veto-only", "AI veto-only policy"],
-    ["scripts/ai/merge_advisor.py", "AI merge advisor"],
-    ["workflow_dispatch:", "manual dispatch"],
-    ['cron: "*/15 * * * *"', "scheduled fallback"],
-  ]) {
-    assert.ok(workflow.includes(needle), `missing ${message}`);
-  }
-
-  assert.ok(!/^\\s*workflow_run:/m.test(workflow));
-  assert.ok(!/^\\s*pull_request_target:/m.test(workflow));
+  assert.ok(
+    workflow.includes(`check_run:
+    types:
+      - completed`),
+    "check_run fallback must remain available",
+  );
+  assert.ok(workflow.includes("AI merge layer is veto-only"));
+  assert.ok(workflow.includes("scripts/ai/merge_advisor.py"));
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'));
+  assert.ok(!/^\s*workflow_run:/m.test(workflow));
+  assert.ok(!/^\s*pull_request_target:/m.test(workflow));
 });
