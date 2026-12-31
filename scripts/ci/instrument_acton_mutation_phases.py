@@ -27,8 +27,11 @@ def main() -> int:
     start = source.index("fn run_single_mutation(")
     end = source.index("\nfn mutation_worker_loop(", start)
     section = source[start:end]
+    child_start = section.index("        let output = match run_command_output_interruptible(")
+    compile_section = section[:child_start]
+    child_section = section[child_start:]
 
-    section = sub_exact(
+    compile_section = sub_exact(
         r"^        fs::write\(&dest_path, &mutated_content\)\?;$",
         "        fs::write(&dest_path, &mutated_content)?;\n"
         "        let compile_phase_started_at = Instant::now();",
@@ -50,7 +53,7 @@ def main() -> int:
         r"\1    let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
         r"\1    return Ok(MutationExecution::Completed { record });\n"
         r"\1}",
-        section,
+        compile_section,
         2,
         "compile timeout",
     )
@@ -68,9 +71,13 @@ def main() -> int:
         r"\1    let record = mutation_record(mutation, source, MutationStatus::CompileError);\n"
         r"\1    return Ok(MutationExecution::Completed { record });\n"
         r"\1}",
-        section,
+        compile_section,
         2,
         "compile error",
+    )
+    section = compile_section + child_section
+
+    section = sub_exact(
     )
 
     section = sub_exact(
