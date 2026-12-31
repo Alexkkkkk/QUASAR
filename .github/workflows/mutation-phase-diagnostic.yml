@@ -121,10 +121,10 @@ jobs:
       - name: Build canonical QUASAR Tolk inputs
         run: |
           npm ci --prefer-offline --no-audit --no-fund
-          npm run build
           cd tolk
           acton init --stdlib-only
-          acton build
+          cd ..
+          npm run build
 
       - name: Run selected mutants sequentially with phase timings
         working-directory: tolk
