@@ -55,6 +55,8 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 
 Builds, tests, CI and `deployment:preflight` do not sign transactions or send messages to TON. Testnet evidence does not establish mainnet readiness.
 
+**Timelock limitation:** an active testnet `QuasarAdminTimelock` account does not yet prove that it controls the Master and DeFi contracts. The current deployment path leaves owner authority with an EOA; authority wiring remains open and is tracked in [Issue #615](https://github.com/Alexkkkkk/QUASAR/issues/615).
+
 ## Architecture
 
 ```mermaid
