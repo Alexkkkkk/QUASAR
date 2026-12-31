@@ -33,7 +33,7 @@ jobs:
   # implementation; manual dispatch remains available for later audits.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 571)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.event.pull_request.number == 571 || github.event.pull_request.number == 611))
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
