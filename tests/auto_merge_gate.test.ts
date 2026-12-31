@@ -57,7 +57,11 @@ test("auto-merge requires exactly the contexts the main ruleset mandates", async
 
   assert.ok(rulesetContexts.length > 0, "ruleset-l3.json must declare required checks");
 
-  const jqBlock = /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
+  // The gated rollup list sits between $rollup and $required, so anchor the
+  // capture on the $gated_rollup binding and keep the legacy shape as fallback.
+  const jqBlock =
+    /as \$gated_rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1] ??
+    /as \$rollup \|\s*\[([\s\S]*?)\]\s*as \$required \|/.exec(workflow)?.[1];
   assert.ok(jqBlock, "auto-merge.yml must declare the $required status list");
 
   const workflowContexts = [...jqBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
