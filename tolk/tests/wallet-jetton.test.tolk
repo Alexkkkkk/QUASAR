@@ -1181,7 +1181,6 @@ get fun `test wallet pool payout: only the beneficiary may redirect a claim`() {
     });
 }
 
-
 get fun `test wallet burn confirmation: only master can clear pending burn response once`() {
     testing.setNow(100);
     val wallet = setupWallet(1000000);
@@ -1204,7 +1203,10 @@ get fun `test wallet burn confirmation: only master can clear pending burn respo
         }),
     );
     expect(burn).toHaveSuccessfulTx<TokenBurn>({ from: wallet.owner.address, to: wallet.address });
-    expect(burn).toHaveSuccessfulTx<BurnNotification>({ from: wallet.address, to: wallet.master.address });
+    expect(burn).toHaveSuccessfulTx<BurnNotification>({
+        from: wallet.address,
+        to: wallet.master.address,
+    });
     expect(wallet.walletData().balance).toEqual(999600);
 
     val forged = net.send(
