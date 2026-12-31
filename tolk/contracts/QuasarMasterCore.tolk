@@ -83,7 +83,7 @@ fun sendCoreMint(to: address, amount: coins, walletCode: cell, queryId: uint64) 
     transfer.send(SEND_MODE_PAY_FEES_SEPARATELY);
 }
 
-type AllowedMessageToQuasarMasterCore = Mint | BurnNotification | ProvideWalletAddress
+type AllowedMessageToQuasarMasterCore = Mint | BurnNotification | ProvideWalletAddress | TokenExcesses
 
 contract QuasarMasterCore {
     author: "QUASAR"
@@ -115,6 +115,20 @@ fun onInternalMessage(in: InMessage) {
             );
             s.save();
             sendCoreMint(msg.receiver, msg.amount, s.walletCode, mintQueryId);
+        }
+        TokenExcesses => {
+            var s = QuasarMasterCoreStorage.load();
+            val pendingCell = s.pendingMints.get(msg.queryId as int257);
+            assert (pendingCell.isFound) throw 1303;
+            val pending = PendingCoreMint.fromCell(pendingCell.loadValue());
+            val expectedWallet = quasarWalletAddress(
+                pending.receiver,
+                contract.getAddress(),
+                s.walletCode,
+            );
+            assert (in.senderAddress == expectedWallet) throw 1301;
+            s.pendingMints.delete(msg.queryId as int257);
+            s.save();
         }
         BurnNotification => {
             var s = QuasarMasterCoreStorage.load();
