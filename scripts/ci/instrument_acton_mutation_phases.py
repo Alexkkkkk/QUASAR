@@ -40,7 +40,7 @@ def main() -> int:
         "compile phase start",
     )
 
-    section = sub_exact(
+    compile_section = sub_exact(
         r"^([ \t]*)InterruptibleOutput::TimedOut => \{\n"
         r"\1    let record = mutation_record\(mutation, source, MutationStatus::TimedOut\);\n"
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
@@ -58,7 +58,7 @@ def main() -> int:
         "compile timeout",
     )
 
-    section = sub_exact(
+    compile_section = sub_exact(
         r"^([ \t]*)if code_b64\.is_empty\(\) \{\n"
         r"\1    let record = mutation_record\(mutation, source, MutationStatus::CompileError\);\n"
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
