@@ -1180,3 +1180,80 @@ get fun `test wallet pool payout: only the beneficiary may redirect a claim`() {
         to: beneficiary.address,
     });
 }
+
+get fun `test wallet burn confirmation: only master can clear pending burn response once`() {
+    testing.setNow(100);
+    val wallet = setupWallet(1000000);
+    val response = testing.treasury("wallet-burn-confirmed-response");
+    val outsider = testing.treasury("wallet-burn-confirmed-outsider");
+    val queryId: uint64 = 91;
+
+    val burn = net.send(
+        wallet.owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: wallet.address,
+            body: TokenBurn {
+                queryId,
+                amount: 400,
+                responseDestination: response.address,
+                customPayload: null,
+            },
+        }),
+    );
+    expect(burn).toHaveSuccessfulTx<TokenBurn>({ from: wallet.owner.address, to: wallet.address });
+    expect(burn).toHaveSuccessfulTx<BurnNotification>({
+        from: wallet.address,
+        to: wallet.master.address,
+    });
+    expect(wallet.walletData().balance).toEqual(999600);
+
+    val forged = net.send(
+        outsider.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: wallet.address,
+            body: BurnConfirmed { queryId },
+        }),
+    );
+    expect(forged).toHaveFailedTx<BurnConfirmed>({
+        from: outsider.address,
+        to: wallet.address,
+        exitCode: 103,
+    });
+    // The forged confirmation must not consume the pending response or restore
+    // the burned balance.
+    expect(wallet.walletData().balance).toEqual(999600);
+
+    val confirmed = net.send(
+        wallet.master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: wallet.address,
+            body: BurnConfirmed { queryId },
+        }),
+    );
+    expect(confirmed).toHaveSuccessfulTx<BurnConfirmed>({
+        from: wallet.master.address,
+        to: wallet.address,
+    });
+
+    val replayed = net.send(
+        wallet.master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: wallet.address,
+            body: BurnConfirmed { queryId },
+        }),
+    );
+    expect(replayed).toHaveFailedTx<BurnConfirmed>({
+        from: wallet.master.address,
+        to: wallet.address,
+        exitCode: 104,
+    });
+    expect(wallet.walletData().balance).toEqual(999600);
+}
