@@ -35,7 +35,7 @@ def main() -> int:
         r"^        fs::write\(&dest_path, &mutated_content\)\?;$",
         "        fs::write(&dest_path, &mutated_content)?;\n"
         "        let compile_phase_started_at = Instant::now();",
-        section,
+        compile_section,
         1,
         "compile phase start",
     )
