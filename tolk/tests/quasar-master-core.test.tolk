@@ -340,9 +340,15 @@ get fun `test core bounce: a real wallet-cap rejection rolls back only its corre
 
     // Fill the wallet to its configured cap through three independent,
     // successful mints. Each mint has a distinct pending query ID.
-    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
-    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
-    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(
+        net.send(owner.address, mintRequest(core, chunk, receiver.address)),
+    ).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(
+        net.send(owner.address, mintRequest(core, chunk, receiver.address)),
+    ).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(
+        net.send(owner.address, mintRequest(core, chunk, receiver.address)),
+    ).toHaveSuccessfulTx<Mint>({ to: core.address });
     expect(core.getJettonData().totalSupply).toEqual(QUASAR_MAX_WALLET_AMOUNT);
     val beforeWallet: JettonWalletData = net.runGetMethod(wallet, "get_wallet_data");
     expect(beforeWallet.balance).toEqual(QUASAR_MAX_WALLET_AMOUNT);
