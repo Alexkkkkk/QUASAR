@@ -469,7 +469,7 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
         .pendingMasterPayouts
         .set(
             2,
-            PendingMasterPayout {    
+            PendingMasterPayout {
                 kind: 2,
                 beneficiary: vestingBeneficiary.address,
                 amount: 100,
@@ -483,7 +483,7 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
         .pendingMasterPayouts
         .set(
             3,
-            PendingMasterPayout {    
+            PendingMasterPayout {
                 kind: 3,
                 beneficiary: stakingBeneficiary.address,
                 amount: 30,
@@ -497,7 +497,7 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
         .pendingMasterPayouts
         .set(
             4,
-            PendingMasterPayout {    
+            PendingMasterPayout {
                 kind: 4,
                 beneficiary: referralBeneficiary.address,
                 amount: 20,
@@ -511,7 +511,7 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
         .pendingMasterPayouts
         .set(
             5,
-            PendingMasterPayout {    
+            PendingMasterPayout {
                 kind: 5,
                 beneficiary: vetoBeneficiary.address,
                 amount: 15,
