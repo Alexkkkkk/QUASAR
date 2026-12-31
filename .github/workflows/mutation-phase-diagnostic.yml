@@ -1,0 +1,198 @@
+name: QUASAR mutation phase diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      contract:
+        description: Contract to diagnose
+        required: true
+        type: choice
+        options:
+          - QuasarMaster
+          - QuasarDeFi
+      mutation_ids:
+        description: Comma-separated IDs from the matching mutation JSONL report
+        required: true
+        type: string
+      timeout_seconds:
+        description: Per-mutant total timeout (compile plus tests), seconds
+        required: true
+        type: choice
+        options:
+          - "180"
+        default: "180"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-phase-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Diagnose ${{ inputs.contract }} mutant phases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out QUASAR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate diagnostic inputs
+        env:
+          CONTRACT: ${{ inputs.contract }}
+          MUTATION_IDS: ${{ inputs.mutation_ids }}
+        run: |
+          set -euo pipefail
+          [[ "$CONTRACT" == "QuasarMaster" || "$CONTRACT" == "QuasarDeFi" ]]
+          [[ "$MUTATION_IDS" =~ ^[1-9][0-9]*(,[1-9][0-9]*){0,7}$ ]]
+          python3 - "$MUTATION_IDS" <<'PY'
+          import sys
+          ids = sys.argv[1].split(",")
+          if len(ids) != len(set(ids)):
+              raise SystemExit("mutation IDs must be unique")
+          PY
+
+      - name: Check out pinned QUASAR Acton mutation fix
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Alexkkkkk/acton
+          ref: 4944f1a3ded204d4531bdc1acf518c2fe1c62db8
+          path: .quasar-acton
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal
+          rustup default 1.98.1
+          rustc --version
+          cargo --version
+
+      - name: Install native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
+
+      - name: Sync Acton native artifacts
+        working-directory: .quasar-acton
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cargo xtask sync-artifacts
+
+      - name: Install pinned Bun and build embedded UIs
+        working-directory: .quasar-acton
+        run: |
+          npm install --global bun@1.4.4
+          test "$(bun --version)" = "1.4.4"
+          bun install --frozen-lockfile
+          bun --filter @acton/studio-ui build
+          test -d packages/studio-ui/dist/.embedded
+          bun --filter @acton/test-ui build
+          test -d packages/test-ui/dist/.embedded
+
+      - name: Add ephemeral phase timing to Acton
+        run: python3 scripts/ci/instrument_acton_mutation_phases.py .quasar-acton
+
+      - name: Build diagnostic Acton binary
+        working-directory: .quasar-acton
+        run: cargo build --locked --release --bin acton
+
+      - name: Verify large BOC transport regression
+        working-directory: .quasar-acton
+        run: |
+          cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
+          echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
+
+      - name: Verify Acton version
+        run: |
+          acton --version
+          test "$(acton --version | awk '{print $2}')" = "1.2.1"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Build canonical QUASAR Tolk inputs
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          npm run build
+          cd tolk
+          acton init --stdlib-only
+          acton build
+
+      - name: Run selected mutants sequentially with phase timings
+        working-directory: tolk
+        env:
+          CONTRACT: ${{ inputs.contract }}
+          MUTATION_IDS: ${{ inputs.mutation_ids }}
+          MUTATION_TIMEOUT: ${{ inputs.timeout_seconds }}
+          RUST_LOG: info
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/quasar-mutation-diagnostic"
+          case "$CONTRACT" in
+            QuasarMaster)
+              mutation_test_paths=(
+                tests/quasar-master.test.tolk
+                tests/master-mint-bounce.test.tolk
+                tests/master-records.test.tolk
+                tests/wallet-jetton.test.tolk
+                tests/common-wire.test.tolk
+              )
+              ;;
+            QuasarDeFi)
+              mutation_test_paths=(
+                tests/quasar-defi.test.tolk
+                tests/common-wire.test.tolk
+              )
+              ;;
+          esac
+          session_id="phase-diagnostic-$CONTRACT-$RUN_ID"
+          set +e
+          acton test "${mutation_test_paths[@]}" \
+            --mutate-contract "$CONTRACT" \
+            --mutate \
+            --mutation-levels critical \
+            --mutation-id "$MUTATION_IDS" \
+            --mutation-workers 1 \
+            --mutation-timeout "$MUTATION_TIMEOUT" \
+            --mutation-session-id "$session_id" \
+            --mutation-minimum-percent 0 \
+            2>&1 | tee "$RUNNER_TEMP/quasar-mutation-diagnostic/acton.log"
+          acton_status=${PIPESTATUS[0]}
+          set -e
+          session_file="build/mutation-sessions/$session_id.jsonl"
+          if [[ -f "$session_file" ]]; then
+            cp "$session_file" "$RUNNER_TEMP/quasar-mutation-diagnostic/mutation-session.jsonl"
+          else
+            echo "Mutation session was not produced: $session_file" >&2
+          fi
+          printf '%s\n' "$acton_status" > "$RUNNER_TEMP/quasar-mutation-diagnostic/acton-exit-code.txt"
+          python3 - "$RUNNER_TEMP/quasar-mutation-diagnostic/acton.log" <<'PY'
+          import re, sys
+          lines = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
+          for line in lines:
+              if "operation=mutation_phase " in line:
+                  fields = dict(re.findall(r"(\w+)=([^\s]+)", line))
+                  print(
+                      "PHASE_SUMMARY",
+                      "mutant=" + fields.get("mutant", "?"),
+                      "phase=" + fields.get("phase", "?"),
+                      "outcome=" + fields.get("outcome", "?"),
+                      "duration_ms=" + fields.get("duration_ms", "missing"),
+                  )
+          PY
+          exit "$acton_status"
+
+      - name: Upload diagnostic logs and JSONL
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quasar-mutation-phase-diagnostic-${{ inputs.contract }}-${{ github.run_id }}
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/quasar-mutation-diagnostic/
