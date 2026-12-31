@@ -56,6 +56,8 @@ QUASAR — набор контрактов и инструментов для э
 
 Сборка, тесты, CI и `deployment:preflight` не подписывают транзакции и не отправляют сообщения в TON. Testnet evidence не является подтверждением готовности к mainnet.
 
+**Ограничение timelock:** активный testnet-аккаунт `QuasarAdminTimelock` пока не подтверждает, что он действительно управляет Master и DeFi. Текущий deployment path оставляет owner-роль у EOA; интеграция полномочий не завершена и отслеживается в [Issue #615](https://github.com/Alexkkkkk/QUASAR/issues/615).
+
 ## Архитектура
 
 ```mermaid
