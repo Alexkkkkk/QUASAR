@@ -68,7 +68,7 @@ test("auto-merge ignores only cancelled self-sweep checks in the PR rollup", asy
   );
 
   assert.ok(
-    workflow.includes('[$rollup[] | select(.name != "sweep")] as $gated_rollup'),
+    workflow.includes('[$rollup[] | select(.name != "sweep" or .app.slug != "github-actions")] as $gated_rollup'),
     "the workflow's own sweep check must not block a later sweep when cancelled",
   );
   assert.ok(
