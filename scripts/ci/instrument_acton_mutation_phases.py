@@ -78,9 +78,6 @@ def main() -> int:
     section = compile_section + child_section
 
     section = sub_exact(
-    )
-
-    section = sub_exact(
         r"^        // Keep potentially large dependent-contract BOCs out of argv\.",
         "        log::info!(\n"
         '            "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=completed",\n'
