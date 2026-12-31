@@ -46,7 +46,7 @@ def main() -> int:
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
         r"\1\}",
         r"\1InterruptibleOutput::TimedOut => {\n"
-        r"\1    log::info!(\n"
+        r"\1    eprintln!(\n"
         r'\1        "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=timed_out",\n'
         r"\1        context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
         r"\1    );\n"
@@ -64,7 +64,7 @@ def main() -> int:
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
         r"\1\}",
         r"\1if code_b64.is_empty() {\n"
-        r"\1    log::info!(\n"
+        r"\1    eprintln!(\n"
         r'\1        "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=compile_error",\n'
         r"\1        context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
         r"\1    );\n"
@@ -79,7 +79,7 @@ def main() -> int:
 
     section = sub_exact(
         r"^        // Keep potentially large dependent-contract BOCs out of argv\.",
-        "        log::info!(\n"
+        "        eprintln!(\n"
         '            "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=completed",\n'
         "            context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
         "        );\n\n"
@@ -113,7 +113,7 @@ def main() -> int:
         "            InterruptibleOutput::Completed(output) => output,\n"
         "            InterruptibleOutput::Interrupted => return Ok(MutationExecution::Interrupted),\n"
         "            InterruptibleOutput::TimedOut => {\n"
-        "                log::info!(\n"
+        "                eprintln!(\n"
         '                    "operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=timed_out",\n'
         "                    context.mutate_contract, mutation.id, test_phase_started_at.elapsed().as_millis()\n"
         "                );\n"
@@ -121,7 +121,7 @@ def main() -> int:
         "                return Ok(MutationExecution::Completed { record });\n"
         "            }\n"
         "        };\n"
-        "        log::info!(\n"
+        "        eprintln!(\n"
         '            "operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=completed",\n'
         "            context.mutate_contract, mutation.id, test_phase_started_at.elapsed().as_millis()\n"
         "        );"
