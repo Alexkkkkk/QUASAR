@@ -4,7 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ci" / "instrument_acton_mutation_phases.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[1] / "scripts" / "ci" / "instrument_acton_mutation_phases.py"
+)
 
 MUTATION_RUNNER_FIXTURE = """
 fn run_single_mutation() {
