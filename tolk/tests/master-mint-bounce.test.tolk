@@ -521,7 +521,10 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(0);
 
     val vestingBounce = bouncedInternalTransfer(master, 2, 100, createEmptySlice());
-    val vestingResult = net.send(master.getWalletAddress(vestingBeneficiary.address), vestingBounce);
+    val vestingResult = net.send(
+        master.getWalletAddress(vestingBeneficiary.address),
+        vestingBounce,
+    );
     expect(vestingResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
     val restoredVesting = master.getVestingInfo(vestingBeneficiary.address);
     expect(restoredVesting).toBeNotNull();
@@ -532,7 +535,10 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
     expect(master.getUserLiabilities(vestingBeneficiary.address).vestedUnclaimed).toEqual(600);
 
     val stakingBounce = bouncedInternalTransfer(master, 3, 30, createEmptySlice());
-    val stakingResult = net.send(master.getWalletAddress(stakingBeneficiary.address), stakingBounce);
+    val stakingResult = net.send(
+        master.getWalletAddress(stakingBeneficiary.address),
+        stakingBounce,
+    );
     expect(stakingResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(30);
     val restoredStake = master.getStakeInfo(stakingBeneficiary.address);
@@ -543,7 +549,10 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
     }
 
     val referralBounce = bouncedInternalTransfer(master, 4, 20, createEmptySlice());
-    val referralResult = net.send(master.getWalletAddress(referralBeneficiary.address), referralBounce);
+    val referralResult = net.send(
+        master.getWalletAddress(referralBeneficiary.address),
+        referralBounce,
+    );
     expect(referralResult).toHaveSuccessfulTx({ to: master.address, bounced: true });
     expect(master.getPendingReferralReward(referralBeneficiary.address)).toEqual(25);
     expect(master.getReserveSnapshot().referralLiability).toEqual(25);
@@ -558,14 +567,18 @@ get fun `test master bounce: vesting staking referral and veto payouts restore e
 
     // Every payout is removed from pendingMasterPayouts on first restoration.
     // Replayed bounces must leave all four restored ledgers unchanged.
-    expect(net.send(master.getWalletAddress(vestingBeneficiary.address), vestingBounce))
-        .toHaveSuccessfulTx({ to: master.address, bounced: true });
-    expect(net.send(master.getWalletAddress(stakingBeneficiary.address), stakingBounce))
-        .toHaveSuccessfulTx({ to: master.address, bounced: true });
-    expect(net.send(master.getWalletAddress(referralBeneficiary.address), referralBounce))
-        .toHaveSuccessfulTx({ to: master.address, bounced: true });
-    expect(net.send(master.getWalletAddress(vetoBeneficiary.address), vetoBounce))
-        .toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(vestingBeneficiary.address), vestingBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(stakingBeneficiary.address), stakingBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(referralBeneficiary.address), referralBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(
+        net.send(master.getWalletAddress(vetoBeneficiary.address), vetoBounce),
+    ).toHaveSuccessfulTx({ to: master.address, bounced: true });
 
     expect(master.getUserLiabilities(vestingBeneficiary.address).vestedUnclaimed).toEqual(600);
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(30);
