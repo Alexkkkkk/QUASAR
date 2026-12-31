@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Add temporary phase timing to the pinned QUASAR Acton mutation runner."""
+
 from __future__ import annotations
 
 import re
