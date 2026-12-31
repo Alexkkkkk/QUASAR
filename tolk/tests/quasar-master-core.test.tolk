@@ -331,26 +331,31 @@ get fun `test core TEP-89: underfunded discovery is rejected`() {
     expect(poor).toHaveFailedTx<ProvideWalletAddress>({ to: core.address, exitCode: 1020 });
 }
 
-get fun `test core bounce: a bounced mint transfer does not roll supply back`() {
+get fun `test core bounce: a real wallet-cap rejection rolls back only its correlated mint`() {
     testing.setNow(100);
     val (core, owner) = setupCore();
-    val receiver = testing.treasury("core-bounce-receiver");
-    val amount: coins = 777;
+    val receiver = testing.treasury("core-bounce-cap-receiver");
+    val wallet = core.getWalletAddress(receiver.address);
+    val chunk: coins = QUASAR_MAX_TX_AMOUNT;
 
-    // The receiver wallet is not deployed yet, so the core's InternalTransfer
-    // goes to an empty account and comes back as a bounced message.
-    val minted = net.send(owner.address, mintRequest(core, amount, receiver.address));
-    expect(minted).toHaveSuccessfulTx<Mint>({ to: core.address });
+    // Fill the wallet to its configured cap through three independent,
+    // successful mints. Each mint has a distinct pending query ID.
+    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(net.send(owner.address, mintRequest(core, chunk, receiver.address))).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(core.getJettonData().totalSupply).toEqual(QUASAR_MAX_WALLET_AMOUNT);
+    val beforeWallet: JettonWalletData = net.runGetMethod(wallet, "get_wallet_data");
+    expect(beforeWallet.balance).toEqual(QUASAR_MAX_WALLET_AMOUNT);
 
-    // The core deploys the derived wallet with the mint transfer. Assert
-    // that the actual InternalTransfer reaches that wallet in the trace.
-    val receiverWallet = core.getWalletAddress(receiver.address);
-    expect(minted).toHaveSuccessfulTx<InternalTransfer>({ to: receiverWallet });
-
-    // Documented behaviour of the deployed core: `onBouncedMessage` is a no-op,
-    // so the supply stays credited and the wallet is materialized by the first
-    // inbound transfer. This is not a claim that the accounting is final.
-    expect(core.getJettonData().totalSupply).toEqual(amount);
+    // This mint is accepted by the Master, but the already-full recipient
+    // wallet rejects InternalTransfer. The network-generated bounce must
+    // correlate to this pending mint and restore supply exactly once.
+    val rejected = net.send(owner.address, mintRequest(core, 1, receiver.address));
+    expect(rejected).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(rejected).toHaveSuccessfulTx({ to: core.address, bounced: true });
+    expect(core.getJettonData().totalSupply).toEqual(QUASAR_MAX_WALLET_AMOUNT);
+    val afterWallet: JettonWalletData = net.runGetMethod(wallet, "get_wallet_data");
+    expect(afterWallet.balance).toEqual(QUASAR_MAX_WALLET_AMOUNT);
 }
 
 get fun `test core-wallet integration: unsupported FeeTransfer bounces while jetton principal settles`() {
