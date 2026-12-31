@@ -40,7 +40,7 @@ jobs:
           fetch-depth: 1
 
       - name: Install GitHub Copilot CLI
-        run: npm install --global @github/copilot
+        run: npm install --global @github/copilot@1.0.129
 
       - name: Fetch and bound the pull request patch
         env:

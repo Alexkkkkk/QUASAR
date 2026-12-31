@@ -71,7 +71,7 @@ jobs:
       - name: Lint workflow YAML
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet yamllint
+          python3 -m pip install --quiet "yamllint==1.38.0"
           yamllint -c .yamllint.yml .github
 
       - name: Cache pinned Python dependencies
