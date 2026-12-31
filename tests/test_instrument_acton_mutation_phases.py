@@ -66,7 +66,6 @@ def test_instrumenter_adds_separate_compile_and_test_timings(tmp_path: Path) -> 
     source_path = acton / "src/commands/test/mutation/mod.rs"
     source_path.parent.mkdir(parents=True)
     source_path.write_text(MUTATION_RUNNER_FIXTURE, encoding="utf-8")
-    )
 
     result = subprocess.run(
         [sys.executable, str(SCRIPT), str(acton)],
