@@ -38,7 +38,7 @@ def main() -> int:
     )
 
     section = sub_exact(
-        r"^(\s*)InterruptibleOutput::TimedOut => \{\n"
+        r"^([ \t]*)InterruptibleOutput::TimedOut => \{\n"
         r"\1    let record = mutation_record\(mutation, source, MutationStatus::TimedOut\);\n"
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
         r"\1\}",
@@ -56,7 +56,7 @@ def main() -> int:
     )
 
     section = sub_exact(
-        r"^(\s*)if code_b64\.is_empty\(\) \{\n"
+        r"^([ \t]*)if code_b64\.is_empty\(\) \{\n"
         r"\1    let record = mutation_record\(mutation, source, MutationStatus::CompileError\);\n"
         r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
         r"\1\}",
