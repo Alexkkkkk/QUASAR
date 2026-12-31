@@ -108,7 +108,7 @@ jobs:
               source,
           )
           source, stderr_count = re.subn(
-              r'(?m)^(\s*)let stderr = String.from_utf8_lossy\(&output\.stderr\);$'.replace("$'", "$"),
+              r'(?m)^(\s*)let stderr = String.from_utf8_lossy\(&output\.stderr\);$',
               r'\1let stderr = output.get_stderr();',
               source,
           )
