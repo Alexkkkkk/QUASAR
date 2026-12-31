@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
-"""Add temporary phase timing to the pinned QUASAR Acton mutation runner.
-
-This edits only the checked-out Acton source in the diagnostic Actions runner.
-It does not modify the Acton fork or the QUASAR contract/toolchain sources.
-"""
+"""Add temporary phase timing to the pinned QUASAR Acton mutation runner."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 
-def replace_exact(source: str, old: str, new: str, expected: int, label: str) -> str:
-    count = source.count(old)
+def sub_exact(pattern: str, replacement: str, source: str, expected: int, label: str) -> str:
+    updated, count = re.subn(pattern, replacement, source, flags=re.MULTILINE)
     if count != expected:
         raise SystemExit(f"{label}: expected {expected} anchor(s), found {count}")
-    return source.replace(old, new)
+    return updated
 
 
 def main() -> int:
@@ -27,79 +24,82 @@ def main() -> int:
     if "operation=mutation_phase" in source:
         raise SystemExit("phase instrumentation is already present")
 
-    source = replace_exact(
-        source,
-        "        fs::write(&dest_path, &mutated_content)?;\n",
+    start = source.index("fn run_single_mutation(")
+    end = source.index("\nfn mutation_worker_loop(", start)
+    section = source[start:end]
+
+    section = sub_exact(
+        r"^        fs::write\(&dest_path, &mutated_content\)\?;$",
         "        fs::write(&dest_path, &mutated_content)?;\n"
-        "        let compile_phase_started_at = Instant::now();\n",
+        "        let compile_phase_started_at = Instant::now();",
+        section,
         1,
         "compile phase start",
     )
 
-    compile_timeout = (
-        "                InterruptibleOutput::TimedOut => {\n"
-        "                    let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
-        "                    return Ok(MutationExecution::Completed { record });\n"
-        "                }"
+    section = sub_exact(
+        r"^(\s*)InterruptibleOutput::TimedOut => \{\n"
+        r"\1    let record = mutation_record\(mutation, source, MutationStatus::TimedOut\);\n"
+        r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
+        r"\1\}",
+        r"\1InterruptibleOutput::TimedOut => {\n"
+        r"\1    log::info!(\n"
+        r'\1        "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=timed_out",\n'
+        r"\1        context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
+        r"\1    );\n"
+        r"\1    let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
+        r"\1    return Ok(MutationExecution::Completed { record });\n"
+        r"\1}",
+        section,
+        2,
+        "compile timeout",
     )
-    compile_timeout_timed = (
-        "                InterruptibleOutput::TimedOut => {\n"
-        "                    log::info!(\n"
-        "                        \"operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=timed_out\",\n"
-        "                        context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
-        "                    );\n"
-        "                    let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
-        "                    return Ok(MutationExecution::Completed { record });\n"
-        "                }"
-    )
-    source = replace_exact(source, compile_timeout, compile_timeout_timed, 2, "compile timeout")
 
-    compile_error = (
-        "        if code_b64.is_empty() {\n"
-        "            let record = mutation_record(mutation, source, MutationStatus::CompileError);\n"
-        "            return Ok(MutationExecution::Completed { record });\n"
-        "        }"
+    section = sub_exact(
+        r"^(\s*)if code_b64\.is_empty\(\) \{\n"
+        r"\1    let record = mutation_record\(mutation, source, MutationStatus::CompileError\);\n"
+        r"\1    return Ok\(MutationExecution::Completed \{ record \}\);\n"
+        r"\1\}",
+        r"\1if code_b64.is_empty() {\n"
+        r"\1    log::info!(\n"
+        r'\1        "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=compile_error",\n'
+        r"\1        context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
+        r"\1    );\n"
+        r"\1    let record = mutation_record(mutation, source, MutationStatus::CompileError);\n"
+        r"\1    return Ok(MutationExecution::Completed { record });\n"
+        r"\1}",
+        section,
+        2,
+        "compile error",
     )
-    compile_error_timed = (
-        "        if code_b64.is_empty() {\n"
-        "            log::info!(\n"
-        "                \"operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=compile_error\",\n"
-        "                context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
-        "            );\n"
-        "            let record = mutation_record(mutation, source, MutationStatus::CompileError);\n"
-        "            return Ok(MutationExecution::Completed { record });\n"
-        "        }"
-    )
-    source = replace_exact(source, compile_error, compile_error_timed, 2, "compile error")
 
-    source = replace_exact(
-        source,
-        "        // Keep potentially large dependent-contract BOCs out of argv. The named\n",
+    section = sub_exact(
+        r"^        // Keep potentially large dependent-contract BOCs out of argv\.",
         "        log::info!(\n"
-        "            \"operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=completed\",\n"
+        '            "operation=mutation_phase target={} mutant={} phase=compile_and_dependencies duration_ms={} outcome=completed",\n'
         "            context.mutate_contract, mutation.id, compile_phase_started_at.elapsed().as_millis()\n"
-        "        );\n"
-        "\n"
-        "        // Keep potentially large dependent-contract BOCs out of argv. The named\n",
+        "        );\n\n"
+        "        // Keep potentially large dependent-contract BOCs out of argv.",
+        section,
         1,
         "compile phase completion",
     )
 
-    child_match = (
-        "        let output = match run_command_output_interruptible(\n"
-        "            &mut cmd,\n"
-        "            started_at,\n"
-        "            context.config.mutation_timeout,\n"
-        "        )? {\n"
-        "            InterruptibleOutput::Completed(output) => output,\n"
-        "            InterruptibleOutput::Interrupted => return Ok(MutationExecution::Interrupted),\n"
-        "            InterruptibleOutput::TimedOut => {\n"
-        "                let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
-        "                return Ok(MutationExecution::Completed { record });\n"
-        "            }\n"
-        "        };"
+    child_pattern = (
+        r"^        let output = match run_command_output_interruptible\(\n"
+        r"            &mut cmd,\n"
+        r"            started_at,\n"
+        r"            context\.config\.mutation_timeout,\n"
+        r"        \)\? \{\n"
+        r"            InterruptibleOutput::Completed\(output\) => output,\n"
+        r"            InterruptibleOutput::Interrupted => return Ok\(MutationExecution::Interrupted\),\n"
+        r"            InterruptibleOutput::TimedOut => \{\n"
+        r"                let record = mutation_record\(mutation, source, MutationStatus::TimedOut\);\n"
+        r"                return Ok\(MutationExecution::Completed \{ record \}\);\n"
+        r"            \}\n"
+        r"        \};"
     )
-    child_match_timed = (
+    child_replacement = (
         "        let test_phase_started_at = Instant::now();\n"
         "        let output = match run_command_output_interruptible(\n"
         "            &mut cmd,\n"
@@ -110,7 +110,7 @@ def main() -> int:
         "            InterruptibleOutput::Interrupted => return Ok(MutationExecution::Interrupted),\n"
         "            InterruptibleOutput::TimedOut => {\n"
         "                log::info!(\n"
-        "                    \"operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=timed_out\",\n"
+        '                    "operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=timed_out",\n'
         "                    context.mutate_contract, mutation.id, test_phase_started_at.elapsed().as_millis()\n"
         "                );\n"
         "                let record = mutation_record(mutation, source, MutationStatus::TimedOut);\n"
@@ -118,13 +118,13 @@ def main() -> int:
         "            }\n"
         "        };\n"
         "        log::info!(\n"
-        "            \"operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=completed\",\n"
+        '            "operation=mutation_phase target={} mutant={} phase=child_tests duration_ms={} outcome=completed",\n'
         "            context.mutate_contract, mutation.id, test_phase_started_at.elapsed().as_millis()\n"
         "        );"
     )
-    source = replace_exact(source, child_match, child_match_timed, 1, "child test phase")
+    section = sub_exact(child_pattern, child_replacement, section, 1, "child test phase")
 
-    path.write_text(source, encoding="utf-8")
+    path.write_text(source[:start] + section + source[end:], encoding="utf-8")
     print(f"Instrumented {path}: compile/dependency and child-test phase timings enabled.")
     return 0
 
