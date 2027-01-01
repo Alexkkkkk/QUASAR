@@ -1467,3 +1467,244 @@ get fun `test quasar master: real custody wallet bounce restores pending deposit
     expect(master.getCustodyBalance()).toEqual(amount);
     expect(master.getPendingQsrDeposit(beneficiary.address)).toEqual(amount);
 }
+
+
+get fun `test quasar master: recipient wallet bounce preserves master wallet escrow and retry settles once`() {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-master-recipient-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-recipient-bounce-beneficiary");
+    val fallback = testing.treasury("quasar-master-recipient-bounce-fallback");
+    val amount: coins = 2;
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    // Seed a mature stake and matching custody liability. Mint the same amount
+    // to the Master's own jetton wallet so Unstake follows the real payout path.
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.custodyBalance = amount;
+    storage.user.totalStaked = amount as int257;
+    storage.user.stakers.set(
+        beneficiary.address,
+        StakeInfo {
+            amount: amount as int257,
+            startTime: 100,
+            lastClaim: 100,
+            lockEnd: 0,
+        },
+    );
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+    val mint = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: master.address,
+            body: Mint { amount, receiver: master.address },
+        }),
+    );
+    expect(mint).toHaveSuccessfulTx<Mint>({ to: master.address });
+    expect(mint).toHaveSuccessfulTx<InternalTransfer>({
+        from: master.address,
+        to: masterWallet,
+    });
+
+    // Pre-fill the beneficiary wallet to one unit below its holder cap. The
+    // real Master -> Master Wallet payout is accepted into escrow first.
+    val beneficiaryWalletDeployment: AutoDeployAddress = {
+        workchain: BASECHAIN,
+        stateInit: {
+            code: quasarWalletCompiledCode(),
+            data: quasarWalletInitData(beneficiary.address, master.address),
+        },
+    };
+    val fundBeneficiary = net.send(
+        master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: beneficiaryWalletDeployment,
+            body: InternalTransfer {
+                queryId: 70,
+                amount: QUASAR_MAX_WALLET_AMOUNT - 1,
+                from: beneficiary.address,
+                responseDestination: null,
+                forwardTonAmount: 0,
+                forwardPayload: createEmptySlice(),
+            },
+        }),
+    );
+    expect(fundBeneficiary).toHaveSuccessfulTx<InternalTransfer>({
+        to: beneficiaryWalletDeployment.calculateAddress(),
+    });
+
+    val unstake = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: master.address,
+            body: Unstake { amount },
+        }),
+    );
+    expect(unstake).toHaveSuccessfulTx<Unstake>({ to: master.address });
+    expect(unstake).toHaveSuccessfulTx<PoolPayout>({
+        from: master.address,
+        to: masterWallet,
+    });
+    expect(unstake).toHaveSuccessfulTx<PayoutEscrowed>({
+        from: masterWallet,
+        to: master.address,
+        body: PayoutEscrowed {
+            queryId: 1,
+            amount,
+            beneficiary: beneficiary.address,
+        }.toCell(),
+    });
+    expect(master.getCustodyBalance()).toEqual(0);
+    expect(master.getStakingConfig().totalStaked).toEqual(0);
+
+    val failedClaim = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: masterWallet,
+            body: ClaimPoolPayout {
+                queryId: 1,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(failedClaim).toHaveSuccessfulTx<ClaimPoolPayout>({ to: masterWallet });
+    expect(failedClaim).toHaveFailedTx<InternalTransfer>({
+        to: beneficiaryWalletDeployment.calculateAddress(),
+        exitCode: 102,
+    });
+    expect(failedClaim).toHaveSuccessfulTx<PayoutFailed>({
+        from: masterWallet,
+        to: beneficiary.address,
+    });
+
+    // A recipient rejection clears only the in-flight marker. The Master
+    // Wallet still owns the escrow, and Master custody/stake are not re-credited.
+    val escrowAfterBounce = net.send(
+        master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.05"),
+            dest: masterWallet,
+            body: QueryPoolPayout { queryId: 1 },
+        }),
+    );
+    expect(escrowAfterBounce).toHaveSuccessfulTx<PoolPayoutState>({
+        from: masterWallet,
+        to: master.address,
+        body: PoolPayoutState {
+            queryId: 1,
+            amount,
+            beneficiary: beneficiary.address,
+            state: 1,
+        }.toCell(),
+    });
+    expect(master.getCustodyBalance()).toEqual(0);
+    expect(master.getStakingConfig().totalStaked).toEqual(0);
+
+    // The beneficiary redirects the same escrow to a healthy wallet. Delivery
+    // closes the escrow exactly once; it must not mint a second obligation.
+    val fallbackDeployment: AutoDeployAddress = {
+        workchain: BASECHAIN,
+        stateInit: {
+            code: quasarWalletCompiledCode(),
+            data: quasarWalletInitData(fallback.address, master.address),
+        },
+    };
+    val retry = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: masterWallet,
+            body: ClaimPoolPayout {
+                queryId: 1,
+                destination: fallback.address,
+            },
+        }),
+    );
+    expect(retry).toHaveSuccessfulTx<ClaimPoolPayout>({ to: masterWallet });
+    expect(retry).toHaveSuccessfulTx<InternalTransfer>({
+        to: fallbackDeployment.calculateAddress(),
+    });
+    expect(retry).toHaveSuccessfulTx<TokenExcesses>({ to: masterWallet });
+    expect(retry).toHaveSuccessfulTx<PayoutDelivered>({
+        from: masterWallet,
+        to: beneficiary.address,
+        body: PayoutDelivered {
+            queryId: 1,
+            amount,
+            destination: fallback.address,
+        }.toCell(),
+    });
+    val fallbackData: JettonWalletData = net.runGetMethod(
+        fallbackDeployment.calculateAddress(),
+        "get_wallet_data",
+    );
+    expect(fallbackData.balance).toEqual(amount);
+
+    val closedEscrow = net.send(
+        master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.05"),
+            dest: masterWallet,
+            body: QueryPoolPayout { queryId: 1 },
+        }),
+    );
+    expect(closedEscrow).toHaveSuccessfulTx<PoolPayoutState>({
+        from: masterWallet,
+        to: master.address,
+        body: PoolPayoutState {
+            queryId: 1,
+            amount: 0,
+            beneficiary: null,
+            state: 0,
+        }.toCell(),
+    });
+    expect(master.getCustodyBalance()).toEqual(0);
+    expect(master.getStakingConfig().totalStaked).toEqual(0);
+
+    val replay = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: masterWallet,
+            body: ClaimPoolPayout {
+                queryId: 1,
+                destination: fallback.address,
+            },
+        }),
+    );
+    expect(replay).toHaveFailedTx<ClaimPoolPayout>({
+        to: masterWallet,
+        exitCode: 117,
+    });
+    expect(fallbackData.balance).toEqual(amount);
+}
