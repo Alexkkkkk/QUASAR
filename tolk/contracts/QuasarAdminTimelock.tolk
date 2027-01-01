@@ -1,13 +1,6 @@
-// QUASAR administrative timelock message ABI.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
+// Reuse the canonical standard deployment ABI from QuasarCommon.
+// This keeps Deploy/DeployOk definitions unique across contracts and tests.
+import "QuasarCommon"
 
 struct (0x4b204782) QueueAdminCall {
     callId: uint64
