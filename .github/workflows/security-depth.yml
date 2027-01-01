@@ -130,13 +130,13 @@ jobs:
             echo "Incomplete session retained; Acton will resume it using the same session ID."
           fi
 
-      - name: Check out QUASAR-maintained Acton mutation fix
+      - name: Check out official TON Acton mutation fix
         if: steps.restored-session.outputs.complete != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: Alexkkkkk/acton
-          ref: 4944f1a3ded204d4531bdc1acf518c2fe1c62db8
-          path: .quasar-acton
+          repository: ton-blockchain/acton
+          ref: e9f33539e43c29f58d27bb03d9afd59e9225a799
+          path: .official-acton
           persist-credentials: false
       - name: Install pinned Rust toolchain
         if: steps.restored-session.outputs.complete != 'true'
@@ -145,7 +145,7 @@ jobs:
           rustup default 1.98.1
           rustc --version
           cargo --version
-      - name: Cache pinned Acton Rust and Bun dependencies
+      - name: Cache official Acton Rust and Bun dependencies
         if: steps.restored-session.outputs.complete != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -153,8 +153,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git/db
             ~/.bun/install/cache
-            .quasar-acton/target/release
-          key: quasar-acton-v2-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.quasar-acton/Cargo.lock', '.quasar-acton/bun.lock', '.quasar-acton/bun.lockb') }}
+            .official-acton/target/release
+          key: quasar-acton-v2-${{ runner.os }}-rust-1.98.1-${{ hashFiles('.official-acton/Cargo.lock', '.official-acton/bun.lock', '.official-acton/bun.lockb') }}
           restore-keys: |
             quasar-acton-v2-${{ runner.os }}-rust-1.98.1-
       - name: Install pinned sccache
@@ -184,7 +184,7 @@ jobs:
           sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
       - name: Sync Acton native artifacts and verify pinned inputs
         if: steps.restored-session.outputs.complete != 'true'
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -192,7 +192,7 @@ jobs:
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
       - name: Install pinned Bun and build embedded Studio UI
         if: steps.restored-session.outputs.complete != 'true'
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         run: |
           npm install --global bun@1.4.4
           test "$(bun --version)" = "1.4.4"
@@ -201,43 +201,20 @@ jobs:
           test -d packages/studio-ui/dist/.embedded
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
-      - name: Adapt QUASAR mutation regression to pinned Acton test helpers
+      - name: Build official Acton mutation runner
         if: steps.restored-session.outputs.complete != 'true'
-        working-directory: .quasar-acton
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("tests/integration/test_runner/mutate_tests.rs")
-          source = path.read_text(encoding="utf-8")
-          source, arg_count = re.subn(
-              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
-              r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
-              source,
-          )
-          source, stderr_count = re.subn(
-              r'(?m)^(\s*)let stderr = String::from_utf8_lossy\(&output\.stderr\);$',
-              r'\1let stderr = output.get_stderr();',
-              source,
-          )
-          if arg_count != 1 or stderr_count != 1:
-              raise SystemExit(f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}")
-          path.write_text(source, encoding="utf-8")
-          PY
-      - name: Build pinned Acton mutation runner
-        if: steps.restored-session.outputs.complete != 'true'
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         run: cargo build --locked --release --bin acton
       - name: Test large mutation-override file transport
         if: steps.restored-session.outputs.complete != 'true'
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         run: |
           cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
-          echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/.official-acton/target/release" >> "$GITHUB_PATH"
       - name: Report Rust compiler cache statistics
         if: always() && steps.restored-session.outputs.complete != 'true'
         run: sccache --show-stats
-      - name: Verify locally built Acton
+      - name: Verify official Acton build
         if: steps.restored-session.outputs.complete != 'true'
         run: |
           acton --version
