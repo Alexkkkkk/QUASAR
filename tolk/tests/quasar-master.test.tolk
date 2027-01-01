@@ -1715,7 +1715,6 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     expect(fallbackData.balance).toEqual(amount);
 }
 
-
 get fun `test quasar master: unstake wallet bounce restores principal and custody exactly once`() {
     testing.setNow(100);
     val owner = testing.treasury("quasar-master-unstake-bounce-owner");
@@ -1829,16 +1828,19 @@ get fun `test quasar master: vesting wallet bounce restores claimed amount and c
     // wallet has no QSR, forcing the real custody payout to bounce.
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
     storage.core.custodyBalance = amount;
-    storage.user.vestingSchedules.set(
-        beneficiary.address,
-        VestingInfo {
-            totalAmount: amount as int257,
-            claimed: 0,
-            startTime: 100,
-            cliff: 0,
-            duration: 100,
-        },
-    );
+    storage
+        .user
+        .vestingSchedules
+        .set(
+            beneficiary.address,
+            VestingInfo {
+                totalAmount: amount as int257,
+                claimed: 0,
+                startTime: 100,
+                cliff: 0,
+                duration: 100,
+            },
+        );
     val master = QuasarMaster.fromStorage(storage);
     val deployment = net.send(
         owner.address,
