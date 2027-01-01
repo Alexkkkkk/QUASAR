@@ -1469,7 +1469,6 @@ get fun `test quasar master: real custody wallet bounce restores pending deposit
     expect(master.getPendingQsrDeposit(beneficiary.address)).toEqual(amount);
 }
 
-
 get fun `test quasar master: recipient wallet bounce preserves master wallet escrow and retry settles once`() {
     testing.setNow(100);
     val owner = testing.treasury("quasar-master-recipient-bounce-owner");
@@ -1486,15 +1485,18 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
     storage.core.custodyBalance = amount;
     storage.user.totalStaked = amount as int257;
-    storage.user.stakers.set(
-        beneficiary.address,
-        StakeInfo {
-            amount: amount as int257,
-            startTime: 100,
-            lastClaim: 100,
-            lockEnd: 0,
-        },
-    );
+    storage
+        .user
+        .stakers
+        .set(
+            beneficiary.address,
+            StakeInfo {
+                amount: amount as int257,
+                startTime: 100,
+                lastClaim: 100,
+                lockEnd: 0,
+            },
+        );
     val master = QuasarMaster.fromStorage(storage);
     val deployment = net.send(
         owner.address,
@@ -1518,7 +1520,10 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
             bounce: BounceMode.NoBounce,
             value: grams("1"),
             dest: master.address,
-            body: Mint { amount, receiver: master.address },
+            body: Mint {
+                amount,
+                receiver: master.address,
+            },
         }),
     );
     expect(mint).toHaveSuccessfulTx<Mint>({ to: master.address });
