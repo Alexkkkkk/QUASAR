@@ -197,7 +197,7 @@ fun onInternalMessage(in: InMessage) {
             if (storage.owner != storage.master) {
                 if (
                     message.from != storage.master ||
-                    message.queryId >= QUASAR_POOL_PAYOUT_MARKER ||
+                    (message.queryId as int257) >= QUASAR_POOL_PAYOUT_MARKER ||
                     isMintMarkedPayload(message.forwardPayload)
                 ) {
                     assert (storage.balance + message.amount <= QUASAR_MAX_WALLET_AMOUNT) throw 102;
