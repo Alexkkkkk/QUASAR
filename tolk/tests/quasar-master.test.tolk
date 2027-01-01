@@ -1612,7 +1612,7 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     // A recipient rejection clears only the in-flight marker. The Master
     // Wallet still owns the escrow, and Master custody/stake are not re-credited.
     val escrowAfterBounce = net.send(
-        master.address,
+        owner.address,
         createMessage({
             bounce: BounceMode.NoBounce,
             value: grams("0.05"),
@@ -1622,7 +1622,7 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     );
     expect(escrowAfterBounce).toHaveSuccessfulTx<PoolPayoutState>({
         from: masterWallet,
-        to: master.address,
+        to: owner.address,
         body: PoolPayoutState {
             queryId: 1,
             amount,
@@ -1675,7 +1675,7 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     expect(fallbackData.balance).toEqual(amount);
 
     val closedEscrow = net.send(
-        master.address,
+        owner.address,
         createMessage({
             bounce: BounceMode.NoBounce,
             value: grams("0.05"),
@@ -1685,7 +1685,7 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     );
     expect(closedEscrow).toHaveSuccessfulTx<PoolPayoutState>({
         from: masterWallet,
-        to: master.address,
+        to: owner.address,
         body: PoolPayoutState {
             queryId: 1,
             amount: 0,
