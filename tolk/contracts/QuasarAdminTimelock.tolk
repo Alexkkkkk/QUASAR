@@ -116,7 +116,7 @@ type AllowedMessageToQuasarAdminTimelock =
     | Deploy
 
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
-const QUASAR_STORAGE_RESERVE: coins = grams("0.05")
+// QUASAR_STORAGE_RESERVE is imported from QuasarCommon.
 const ADMIN_TRANSFER_DELAY: uint32 = 172800
 
 fun zeroAddress(): address {
