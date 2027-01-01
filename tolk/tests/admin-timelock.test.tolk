@@ -6,7 +6,12 @@ import "@wrappers/QuasarAdminTimelock.gen"
 
 const MIN_DELAY: uint32 = 259200
 
-fun setupUnboundTimelockWithValue(value: coins): (QuasarAdminTimelock, Treasury, Treasury, Treasury) {
+fun setupUnboundTimelockWithValue(value: coins): (
+    QuasarAdminTimelock,
+    Treasury,
+    Treasury,
+    Treasury,
+) {
     val admin = testing.treasury("admin-timelock-admin");
     val master = testing.treasury("admin-timelock-master");
     val defi = testing.treasury("admin-timelock-defi");
@@ -145,7 +150,9 @@ get fun `test admin timelock: binding rejects zero, duplicate, and self targets 
         defi.address,
         { bounce: false, value: grams("0.2") },
     );
-    expect(zeroTarget).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
+    expect(
+        zeroTarget,
+    ).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
     expect(timelock.getMaster()).toEqual(zeroAddress());
     expect(timelock.getDefi()).toEqual(zeroAddress());
 
@@ -155,7 +162,9 @@ get fun `test admin timelock: binding rejects zero, duplicate, and self targets 
         master.address,
         { bounce: false, value: grams("0.2") },
     );
-    expect(duplicateTarget).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
+    expect(
+        duplicateTarget,
+    ).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
 
     val selfTarget = timelock.sendBindManagedTargets(
         admin.address,
@@ -163,7 +172,9 @@ get fun `test admin timelock: binding rejects zero, duplicate, and self targets 
         defi.address,
         { bounce: false, value: grams("0.2") },
     );
-    expect(selfTarget).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
+    expect(
+        selfTarget,
+    ).toHaveFailedTx<BindManagedTargets>({ to: timelock.address, exitCode: 45357 });
     expect(timelock.getMaster()).toEqual(zeroAddress());
     expect(timelock.getDefi()).toEqual(zeroAddress());
 }
