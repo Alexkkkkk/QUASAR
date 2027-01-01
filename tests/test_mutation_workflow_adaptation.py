@@ -31,7 +31,7 @@ class OfficialActonMutationWorkflowTests(unittest.TestCase):
                 self.assertIn(f"ref: {OFFICIAL_COMMIT}", text)
                 self.assertIn(OFFICIAL_PATH, text)
                 self.assertIn("git remote get-url origin", text)
-                self.assertIn(f"git rev-parse HEAD)\\" = \\"{OFFICIAL_COMMIT}", text)
+                self.assertIn('test "$(git rev-parse HEAD)" = "' + OFFICIAL_COMMIT + '"', text)
 
     def test_fork_specific_mutation_helper_patch_is_absent(self):
         for path in MUTATION_WORKFLOWS:
