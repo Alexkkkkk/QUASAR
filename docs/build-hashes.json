@@ -12,7 +12,7 @@
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarAdminTimelock.json",
-      "sha256": "5ccb38b6b1732f9983427987dd2247238033ce4a9fa96eb098053e92832edd21"
+      "sha256": "326e760b7d0b70a921edd31f02fc61184125f9540b5456327050a68ae9716cc2"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarDeFi.json",
@@ -52,7 +52,7 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarAdminTimelock.boc",
-      "sha256": "a74bb1f742e20c0374c7c1c3c77e9d5eb15f4814545fcfe2cee22fa0a5003980"
+      "sha256": "f35eaed36fb50e63c9c9740b800146924b013018ae1cb862c328f8535107c3a0"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarDeFi.boc",

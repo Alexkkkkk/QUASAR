@@ -12,7 +12,12 @@ fun main() {
     val defiAddr = scripts.wallet("quasar-b10-defi").address;
 
     val tl = QuasarAdminTimelock.fromStorage(
-        newQuasarAdminTimelockStorage(admin.address, masterAddr, defiAddr, 259200 as uint32),
+        newQuasarAdminTimelockStorage(
+            admin.address,
+            zeroAddress(),
+            zeroAddress(),
+            259200 as uint32,
+        ),
     );
     val sent = net.send(
         admin.address,
@@ -24,5 +29,16 @@ fun main() {
         }),
     );
     assert (sent.waitForFirstTransaction() != null) throw 202;
-    println("B10 passed: Timelock deployed in emulator at {}", tl.address);
+    val bind = tl.sendBindManagedTargets(
+        admin.address,
+        masterAddr,
+        defiAddr,
+        { bounce: false, value: grams("0.2") },
+    );
+    assert (bind.waitForFirstTransaction() != null) throw 203;
+    assert (tl.getMaster() == masterAddr && tl.getDefi() == defiAddr) throw 204;
+    println(
+        "B10 passed: Timelock deployed unbound, then both targets atomically bound at {}",
+        tl.address,
+    );
 }

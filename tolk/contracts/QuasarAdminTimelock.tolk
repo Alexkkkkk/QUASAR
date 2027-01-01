@@ -32,6 +32,12 @@ struct (0x5fd2daef) AcceptAdmin {}
 
 struct (0x1e7799cf) CancelAdminTransfer {}
 
+// Atomically binds both managed contracts after their ownership is transferred.
+struct (0x6d7f0a31) BindManagedTargets {
+    master: address
+    defi: address
+}
+
 // Versioned Tolk state, not a decoder for deployed Tact storage.
 // Pending calls use an int257-keyed dictionary of referenced cells.
 struct PendingAdminCall {
@@ -113,6 +119,7 @@ type AllowedMessageToQuasarAdminTimelock =
     | ProposeAdmin
     | CancelAdminTransfer
     | AcceptAdmin
+    | BindManagedTargets
     | Deploy
 
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
@@ -127,7 +134,13 @@ fun validateTimelockStorage(storage: QuasarAdminTimelockStorage) {
     // These are constructor invariants in the former implementation. Keep them
     // in executable code because Tolk StateInit data is built explicitly.
     assert (storage.admin != zeroAddress()) throw 45350;
-    assert (storage.master != zeroAddress()) throw 45351;
+    // Both targets are deliberately unset in StateInit to avoid a circular
+    // address dependency. A partial target pair is never a valid state.
+    if (storage.master == zeroAddress()) {
+        assert (storage.defi == zeroAddress()) throw 45354;
+    } else {
+        assert (storage.defi != zeroAddress()) throw 45354;
+    }
     assert (
         storage.minDelay >= 259200
     ) throw 45353;                                   // 72 hours: mainnet policy per TIMELOCK-BELOW-72H-RECOMMENDATION
@@ -158,10 +171,13 @@ fun requireAdmin(storage: QuasarAdminTimelockStorage, senderAddress: address) {
     assert (senderAddress == storage.admin) throw 45352;
 }
 
+fun requireTargetsBound(storage: QuasarAdminTimelockStorage) {
+    assert (storage.master != zeroAddress() && storage.defi != zeroAddress()) throw 45355;
+}
+
 fun requireManagedTarget(storage: QuasarAdminTimelockStorage, target: address) {
-    assert (
-        target == storage.master || (storage.defi != zeroAddress() && target == storage.defi)
-    ) throw 42797;
+    requireTargetsBound(storage);
+    assert (target == storage.master || target == storage.defi) throw 42797;
 }
 
 fun lookupPendingCall(
@@ -220,6 +236,21 @@ fun onInternalMessage(in: InMessage) {
     // Validate before dispatch so an invalid zero-admin/short-delay instance is inert.
     validateTimelockStorage(QuasarAdminTimelockStorage.load());
     match (msg) {
+        BindManagedTargets => {
+            var storage = QuasarAdminTimelockStorage.load();
+            requireAdmin(storage, in.senderAddress);
+            assert (storage.master == zeroAddress() && storage.defi == zeroAddress()) throw 45356;
+            assert (
+                msg.master != zeroAddress() && msg.defi != zeroAddress() &&
+                msg.master != msg.defi &&
+                msg.master != contract.getAddress() &&
+                msg.defi != contract.getAddress()
+            ) throw 45357;
+            storage.master = msg.master;
+            storage.defi = msg.defi;
+            storage.save();
+        }
+
         QueueAdminCall => {
             var storage = QuasarAdminTimelockStorage.load();
             requireAdmin(storage, in.senderAddress);
@@ -243,8 +274,10 @@ fun onInternalMessage(in: InMessage) {
 
         ExecuteAdminCall => {
             var storage = QuasarAdminTimelockStorage.load();
+            requireTargetsBound(storage);
             val pending = lookupPendingCall(storage.pendingCalls, msg.callId);
             assert (pending != null) throw 45026;
+            requireManagedTarget(storage, pending.target);
             assert (blockchain.now() >= pending.executeAt) throw 28248;
 
             // Delete and persist before creating the outbound action. A bounce or
