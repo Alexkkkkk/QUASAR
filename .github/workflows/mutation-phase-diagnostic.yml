@@ -55,13 +55,20 @@ jobs:
               raise SystemExit("mutation IDs must be unique")
           PY
 
-      - name: Check out pinned QUASAR Acton mutation fix
+      - name: Check out official TON Acton mutation fix
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: Alexkkkkk/acton
-          ref: 4944f1a3ded204d4531bdc1acf518c2fe1c62db8
-          path: .quasar-acton
+          repository: ton-blockchain/acton
+          ref: e9f33539e43c29f58d27bb03d9afd59e9225a799
+          path: .official-acton
           persist-credentials: false
+
+      - name: Verify official TON Acton source pin
+        working-directory: .official-acton
+        run: |
+          set -euo pipefail
+          test "$(git remote get-url origin)" = "https://github.com/ton-blockchain/acton"
+          test "$(git rev-parse HEAD)" = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
 
       - name: Install pinned Rust toolchain
         run: |
@@ -76,7 +83,7 @@ jobs:
           sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
 
       - name: Sync Acton native artifacts
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -84,7 +91,7 @@ jobs:
           git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
 
       - name: Install pinned Bun and build embedded UIs
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         run: |
           npm install --global bun@1.4.4
           test "$(bun --version)" = "1.4.4"
@@ -94,40 +101,18 @@ jobs:
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
 
-      - name: Adapt QUASAR mutation regression to pinned Acton test helpers
-        working-directory: .quasar-acton
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("tests/integration/test_runner/mutate_tests.rs")
-          source = path.read_text(encoding="utf-8")
-          source, arg_count = re.subn(
-              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
-              r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
-              source,
-          )
-          source, stderr_count = re.subn(
-              r'(?m)^(\s*)let stderr = String::from_utf8_lossy\(&output\.stderr\);$',
-              r'\1let stderr = output.get_stderr();',
-              source,
-          )
-          if arg_count != 1 or stderr_count != 1:
-              raise SystemExit(f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}")
-          path.write_text(source, encoding="utf-8")
-          PY
       - name: Add ephemeral phase timing to Acton
-        run: python3 scripts/ci/instrument_acton_mutation_phases.py .quasar-acton
+        run: python3 scripts/ci/instrument_acton_mutation_phases.py .official-acton
 
-      - name: Build diagnostic Acton binary
-        working-directory: .quasar-acton
+      - name: Build official Acton binary with phase instrumentation
+        working-directory: .official-acton
         run: cargo build --locked --release --bin acton
 
       - name: Verify large BOC transport regression
-        working-directory: .quasar-acton
+        working-directory: .official-acton
         run: |
           cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
-          echo "$GITHUB_WORKSPACE/.quasar-acton/target/release" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/.official-acton/target/release" >> "$GITHUB_PATH"
 
       - name: Verify Acton version
         run: |
