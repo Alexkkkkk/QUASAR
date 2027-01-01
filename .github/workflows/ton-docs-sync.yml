@@ -28,21 +28,6 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Check out the default branch without persisted credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-
-      - name: Test deterministic TON docs snapshot validation
-        run: python3 -m unittest discover -s tests -p 'test_sync_ton_docs.py'
-
-      - name: Synchronize the reviewed official-source allowlist
-        run: python3 scripts/sync_ton_docs.py
-
-      - name: Verify the complete snapshot against official sources
-        run: python3 scripts/sync_ton_docs.py --check
-
       - name: Resolve a workflow-triggering GitHub App token or PAT
         id: auth
         env:
@@ -84,6 +69,22 @@ jobs:
           echo "::add-mask::$token"
           printf 'token=%s\n' "$token" >> "$GITHUB_OUTPUT"
           unset token
+
+      - name: Check out the default branch with the workflow-triggering token
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.auth.outputs.token }}
+          persist-credentials: true
+
+      - name: Test deterministic TON docs snapshot validation
+        run: python3 -m unittest discover -s tests -p 'test_sync_ton_docs.py'
+
+      - name: Synchronize the reviewed official-source allowlist
+        run: python3 scripts/sync_ton_docs.py
+
+      - name: Verify the complete snapshot against official sources
+        run: python3 scripts/sync_ton_docs.py --check
 
       - name: Open or update the documentation draft pull request
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
