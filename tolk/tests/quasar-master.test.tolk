@@ -1484,7 +1484,7 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     // to the Master's own jetton wallet so Unstake follows the real payout path.
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
     storage.core.custodyBalance = amount;
-    storage.user.totalStaked = amount as int257;
+    storage.user.totalStaked = amount;
     storage
         .user
         .stakers
