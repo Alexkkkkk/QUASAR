@@ -94,6 +94,28 @@ jobs:
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
 
+      - name: Adapt QUASAR mutation regression to pinned Acton test helpers
+        working-directory: .quasar-acton
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("tests/integration/test_runner/mutate_tests.rs")
+          source = path.read_text(encoding="utf-8")
+          source, arg_count = re.subn(
+              r'(?m)^(\s*)\.arg\(&overrides_path\)$',
+              r'\1.arg(overrides_path.to_str().expect("override path must be UTF-8"))',
+              source,
+          )
+          source, stderr_count = re.subn(
+              r'(?m)^(\s*)let stderr = String.from_utf8_lossy\(&output\.stderr\);$',
+              r'\1let stderr = output.get_stderr();',
+              source,
+          )
+          if arg_count != 1 or stderr_count != 1:
+              raise SystemExit(f"expected one test-helper compatibility edit; got arg={arg_count}, stderr={stderr_count}")
+          path.write_text(source, encoding="utf-8")
+          PY
       - name: Add ephemeral phase timing to Acton
         run: python3 scripts/ci/instrument_acton_mutation_phases.py .quasar-acton
 
