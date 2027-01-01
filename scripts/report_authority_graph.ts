@@ -82,22 +82,13 @@ async function main(): Promise<void> {
   const timelock = Address.parse(process.env.TIMELOCK_ADDRESS ?? "");
   const admin = Address.parse(process.env.ADMIN_ADDRESS ?? "");
 
-  const [
-    masterData,
-    defiOwnerStack,
-    timelockAdminStack,
-    timelockMasterStack,
-    timelockDefiStack,
-    delayStack,
-  ] = await Promise.all([
-      getMethod(master, "get_jetton_data"),
-      getMethod(defi, "owner"),
-      getMethod(timelock, "get_admin"),
-      getMethod(timelock, "get_master"),
-      getMethod(timelock, "get_defi"),
-      getMethod(timelock, "get_min_delay"),
-    ]);
-
+  // Keep requests sequential to avoid bursting the public testnet RPC.
+  const masterData = await getMethod(master, "get_jetton_data");
+  const defiOwnerStack = await getMethod(defi, "owner");
+  const timelockAdminStack = await getMethod(timelock, "get_admin");
+  const timelockMasterStack = await getMethod(timelock, "get_master");
+  const timelockDefiStack = await getMethod(timelock, "get_defi");
+  const delayStack = await getMethod(timelock, "get_min_delay");
   if (masterData.length < 3) throw new Error("get_jetton_data returned an incomplete stack");
   const masterOwner = stackAddress(masterData[2]);
   const defiOwner = stackAddress(defiOwnerStack[0]);
