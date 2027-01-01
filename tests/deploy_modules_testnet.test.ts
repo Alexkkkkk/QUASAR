@@ -95,10 +95,16 @@ test("DeFi deployment rejects the zero owner address", () => {
   );
 });
 
-test("timelock deployment enforces a minimum 72-hour admin delay", () => {
-  const config = parseModuleDeploymentConfig(
+test("timelock bootstrap permits unbound targets and enforces a minimum 72-hour delay", () => {
+  const config = parseModuleDeploymentConfig(base("timelock", { ADMIN_ADDRESS: owner }));
+  assert.equal(config.adminAddress, owner);
+  assert.equal(config.masterAddress, undefined);
+  assert.equal(config.defiAddress, undefined);
+  assert.equal(config.minDelay, 259200);
+  const legacyDryRun = parseModuleDeploymentConfig(
     base("timelock", { ADMIN_ADDRESS: owner, MASTER_ADDRESS: master, DEFI_ADDRESS: defi }),
   );
+  assert.equal(legacyDryRun.masterAddress, master);
   assert.equal(config.minDelay, 259200);
   assert.throws(
     () =>
