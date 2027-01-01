@@ -411,3 +411,183 @@ get fun `test core-wallet integration: unsupported FeeTransfer bounces while jet
     expect(core.getJettonData().totalSupply).toEqual(initialSupply);
     expect(fee > 0).toEqual(true);
 }
+
+get fun `test core owner transfer: proposal is owner-only and delayed`() {
+    testing.setNow(100);
+    val (core, owner) = setupCore();
+    val nextOwner = testing.treasury("core-transfer-next");
+    val outsider = testing.treasury("core-transfer-outsider");
+
+    expect(
+        net.send(
+            outsider.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: ProposeCoreOwner { newOwner: nextOwner.address },
+            }),
+        ),
+    ).toHaveFailedTx<ProposeCoreOwner>({ to: core.address, exitCode: 1000 });
+
+    expect(
+        net.send(
+            owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: ProposeCoreOwner { newOwner: nextOwner.address },
+            }),
+        ),
+    ).toHaveSuccessfulTx<ProposeCoreOwner>({ to: core.address });
+
+    expect(core.getPendingOwner()).toEqual(nextOwner.address);
+    expect(core.getOwnerTransferAt()).toEqual(172900);
+    expect(
+        net.send(
+            nextOwner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: AcceptCoreOwner {},
+            }),
+        ),
+    ).toHaveFailedTx<AcceptCoreOwner>({ to: core.address, exitCode: 1008 });
+    expect(core.getJettonData().adminAddress).toEqual(owner.address);
+}
+
+get fun `test core owner transfer: pending owner accepts after delay and old owner loses mint authority`() {
+    testing.setNow(100);
+    val (core, owner) = setupCore();
+    val nextOwner = testing.treasury("core-transfer-accept-next");
+    val receiver = testing.treasury("core-transfer-accept-receiver");
+
+    expect(
+        net.send(
+            owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: ProposeCoreOwner { newOwner: nextOwner.address },
+            }),
+        ),
+    ).toHaveSuccessfulTx<ProposeCoreOwner>({ to: core.address });
+
+    testing.setNow(172900);
+    expect(
+        net.send(
+            nextOwner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: AcceptCoreOwner {},
+            }),
+        ),
+    ).toHaveSuccessfulTx<AcceptCoreOwner>({ to: core.address });
+
+    expect(core.getJettonData().adminAddress).toEqual(nextOwner.address);
+    expect(core.getPendingOwner()).toEqual(CORE_ZERO_ADDRESS);
+    expect(core.getOwnerTransferAt()).toEqual(0);
+
+    expect(
+        net.send(owner.address, mintRequest(core, 1000, receiver.address)),
+    ).toHaveFailedTx<Mint>({ to: core.address, exitCode: 1000 });
+    expect(
+        net.send(nextOwner.address, mintRequest(core, 1000, receiver.address)),
+    ).toHaveSuccessfulTx<Mint>({ to: core.address });
+    expect(core.getJettonData().totalSupply).toEqual(1000);
+}
+
+get fun `test core owner transfer: accept requires a pending proposal and its exact sender`() {
+    testing.setNow(100);
+    val (core, owner) = setupCore();
+    val nextOwner = testing.treasury("core-transfer-guard-next");
+    val impostor = testing.treasury("core-transfer-guard-impostor");
+
+    expect(
+        net.send(
+            nextOwner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: AcceptCoreOwner {},
+            }),
+        ),
+    ).toHaveFailedTx<AcceptCoreOwner>({ to: core.address, exitCode: 1006 });
+
+    expect(
+        net.send(
+            owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: ProposeCoreOwner { newOwner: nextOwner.address },
+            }),
+        ),
+    ).toHaveSuccessfulTx<ProposeCoreOwner>({ to: core.address });
+
+    testing.setNow(172900);
+    expect(
+        net.send(
+            impostor.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: AcceptCoreOwner {},
+            }),
+        ),
+    ).toHaveFailedTx<AcceptCoreOwner>({ to: core.address, exitCode: 1007 });
+    expect(core.getJettonData().adminAddress).toEqual(owner.address);
+}
+
+get fun `test core owner transfer: owner can cancel and pending owner cannot accept`() {
+    testing.setNow(100);
+    val (core, owner) = setupCore();
+    val nextOwner = testing.treasury("core-transfer-cancel-next");
+
+    expect(
+        net.send(
+            owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: ProposeCoreOwner { newOwner: nextOwner.address },
+            }),
+        ),
+    ).toHaveSuccessfulTx<ProposeCoreOwner>({ to: core.address });
+
+    expect(
+        net.send(
+            owner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: CancelCoreOwner {},
+            }),
+        ),
+    ).toHaveSuccessfulTx<CancelCoreOwner>({ to: core.address });
+
+    testing.setNow(200000);
+    expect(core.getPendingOwner()).toEqual(CORE_ZERO_ADDRESS);
+    expect(
+        net.send(
+            nextOwner.address,
+            createMessage({
+                bounce: BounceMode.NoBounce,
+                value: grams("0.05"),
+                dest: core.address,
+                body: AcceptCoreOwner {},
+            }),
+        ),
+    ).toHaveFailedTx<AcceptCoreOwner>({ to: core.address, exitCode: 1006 });
+    expect(core.getJettonData().adminAddress).toEqual(owner.address);
+}

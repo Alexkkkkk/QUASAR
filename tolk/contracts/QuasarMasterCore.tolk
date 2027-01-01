@@ -19,6 +19,18 @@ struct PendingCoreMint {
     amount: coins
 }
 
+// Two-phase ownership transfer. Opcodes are reserved for this Core ABI and
+// checked against every published ABI snapshot in the repository.
+struct (0x6d7f0a21) ProposeCoreOwner {
+    newOwner: address
+}
+
+struct (0x6d7f0a22) AcceptCoreOwner {}
+
+struct (0x6d7f0a23) CancelCoreOwner {}
+
+const CORE_OWNER_TRANSFER_DELAY: uint32 = 172800
+
 @overflow1023_policy("suppress")
 struct QuasarMasterCoreStorage {
     totalSupply: coins
@@ -29,6 +41,9 @@ struct QuasarMasterCoreStorage {
     walletCode: cell
     nextMintQueryId: uint64
     pendingMints: map<int257, Cell<PendingCoreMint>>
+    pendingOwner: address
+    ownerTransferAt: uint32
+    ownerTransferDelay: uint32
 }
 
 fun QuasarMasterCoreStorage.load(): QuasarMasterCoreStorage {
@@ -53,6 +68,9 @@ fun newQuasarMasterCoreStorage(
         walletCode,
         nextMintQueryId: 0,
         pendingMints: [],
+        pendingOwner: CORE_ZERO_ADDRESS,
+        ownerTransferAt: 0,
+        ownerTransferDelay: CORE_OWNER_TRANSFER_DELAY,
     };
 }
 
@@ -88,6 +106,9 @@ type AllowedMessageToQuasarMasterCore =
     | BurnNotification
     | ProvideWalletAddress
     | TokenExcesses
+    | ProposeCoreOwner
+    | AcceptCoreOwner
+    | CancelCoreOwner
 
 contract QuasarMasterCore {
     author: "QUASAR"
@@ -103,6 +124,31 @@ fun onInternalMessage(in: InMessage) {
     }
     val msg = lazy AllowedMessageToQuasarMasterCore.fromSlice(in.body);
     match (msg) {
+        ProposeCoreOwner => {
+            var s = QuasarMasterCoreStorage.load();
+            assert (in.senderAddress == s.owner) throw 1000;
+            assert (msg.newOwner != CORE_ZERO_ADDRESS && msg.newOwner != s.owner) throw 1005;
+            s.pendingOwner = msg.newOwner;
+            s.ownerTransferAt = (blockchain.now() + s.ownerTransferDelay) as uint32;
+            s.save();
+        }
+        AcceptCoreOwner => {
+            var s = QuasarMasterCoreStorage.load();
+            assert (s.pendingOwner != CORE_ZERO_ADDRESS) throw 1006;
+            assert (in.senderAddress == s.pendingOwner) throw 1007;
+            assert (blockchain.now() >= s.ownerTransferAt) throw 1008;
+            s.owner = s.pendingOwner;
+            s.pendingOwner = CORE_ZERO_ADDRESS;
+            s.ownerTransferAt = 0;
+            s.save();
+        }
+        CancelCoreOwner => {
+            var s = QuasarMasterCoreStorage.load();
+            assert (in.senderAddress == s.owner) throw 1000;
+            s.pendingOwner = CORE_ZERO_ADDRESS;
+            s.ownerTransferAt = 0;
+            s.save();
+        }
         Mint => {
             var s = QuasarMasterCoreStorage.load();
             assert (in.senderAddress == s.owner) throw 1000;
@@ -253,6 +299,14 @@ get fun get_jetton_data(): CoreJettonData {
 
 get fun get_max_supply(): int {
     return QuasarMasterCoreStorage.load().maxSupply;
+}
+
+get fun get_pending_owner(): address {
+    return QuasarMasterCoreStorage.load().pendingOwner;
+}
+
+get fun get_owner_transfer_at(): int {
+    return QuasarMasterCoreStorage.load().ownerTransferAt;
 }
 
 get fun get_wallet_address(owner: address): address {

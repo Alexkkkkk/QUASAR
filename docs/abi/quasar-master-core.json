@@ -24,6 +24,24 @@
       }
     },
     {
+      "arguments": [],
+      "methodId": 103946,
+      "name": "get_owner_transfer_at",
+      "returns": {
+        "optional": false,
+        "type": "int"
+      }
+    },
+    {
+      "arguments": [],
+      "methodId": 78940,
+      "name": "get_pending_owner",
+      "returns": {
+        "optional": false,
+        "type": "address"
+      }
+    },
+    {
       "arguments": [
         {
           "name": "owner",
@@ -42,6 +60,11 @@
     }
   ],
   "messages": [
+    {
+      "name": "AcceptCoreOwner",
+      "opcode": "0x6d7f0a22",
+      "fields": []
+    },
     {
       "fields": [
         {
@@ -77,6 +100,11 @@
       "opcode": "0x7bdd97de"
     },
     {
+      "name": "CancelCoreOwner",
+      "opcode": "0x6d7f0a23",
+      "fields": []
+    },
+    {
       "fields": [
         {
           "name": "amount",
@@ -95,6 +123,19 @@
       ],
       "name": "Mint",
       "opcode": "0x642b7d07"
+    },
+    {
+      "name": "ProposeCoreOwner",
+      "opcode": "0x6d7f0a21",
+      "fields": [
+        {
+          "name": "newOwner",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ]
     },
     {
       "fields": [
