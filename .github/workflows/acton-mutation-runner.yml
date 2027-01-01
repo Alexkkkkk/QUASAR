@@ -84,6 +84,9 @@ jobs:
           bun --filter @acton/test-ui build
           test -d packages/test-ui/dist/.embedded
 
+      - name: Instrument official Acton mutation phases
+        run: python3 scripts/ci/instrument_acton_mutation_phases.py .official-acton
+
       - name: Build official Acton CLI
         working-directory: .official-acton
         run: cargo build --locked --release --bin acton
