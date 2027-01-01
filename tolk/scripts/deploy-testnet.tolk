@@ -23,7 +23,11 @@ fun main() {
     val stateInitTime = env<int>("STATEINIT_TIME") ?? blockchain.now();
     val deployer = scripts.wallet(TESTNET_DEPLOYER_NAME);
     if (broadcast && ownerOverride != null) {
-        assert (ownerOverride == deployer.address) throw 235;
+        // A fresh Core may intentionally be owned by the deployed Timelock.
+        // Require an explicit second copy of the address to prevent accidental
+        // ownership transfer caused by a mistyped OWNER_ADDRESS.
+        val confirmedOwner = env<address>("CONFIRM_OWNER_ADDRESS");
+        assert (confirmedOwner != null && confirmedOwner == ownerOverride) throw 235;
     }
     val ownerAddress = ownerOverride ?? deployer.address;
     val content = beginCell().storeUint(1, 8).storeString(metadataUrl).endCell();
