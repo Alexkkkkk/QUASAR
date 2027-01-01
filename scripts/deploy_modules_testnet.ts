@@ -49,7 +49,7 @@ function parseAddress(
   if (address.hash.every((byte) => byte === 0)) {
     throw new Error(`${name} must not be the zero TON address.`);
   }
-  return address.toString({ testOnly: true });
+  return `0:${Buffer.from(address.hash).toString("hex")}`;
 }
 
 function parseUint32(
