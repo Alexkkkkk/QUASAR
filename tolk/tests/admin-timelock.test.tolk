@@ -2,7 +2,6 @@ import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAdminTimelock"
-import "@contracts/QuasarCommon"
 import "@contracts/QuasarDeFi"
 import "@contracts/QuasarMasterCore"
 import "@gen/QuasarWallet.code"
@@ -11,6 +10,13 @@ import "@wrappers/QuasarDeFi.gen"
 import "@wrappers/QuasarMasterCore.gen"
 
 const MIN_DELAY: uint32 = 259200
+
+// Keep the MasterCore mint wire type local: importing QuasarCommon directly
+// alongside QuasarAdminTimelock would reintroduce its duplicate Deploy ABI.
+struct (0x642b7d07) Mint {
+    amount: coins
+    receiver: address
+}
 
 fun setupUnboundTimelockWithValue(value: coins): (
     QuasarAdminTimelock,
