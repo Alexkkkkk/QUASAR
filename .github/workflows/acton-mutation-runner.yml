@@ -97,6 +97,7 @@ jobs:
 
       - name: Verify built CLI version
         run: |
-          echo "$GITHUB_WORKSPACE/.official-acton/target/release" >> "$GITHUB_PATH"
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/.official-acton/target/release:$PATH"
           acton --version
           test "$(acton --version | awk '{print $2}')" = "1.2.1"
