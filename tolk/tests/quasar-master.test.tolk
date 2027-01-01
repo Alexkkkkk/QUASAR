@@ -1358,3 +1358,112 @@ get fun `test quasar master: legacy AI buyback minting and oracle rotation rejec
     expect(master.getAiState().lastQueryId).toEqual(initialAi.lastQueryId);
     expect(master.getAiState().aiModeEnabled).toEqual(initialAi.aiModeEnabled);
 }
+
+get fun `test quasar master: real custody wallet bounce restores pending deposit and custody exactly once`() {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-master-custody-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-custody-bounce-beneficiary");
+    val amount = grams("1");
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    // Seed the Master accounting ledger independently of the wallet balance.
+    // The Master wallet is deliberately left with zero QSR, so its real
+    // PoolPayout message must fail with 109.
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.custodyBalance = amount;
+    storage.user.pendingQsrDeposits.set(beneficiary.address, amount as int257);
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+
+    // A forged PayoutFailed from an ordinary account must not restore anything.
+    val forged = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: PayoutFailed {
+                queryId: 1,
+                amount,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(forged).toHaveFailedTx<PayoutFailed>({
+        from: owner.address,
+        to: master.address,
+        exitCode: 1221,
+    });
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getPendingQsrDeposit(beneficiary.address)).toEqual(amount);
+
+    // RefundPendingDeposit creates the actual Master -> MasterWallet PoolPayout.
+    // The wallet rejects it because its QSR balance is zero; TON bounces the
+    // original PoolPayout back and Master restores both sides of the liability.
+    val refund = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.1"),
+            dest: master.address,
+            body: RefundPendingDeposit {},
+        }),
+    );
+    expect(refund).toHaveSuccessfulTx<RefundPendingDeposit>({ to: master.address });
+    expect(refund).toHaveFailedTx<PoolPayout>({
+        from: master.address,
+        to: masterWallet,
+        exitCode: 109,
+    });
+    expect(refund).toHaveSuccessfulTx({
+        from: masterWallet,
+        to: master.address,
+        bounced: true,
+    });
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getPendingQsrDeposit(beneficiary.address)).toEqual(amount);
+
+    // Replay the same bounced PoolPayout from the only authorized wallet address.
+    // The payout record was consumed by the first bounce, so replay is inert.
+    val bouncedBody = beginCell()
+        .storeUint(0xffffffff, 32)
+        .storeSlice(
+            PoolPayout {
+                queryId: 1,
+                amount,
+                destination: beneficiary.address,
+                responseDestination: master.address,
+            }
+            .toCell()
+            .beginParse(),
+        )
+        .endCell();
+    val replayMessage = createMessage({
+        bounce: BounceMode.NoBounce,
+        value: grams("0.02"),
+        dest: master.address,
+        body: bouncedBody,
+    }).bounced();
+    val replay = net.send(masterWallet, replayMessage);
+    expect(replay).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getPendingQsrDeposit(beneficiary.address)).toEqual(amount);
+}
