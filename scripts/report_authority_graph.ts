@@ -44,9 +44,7 @@ async function getMethod(address: Address, method: string): Promise<unknown[]> {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        ...(process.env.TONCENTER_API_KEY
-          ? { "X-API-Key": process.env.TONCENTER_API_KEY }
-          : {}),
+        ...(process.env.TONCENTER_API_KEY ? { "X-API-Key": process.env.TONCENTER_API_KEY } : {}),
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
