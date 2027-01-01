@@ -58,7 +58,9 @@ async function getMethod(address: Address, method: string): Promise<unknown[]> {
     if (response.status !== 429 || attempt === 5) break;
     await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
   }
-  if (!response?.ok) throw new Error(`TON RPC HTTP ${response?.status ?? "unknown"} for ${method}`);
+  if (!response?.ok) {
+    throw new Error(`TON RPC HTTP ${response?.status ?? "unknown"} for ${method}`);
+  }
   const payload = (await response.json()) as RpcResponse;
   if (!payload.ok || !payload.result || payload.result.exit_code !== 0) {
     throw new Error(`${method} failed: ${payload.error?.message ?? JSON.stringify(payload)}`);
