@@ -35,7 +35,7 @@ on:
         default: "259200"
         type: string
       min_deployer_balance_ton:
-        description: Minimum deployer balance before broadcast (five fresh accounts)
+        description: Minimum deployer balance before broadcast (four fresh contract accounts)
         required: true
         default: "6"
         type: string
@@ -98,7 +98,6 @@ jobs:
           python3 - <<'PY'
           import os
           import re
-          from pathlib import Path
 
           def require_uint(name: str, minimum: int = 1) -> int:
               raw = os.environ.get(name, "").strip()
