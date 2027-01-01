@@ -4,6 +4,7 @@ import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarCommon"
 import "@contracts/QuasarMaster"
+import "@contracts/QuasarMasterRecords"
 import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarMaster.gen"
 
