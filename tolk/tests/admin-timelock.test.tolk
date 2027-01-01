@@ -871,14 +871,20 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
         4,
         { bounce: false, value: grams("0.2") },
     );
-    expect(rejectedFeeReplay).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 45026 });
+    expect(rejectedFeeReplay).toHaveFailedTx<ExecuteAdminCall>({
+        to: timelock.address,
+        exitCode: 45026,
+    });
 
     val cancelledReplay = timelock.sendExecuteAdminCall(
         admin.address,
         3,
         { bounce: false, value: grams("0.2") },
     );
-    expect(cancelledReplay).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 45026 });
+    expect(cancelledReplay).toHaveFailedTx<ExecuteAdminCall>({
+        to: timelock.address,
+        exitCode: 45026,
+    });
 
     val executeCore = timelock.sendExecuteAdminCall(
         admin.address,
