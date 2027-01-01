@@ -122,6 +122,19 @@
       ],
       "name": "ProvideWalletAddress",
       "opcode": "0x2c76b973"
+    },
+    {
+      "name": "TokenExcesses",
+      "opcode": "0xd53276db",
+      "fields": [
+        {
+          "name": "queryId",
+          "type": {
+            "optional": false,
+            "type": "uint64"
+          }
+        }
+      ]
     }
   ],
   "schemaVersion": 4,

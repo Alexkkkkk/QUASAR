@@ -14,6 +14,11 @@ struct CoreJettonData {
     jettonWalletCode: cell
 }
 
+struct PendingCoreMint {
+    receiver: address
+    amount: coins
+}
+
 @overflow1023_policy("suppress")
 struct QuasarMasterCoreStorage {
     totalSupply: coins
@@ -22,6 +27,8 @@ struct QuasarMasterCoreStorage {
     owner: address
     content: cell
     walletCode: cell
+    nextMintQueryId: uint64
+    pendingMints: map<int257, Cell<PendingCoreMint>>
 }
 
 fun QuasarMasterCoreStorage.load(): QuasarMasterCoreStorage {
@@ -44,6 +51,8 @@ fun newQuasarMasterCoreStorage(
         owner,
         content,
         walletCode,
+        nextMintQueryId: 0,
+        pendingMints: [],
     };
 }
 
@@ -56,14 +65,14 @@ fun newQuasarMasterCoreStorageAt(
     return newQuasarMasterCoreStorage(owner, content, walletCode);
 }
 
-fun sendCoreMint(to: address, amount: coins, walletCode: cell) {
+fun sendCoreMint(to: address, amount: coins, walletCode: cell, queryId: uint64) {
     val marker = beginCell().storeUint(QUASAR_MINT_TRANSFER_MARKER, 32).endCell().beginParse();
     val transfer = createMessage({
         bounce: BounceMode.Only256BitsOfBody,
         dest: quasarWalletDeployment(to, contract.getAddress(), walletCode),
         value: grams("0.02"),
         body: InternalTransfer {
-            queryId: 18446744073709551615,
+            queryId,
             amount,
             from: contract.getAddress(),
             responseDestination: contract.getAddress(),
@@ -74,7 +83,11 @@ fun sendCoreMint(to: address, amount: coins, walletCode: cell) {
     transfer.send(SEND_MODE_PAY_FEES_SEPARATELY);
 }
 
-type AllowedMessageToQuasarMasterCore = Mint | BurnNotification | ProvideWalletAddress
+type AllowedMessageToQuasarMasterCore =
+    | Mint
+    | BurnNotification
+    | ProvideWalletAddress
+    | TokenExcesses
 
 contract QuasarMasterCore {
     author: "QUASAR"
@@ -96,9 +109,35 @@ fun onInternalMessage(in: InMessage) {
             assert (s.mintable && msg.amount > 0 && !isZeroAddress(msg.receiver)) throw 1001;
             assert (msg.amount <= QUASAR_MAX_TX_AMOUNT) throw 1002;
             assert (s.totalSupply + msg.amount <= s.maxSupply) throw 1003;
+            assert (s.nextMintQueryId < 18446744073709551615) throw 1004;
+            s.nextMintQueryId += 1;
+            val mintQueryId = s.nextMintQueryId;
             s.totalSupply += msg.amount;
+            s
+                .pendingMints
+                .set(
+                    mintQueryId as int257,
+                    PendingCoreMint {
+                        receiver: msg.receiver,
+                        amount: msg.amount,
+                    }.toCell(),
+                );
             s.save();
-            sendCoreMint(msg.receiver, msg.amount, s.walletCode);
+            sendCoreMint(msg.receiver, msg.amount, s.walletCode, mintQueryId);
+        }
+        TokenExcesses => {
+            var s = QuasarMasterCoreStorage.load();
+            val pendingCell = s.pendingMints.get(msg.queryId as int257);
+            assert (pendingCell.isFound) throw 1303;
+            val pending = PendingCoreMint.fromCell(pendingCell.loadValue());
+            val expectedWallet = quasarWalletAddress(
+                pending.receiver,
+                contract.getAddress(),
+                s.walletCode,
+            );
+            assert (in.senderAddress == expectedWallet) throw 1301;
+            s.pendingMints.delete(msg.queryId as int257);
+            s.save();
         }
         BurnNotification => {
             var s = QuasarMasterCoreStorage.load();
@@ -170,10 +209,35 @@ fun onInternalMessage(in: InMessage) {
     }
 }
 
-fun onBouncedMessage(_in: InMessageBounced) {
-    // The core deliberately does not mutate supply on an uncorrelated bounce:
-    // the 224-bit bounce prefix does not identify the intended mint receiver.
-    // Wallet deployment and mint failure handling remain in the legacy master.
+fun onBouncedMessage(in: InMessageBounced) {
+    var body = in.bouncedBody;
+    body.skipBouncedPrefix();
+    if (body.remainingBitsCount() < 32) {
+        throw 1300;
+    }
+    val opcode = body.loadUint(32);
+    if (opcode != 0x178d4519) {
+        throw 1300;
+    }
+    if (body.remainingBitsCount() < 64) {
+        throw 1300;
+    }
+    val queryId = body.loadUint(64) as uint64;
+    val amount = body.loadCoins();
+    var s = QuasarMasterCoreStorage.load();
+    val pendingCell = s.pendingMints.get(queryId as int257);
+    assert (pendingCell.isFound) throw 1300;
+    val pending = PendingCoreMint.fromCell(pendingCell.loadValue());
+    val expectedWallet = quasarWalletAddress(
+        pending.receiver,
+        contract.getAddress(),
+        s.walletCode,
+    );
+    assert (in.senderAddress == expectedWallet && amount == pending.amount) throw 1301;
+    assert (s.totalSupply >= amount) throw 1302;
+    s.pendingMints.delete(queryId as int257);
+    s.totalSupply -= amount;
+    s.save();
 }
 
 get fun get_jetton_data(): CoreJettonData {
