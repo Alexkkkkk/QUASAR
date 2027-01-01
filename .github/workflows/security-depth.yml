@@ -138,6 +138,14 @@ jobs:
           ref: e9f33539e43c29f58d27bb03d9afd59e9225a799
           path: .official-acton
           persist-credentials: false
+      - name: Verify official TON Acton source pin
+        if: steps.restored-session.outputs.complete != 'true'
+        working-directory: .official-acton
+        run: |
+          set -euo pipefail
+          test "$(git remote get-url origin)" = "https://github.com/ton-blockchain/acton"
+          test "$(git rev-parse HEAD)" = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
+
       - name: Install pinned Rust toolchain
         if: steps.restored-session.outputs.complete != 'true'
         run: |
