@@ -28,7 +28,7 @@
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarMasterCore.json",
-      "sha256": "3fbdfe994c7f0902333d7391cb9c6969823b441acfe98d8f5cbb5a7e618eb3f6"
+      "sha256": "bb2dbe97155321af8bf45178327300d7eff5cfc828ce07f0f5f64516e8afe6dd"
     },
     {
       "file": "tolk/build/synchronized/abi/QuasarReferralModule.json",
@@ -68,7 +68,7 @@
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarMasterCore.boc",
-      "sha256": "113bc587f49f2d9ad30d669c7eaa470e0c490263e5e33528221c7129d8923588"
+      "sha256": "64cb6c06eac93566559e9a8f9b205c2baf04a111a10d34a1026a0894e432dd94"
     },
     {
       "file": "tolk/build/synchronized/boc/QuasarReferralModule.boc",
@@ -87,5 +87,5 @@
       "sha256": "39e77b6885f89894beafdbe248a77aae7f38113c5ca2a39e2541d4ace4dfa68c"
     }
   ],
-  "generatedAt": "2027-01-01T10:33:48.414Z"
+  "generatedAt": "2027-01-01T10:23:48.579Z"
 }
