@@ -2,13 +2,13 @@ import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAdminTimelock"
-import "@contracts/QuasarMasterCore"
-import "@contracts/QuasarDeFi"
 import "@contracts/QuasarCommon"
+import "@contracts/QuasarDeFi"
+import "@contracts/QuasarMasterCore"
 import "@gen/QuasarWallet.code"
-import "@wrappers/QuasarMasterCore.gen"
-import "@wrappers/QuasarDeFi.gen"
 import "@wrappers/QuasarAdminTimelock.gen"
+import "@wrappers/QuasarDeFi.gen"
+import "@wrappers/QuasarMasterCore.gen"
 
 const MIN_DELAY: uint32 = 259200
 
@@ -679,7 +679,6 @@ get fun `test admin timelock: admin transfer is cancellable and delayed`() {
     expect(timelock.getPendingAdmin()).toEqual(zeroAddress());
 }
 
-
 get fun `test admin timelock: real MasterCore and DeFi accept privileged calls only through delayed timelock execution`() {
     testing.setNow(100);
     val admin = testing.treasury("admin-timelock-e2e-admin");
@@ -751,7 +750,10 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
             bounce: BounceMode.NoBounce,
             value: grams("0.2"),
             dest: core.address,
-            body: Mint { amount: 1000, receiver: receiver.address },
+            body: Mint {
+                amount: 1000,
+                receiver: receiver.address,
+            },
         }),
     );
     expect(directMint).toHaveFailedTx<Mint>({ to: core.address, exitCode: 1000 });
@@ -774,7 +776,10 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
         1,
         core.address,
         grams("0.2"),
-        Mint { amount: 1000, receiver: receiver.address }.toCell(),
+        Mint {
+            amount: 1000,
+            receiver: receiver.address,
+        }.toCell(),
         { bounce: false, value: grams("0.2") },
     );
     expect(queueCore).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
