@@ -1,0 +1,99 @@
+name: QUASAR official TON Acton mutation runner
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/security-depth.yml'
+      - '.github/workflows/mutation-phase-diagnostic.yml'
+      - '.github/workflows/acton-mutation-runner.yml'
+      - 'scripts/ci/instrument_acton_mutation_phases.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-acton-mutation-runner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upstream-smoke:
+    name: Build official Acton and test large override transport
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out QUASAR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out official TON Acton
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ton-blockchain/acton
+          ref: e9f33539e43c29f58d27bb03d9afd59e9225a799
+          path: .official-acton
+          persist-credentials: false
+
+      - name: Verify official source provenance
+        working-directory: .official-acton
+        run: |
+          set -euo pipefail
+          test "$(git remote get-url origin)" = "https://github.com/ton-blockchain/acton"
+          test "$(git rev-parse HEAD)" = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal
+          rustup default 1.98.1
+          rustc --version
+          cargo --version
+
+      - name: Cache official Acton build dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git/db
+            ~/.bun/install/cache
+            .official-acton/target/release
+          key: official-acton-e9f3353-${{ runner.os }}-rust-1.98.1
+
+      - name: Install native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential pkg-config libssl-dev clang cmake
+
+      - name: Sync official Acton native artifacts
+        working-directory: .official-acton
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cargo xtask sync-artifacts
+          git -c core.filemode=false diff --exit-code -- crates/ton-objs/artifacts_manifest.toml crates/tolk-compiler/assets
+
+      - name: Build embedded Acton Studio and Test UI
+        working-directory: .official-acton
+        run: |
+          npm install --global bun@1.4.4
+          test "$(bun --version)" = "1.4.4"
+          bun install --frozen-lockfile
+          bun --filter @acton/studio-ui build
+          test -d packages/studio-ui/dist/.embedded
+          bun --filter @acton/test-ui build
+          test -d packages/test-ui/dist/.embedded
+
+      - name: Build official Acton CLI
+        working-directory: .official-acton
+        run: cargo build --locked --release --bin acton
+
+      - name: Run upstream large mutation-override regression
+        working-directory: .official-acton
+        run: cargo test --locked --release --test integration_test mutation_overrides_file_accepts_payload_larger_than_single_argv_limit
+
+      - name: Verify built CLI version
+        run: |
+          echo "$GITHUB_WORKSPACE/.official-acton/target/release" >> "$GITHUB_PATH"
+          acton --version
+          test "$(acton --version | awk '{print $2}')" = "1.2.1"
