@@ -134,12 +134,12 @@ async function main(): Promise<void> {
     const { appendFile } = await import("node:fs/promises");
     await appendFile(
       summary,
-      `## Timelock authority graph (${phase})\\n\\n` +
-        `- Timelock admin: \`${timelockAdmin.toRawString()}\`\\n` +
-        `- MasterCore owner: \`${masterOwner.toRawString()}\`\\n` +
-        `- DeFi owner: \`${defiOwner.toRawString()}\`\\n` +
-        `- Timelock targets: Master \`${boundMaster.toRawString()}\`, DeFi \`${boundDefi.toRawString()}\`\\n` +
-        `- Minimum delay: ${minDelay}s\\n\\n**Result: PASS**\\n`,
+      `## Timelock authority graph (${phase})\n\n` +
+        `- Timelock admin: \`${timelockAdmin.toRawString()}\`\n` +
+        `- MasterCore owner: \`${masterOwner.toRawString()}\`\n` +
+        `- DeFi owner: \`${defiOwner.toRawString()}\`\n` +
+        `- Timelock targets: Master \`${boundMaster.toRawString()}\`, DeFi \`${boundDefi.toRawString()}\`\n` +
+        `- Minimum delay: ${minDelay}s\n\n**Result: PASS**\n`,
     );
   }
 }
