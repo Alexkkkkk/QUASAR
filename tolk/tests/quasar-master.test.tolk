@@ -1921,7 +1921,7 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
         .endCell();
 
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
-    storage.core.reserveBalance = amount;
+    storage.core.reserveBalance = amount * 2;
     storage.user.stakingEnabled = true;
     storage.user.stakingApyBps = 10000;
     storage.user.stakingRewardsPool = amount;
@@ -2012,7 +2012,7 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
         exitCode: 102,
     });
     expect(claim).toHaveSuccessfulTx<PayoutFailed>({
-        from: beneficiaryWallet.calculateAddress(),
+        from: masterWallet,
         to: master.address,
     });
 
@@ -2024,7 +2024,7 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
     // The failed payout was consumed. A replayed PayoutFailed cannot credit the
     // staking pool or restore the previous claim timestamp a second time.
     val replay = net.send(
-        beneficiaryWallet.calculateAddress(),
+        masterWallet,
         createMessage({
             bounce: BounceMode.NoBounce,
             value: grams("0.02"),
@@ -2055,7 +2055,7 @@ get fun `test quasar master: referral reserve payout bounce restores liability e
         .endCell();
 
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
-    storage.core.reserveBalance = amount;
+    storage.core.reserveBalance = amount * 2;
     storage.user.pendingReferralRewards.set(beneficiary.address, amount as int257);
     storage.user.pendingReferralTotal = amount;
     val master = QuasarMaster.fromStorage(storage);
@@ -2129,7 +2129,7 @@ get fun `test quasar master: referral reserve payout bounce restores liability e
         exitCode: 102,
     });
     expect(claim).toHaveSuccessfulTx<PayoutFailed>({
-        from: beneficiaryWallet.calculateAddress(),
+        from: masterWallet,
         to: master.address,
     });
 
@@ -2138,7 +2138,7 @@ get fun `test quasar master: referral reserve payout bounce restores liability e
     expect(master.getPendingReferralReward(beneficiary.address)).toEqual(amount);
 
     val replay = net.send(
-        beneficiaryWallet.calculateAddress(),
+        masterWallet,
         createMessage({
             bounce: BounceMode.NoBounce,
             value: grams("0.02"),
@@ -2150,7 +2150,7 @@ get fun `test quasar master: referral reserve payout bounce restores liability e
             },
         }),
     );
-    expect(replay).toHaveSuccessfulTx<PayoutFailed>({ from: beneficiaryWallet.calculateAddress(), to: master.address });
+    expect(replay).toHaveSuccessfulTx<PayoutFailed>({ from: masterWallet, to: master.address });
     expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
     expect(master.getReserveSnapshot().referralLiability).toEqual(amount);
     expect(master.getPendingReferralReward(beneficiary.address)).toEqual(amount);
