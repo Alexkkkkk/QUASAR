@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
-> **Launch status: MAINNET NO-GO.** There has been no production launch and no mainnet addresses. Do not send real funds. The current Tolk release has not received an independent audit. Tests, green CI and testnet accounts do not establish mainnet readiness.
+> **Launch status: MAINNET NO-GO.** There has been no production launch and no mainnet addresses. Do not send real funds. The current Tolk release has not received an independent audit, and one is not planned (the owner waived it as a release gate). This is not a security confirmation: tests, green CI and testnet accounts do not establish mainnet readiness.
 
 > [!IMPORTANT]
 > The Tolk/Acton generation is not automatically compatible with the earlier Tact implementation. The generations differ in code, storage schema, `StateInit`, addresses and ABI. Any transition requires a separate migration plan.
@@ -50,8 +50,9 @@ The sources describe a Jetton master and wallet, CPMM, staking, vesting, referra
 | TON mainnet | **NO-GO** — no production launch or mainnet addresses |
 | TON testnet | The evidence snapshot records `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` and `QuasarAdminTimelock` as active; see [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) for details and limitations |
 | Other Tolk targets | On-chain deployment is not confirmed |
-| Independent audit of the current Tolk release | Not performed |
+| Independent audit of the current Tolk release | Not performed; the owner does not plan one and waived it as a release gate (see warning) |
 | Release gates | Tracked in [`docs/RELEASE_GATES_STATUS.md`](docs/RELEASE_GATES_STATUS.md) |
+| Component status | Unified source / built / tested / testnet-active / verified registry: [`docs/COMPONENT_STATUS.md`](docs/COMPONENT_STATUS.md) |
 
 Builds, tests, CI and `deployment:preflight` do not sign transactions or send messages to TON. Testnet evidence does not establish mainnet readiness.
 
