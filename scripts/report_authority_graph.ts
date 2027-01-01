@@ -24,9 +24,7 @@ function stackCell(item: unknown): Cell {
 
 function stackAddress(item: unknown): Address {
   const slice = stackCell(item).beginParse();
-  const address = slice.loadAddress();
-  slice.endParse();
-  return address;
+  return slice.loadAddress();
 }
 
 function stackNumber(item: unknown): bigint {
