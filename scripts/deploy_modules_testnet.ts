@@ -104,8 +104,12 @@ export function parseModuleDeploymentConfig(env: NodeJS.ProcessEnv): ModuleDeplo
     }
   } else {
     config.adminAddress = parseAddress(env.ADMIN_ADDRESS, "ADMIN_ADDRESS", true);
-    config.masterAddress = parseAddress(env.MASTER_ADDRESS, "MASTER_ADDRESS", true);
-    config.defiAddress = parseAddress(env.DEFI_ADDRESS, "DEFI_ADDRESS", true);
+    // The official deployment flow bootstraps the timelock with unbound
+    // targets. Its deterministic address must not depend on Master/DeFi.
+    // These optional values remain accepted for legacy dry-run callers only;
+    // the Tolk deploy script never stores them in StateInit.
+    config.masterAddress = parseAddress(env.MASTER_ADDRESS, "MASTER_ADDRESS", false);
+    config.defiAddress = parseAddress(env.DEFI_ADDRESS, "DEFI_ADDRESS", false);
     config.minDelay = parseUint32(env.MIN_DELAY ?? "259200", "MIN_DELAY", true);
     if (config.minDelay! < 259200) {
       throw new Error("MIN_DELAY must be at least 259200 seconds (72 hours).");
