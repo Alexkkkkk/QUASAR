@@ -13,21 +13,19 @@ fun main() {
     assert (broadcast == net.isBroadcasting()) throw 270;
 
     val admin = env<address>("ADMIN_ADDRESS");
-    val master = env<address>("MASTER_ADDRESS");
-    val defiAddress = env<address>("DEFI_ADDRESS");
     val delay = env<int>("MIN_DELAY") ?? (MINIMUM_ADMIN_DELAY as int);
-    assert (admin != null && master != null && defiAddress != null) throw 271;
+    assert (admin != null) throw 271;
     assert (delay >= (MINIMUM_ADMIN_DELAY as int) && delay <= 4294967295) throw 272;
     val delay32 = delay as uint32;
 
-    val storage = newQuasarAdminTimelockStorage(admin, master, defiAddress, delay32);
+    // Targets are intentionally unbound in StateInit: MasterCore's address
+    // depends on this Timelock address when Timelock is its owner.
+    val storage = newQuasarAdminTimelockStorage(admin, zeroAddress(), zeroAddress(), delay32);
     val timelock = QuasarAdminTimelock.fromStorage(storage);
     if (!broadcast) {
         println(
-            "DRY_RUN network=testnet module=QuasarAdminTimelock admin={} master={} defi={} min_delay={} address={}",
+            "DRY_RUN network=testnet module=QuasarAdminTimelock admin={} targets=UNBOUND min_delay={} address={}",
             admin,
-            master,
-            defiAddress,
             delay32,
             timelock.address,
         );
@@ -51,10 +49,8 @@ fun main() {
     );
     assert (sent.waitForFirstTransaction() != null) throw 276;
     println(
-        "TESTNET_BROADCAST_SUBMITTED module=QuasarAdminTimelock admin={} master={} defi={} min_delay={} address={}",
+        "TESTNET_BROADCAST_SUBMITTED module=QuasarAdminTimelock admin={} targets=UNBOUND min_delay={} address={}",
         admin,
-        master,
-        defiAddress,
         delay32,
         timelock.address,
     );

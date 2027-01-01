@@ -95,6 +95,26 @@
     {
       "fields": [
         {
+          "name": "master",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        },
+        {
+          "name": "defi",
+          "type": {
+            "optional": false,
+            "type": "address"
+          }
+        }
+      ],
+      "name": "BindManagedTargets",
+      "opcode": "0x6d7f0a31"
+    },
+    {
+      "fields": [
+        {
           "name": "callId",
           "type": {
             "optional": false,
