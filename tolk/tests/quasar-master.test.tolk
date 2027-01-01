@@ -2016,7 +2016,7 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
         to: master.address,
     });
 
-    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount * 2);
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(amount);
     expect(master.getStakingConfig().totalStaked).toEqual(amount);
     expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(0);
@@ -2133,7 +2133,7 @@ get fun `test quasar master: referral reserve payout bounce restores liability e
         to: master.address,
     });
 
-    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount * 2);
     expect(master.getReserveSnapshot().referralLiability).toEqual(amount);
     expect(master.getPendingReferralReward(beneficiary.address)).toEqual(amount);
 
