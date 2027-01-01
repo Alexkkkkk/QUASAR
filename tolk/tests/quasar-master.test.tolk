@@ -2022,8 +2022,8 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
     expect(master.getStakingConfig().totalStaked).toEqual(amount);
     expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(31536000);
 
-    // The failed payout was consumed. A replayed PayoutFailed cannot credit the
-    // staking pool or restore the previous claim timestamp a second time.
+    // The failed InternalTransfer bounce was consumed. Replaying the same
+    // callback cannot credit the staking pool or move the retry timestamp again.
     val bouncedBody = beginCell()
         .storeUint(0xffffffff, 32)
         .storeSlice(
@@ -2055,7 +2055,7 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
     });
     expect(master.getReserveSnapshot().reserveBalance).toEqual(amount * 2);
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(amount);
-    expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(0);
+    expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(31536000);
 }
 
 get fun `test quasar master: referral reserve payout bounce restores liability exactly once`() {
