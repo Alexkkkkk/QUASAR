@@ -412,7 +412,6 @@ get fun `test core-wallet integration: unsupported FeeTransfer bounces while jet
     expect(fee > 0).toEqual(true);
 }
 
-
 get fun `test core owner transfer: proposal is owner-only and delayed`() {
     testing.setNow(100);
     val (core, owner) = setupCore();
