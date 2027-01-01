@@ -146,10 +146,10 @@ jobs:
 
       - name: Derive fresh MasterCore StateInit owned by Timelock (dry-run)
         env:
-          OWNER_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
           STATEINIT_TIME: ${{ inputs.core_stateinit_time }}
         run: |
           set -euo pipefail
+          export OWNER_ADDRESS="$TIMELOCK_ADDRESS"
           npm run deployment:dry-run | tee /tmp/quasar-core-dry-run.log
           address="$(sed -n 's/.* master=\([^[:space:]]*\).*/\1/p' /tmp/quasar-core-dry-run.log | tail -n 1)"
           test -n "$address"
@@ -158,11 +158,11 @@ jobs:
       - name: Derive fresh DeFi StateInit owned by Timelock (dry-run)
         env:
           MODULE: defi
-          OWNER_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
-          QSR_MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
           STATEINIT_TIME: ${{ inputs.defi_stateinit_time }}
         run: |
           set -euo pipefail
+          export OWNER_ADDRESS="$TIMELOCK_ADDRESS"
+          export QSR_MASTER_ADDRESS="$MASTER_ADDRESS"
           npm run deployment:modules:dry-run | tee /tmp/quasar-defi-dry-run.log
           address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-defi-dry-run.log | tail -n 1)"
           test -n "$address"
@@ -172,8 +172,10 @@ jobs:
         env:
           MODULE: wallet
           OWNER_ADDRESS: ${{ inputs.owner_address }}
-          QSR_MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
-        run: npm run deployment:modules:dry-run
+        run: |
+          set -euo pipefail
+          export QSR_MASTER_ADDRESS="$MASTER_ADDRESS"
+          npm run deployment:modules:dry-run
 
       - name: Configure isolated deployer and admin wallet profiles
         if: ${{ inputs.broadcast }}
@@ -220,13 +222,13 @@ jobs:
       - name: Broadcast NEW MasterCore with Timelock as its only owner
         if: ${{ inputs.broadcast }}
         env:
-          OWNER_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
-          CONFIRM_OWNER_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
           STATEINIT_TIME: ${{ inputs.core_stateinit_time }}
           DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
         run: |
           set -euo pipefail
+          export OWNER_ADDRESS="$TIMELOCK_ADDRESS"
+          export CONFIRM_OWNER_ADDRESS="$TIMELOCK_ADDRESS"
           npm run deployment:run | tee /tmp/quasar-core-deploy.log
           address="$(sed -n 's/.* master=\([^[:space:]]*\).*/\1/p' /tmp/quasar-core-deploy.log | tail -n 1)"
           test -n "$address"
@@ -236,13 +238,13 @@ jobs:
         if: ${{ inputs.broadcast }}
         env:
           MODULE: defi
-          OWNER_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
-          QSR_MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
           STATEINIT_TIME: ${{ inputs.defi_stateinit_time }}
           DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
         run: |
           set -euo pipefail
+          export OWNER_ADDRESS="$TIMELOCK_ADDRESS"
+          export QSR_MASTER_ADDRESS="$MASTER_ADDRESS"
           npm run deployment:modules:run | tee /tmp/quasar-defi-deploy.log
           address="$(sed -n 's/.* address=\([^[:space:]]*\).*/\1/p' /tmp/quasar-defi-deploy.log | tail -n 1)"
           test -n "$address"
@@ -254,9 +256,6 @@ jobs:
           TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
           AUTHORITY_PHASE: prebind
           ADMIN_ADDRESS: ${{ inputs.owner_address }}
-          MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
-          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
-          TIMELOCK_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
         run: npx tsx scripts/report_authority_graph.ts
 
       - name: Broadcast the deployer's fresh Jetton wallet
@@ -264,11 +263,11 @@ jobs:
         env:
           MODULE: wallet
           OWNER_ADDRESS: ${{ inputs.owner_address }}
-          QSR_MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
           DEPLOYER_ADDRESS: ${{ inputs.owner_address }}
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
         run: |
           set -euo pipefail
+          export QSR_MASTER_ADDRESS="$MASTER_ADDRESS"
           npm run deployment:modules:run | tee /tmp/quasar-wallet-deploy.log
           wallet_address="$(sed -n 's/.* wallet=\([^[:space:]]*\).*/\1/p' /tmp/quasar-wallet-deploy.log | tail -n 1)"
           test -n "$wallet_address"
@@ -281,9 +280,6 @@ jobs:
           BROADCAST: "1"
           ADMIN_ADDRESS: ${{ inputs.owner_address }}
           ADMIN_WALLET_NAME: quasar-testnet-admin
-          MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
-          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
-          TIMELOCK_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
           MIN_DELAY: ${{ inputs.min_delay }}
           OWNERSHIP_VERIFIED: "1"
           WALLET_MNEMONIC: ${{ secrets.WALLET_MNEMONIC }}
@@ -295,18 +291,12 @@ jobs:
           TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
           AUTHORITY_PHASE: postbind
           ADMIN_ADDRESS: ${{ inputs.owner_address }}
-          MASTER_ADDRESS: ${{ env.MASTER_ADDRESS }}
-          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
-          TIMELOCK_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
         run: npx tsx scripts/report_authority_graph.ts
 
       - name: Verify deployed modules are active
         if: ${{ inputs.broadcast }}
         env:
           TONCENTER_API_KEY: ${{ secrets.TONCENTER_API_KEY }}
-          QSR_WALLET_ADDRESS: ${{ env.QSR_WALLET_ADDRESS }}
-          DEFI_ADDRESS: ${{ env.DEFI_ADDRESS }}
-          TIMELOCK_ADDRESS: ${{ env.TIMELOCK_ADDRESS }}
         run: python3 scripts/report_module_deployment.py
 
       - name: Record fresh deployment status
