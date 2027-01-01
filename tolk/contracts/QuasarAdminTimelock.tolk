@@ -241,11 +241,10 @@ fun onInternalMessage(in: InMessage) {
             requireAdmin(storage, in.senderAddress);
             assert (storage.master == zeroAddress() && storage.defi == zeroAddress()) throw 45356;
             assert (
-                msg.master != zeroAddress()
-                && msg.defi != zeroAddress()
-                && msg.master != msg.defi
-                && msg.master != contract.getAddress()
-                && msg.defi != contract.getAddress()
+                msg.master != zeroAddress() && msg.defi != zeroAddress() &&
+                msg.master != msg.defi &&
+                msg.master != contract.getAddress() &&
+                msg.defi != contract.getAddress()
             ) throw 45357;
             storage.master = msg.master;
             storage.defi = msg.defi;
