@@ -125,8 +125,12 @@ jobs:
           print(f"[fresh-deployment] inputs valid; core_time={core_time}, defi_time={defi_time}, delay={delay}")
           PY
 
-      - name: Run deployment preflight
-        run: npm run deployment:preflight
+      - name: Run deployment preflight and TypeScript checks
+        run: |
+          set -euo pipefail
+          npm run deployment:preflight
+          npm run typecheck
+          npm run lint:ts
 
       - name: Run complete Tolk/Acton contract suite
         run: npm run test:tolk
