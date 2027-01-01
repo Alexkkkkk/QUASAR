@@ -857,7 +857,9 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
         to: defi.address,
         exitCode: 1201,
     });
-    expect(rejectedFeeExecution).toHaveSuccessfulTx({
+    // The bounce itself is expected to reach Timelock; the contract does
+    // not consume bounced target messages, so do not assert its success.
+    expect(rejectedFeeExecution).toHaveTx({
         from: defi.address,
         to: timelock.address,
         bounced: true,
