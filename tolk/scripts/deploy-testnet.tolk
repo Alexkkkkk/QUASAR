@@ -21,7 +21,6 @@ fun main() {
     val metadataUrl = env<string>("METADATA_URL") ?? DEFAULT_METADATA_URL;
     val ownerOverride = env<address>("OWNER_ADDRESS");
     val stateInitTime = env<int>("STATEINIT_TIME") ?? blockchain.now();
-    val deployer = scripts.wallet(TESTNET_DEPLOYER_NAME);
     if (broadcast && ownerOverride != null) {
         // A fresh Core may intentionally be owned by the deployed Timelock.
         // Require an explicit second copy of the address to prevent accidental
@@ -29,7 +28,7 @@ fun main() {
         val confirmedOwner = env<address>("CONFIRM_OWNER_ADDRESS");
         assert (confirmedOwner != null && confirmedOwner == ownerOverride) throw 235;
     }
-    val ownerAddress = ownerOverride ?? deployer.address;
+    val ownerAddress = ownerOverride ?? CORE_ZERO_ADDRESS;
     val content = beginCell().storeUint(1, 8).storeString(metadataUrl).endCell();
     val master = QuasarMasterCore.fromStorage(
         newQuasarMasterCoreStorageAt(
@@ -43,6 +42,9 @@ fun main() {
     if (!broadcast) {
         println("DRY_RUN network=testnet time={} master={}", stateInitTime, master.address);
     } else {
+        val deployer = scripts.wallet(TESTNET_DEPLOYER_NAME);
+        val expectedDeployer = env<address>("DEPLOYER_ADDRESS");
+        assert (expectedDeployer != null && deployer.address == expectedDeployer) throw 236;
         val existing = scripts.fetchAccountState(master.address);
         assert (existing == null) throw 233;
 
