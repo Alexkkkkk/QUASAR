@@ -1369,8 +1369,9 @@ get fun `test quasar master: real custody wallet bounce restores pending deposit
         .storeString("https://example.invalid/qsr.json")
         .endCell();
 
-    // Seed a fully-backed pending deposit. The Master wallet is deliberately
-    // left with zero QSR, so its real PoolPayout message must fail with 109.
+    // Seed the Master accounting ledger independently of the wallet balance.
+    // The Master wallet is deliberately left with zero QSR, so its real
+    // PoolPayout message must fail with 109.
     var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
     storage.core.custodyBalance = amount;
     storage.user.pendingQsrDeposits.set(beneficiary.address, amount as int257);
