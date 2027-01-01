@@ -2,9 +2,9 @@ name: QUASAR gate enforcement
 
 on:
   push:
-    branches:
-      - '**'
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,9 +18,12 @@ jobs:
   f61-decision:
     name: f61-decision
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # The unit tests run BEFORE the fail-closed decision check on purpose.
       # While the decision is PENDING the decision step fails, and a trailing
       # test step would be reported as `skipped` - CI would then carry no test
