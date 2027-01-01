@@ -1910,7 +1910,6 @@ get fun `test quasar master: vesting wallet bounce restores claimed amount and c
     expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
 }
 
-
 get fun `test quasar master: staking reward reserve payout bounce restores pool and timestamp exactly once`() {
     testing.setNow(31536000);
     val owner = testing.treasury("quasar-master-reward-bounce-owner");
@@ -1927,15 +1926,18 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
     storage.user.stakingApyBps = 10000;
     storage.user.stakingRewardsPool = amount;
     storage.user.totalStaked = amount;
-    storage.user.stakers.set(
-        beneficiary.address,
-        StakeInfo {
-            amount: amount as int257,
-            startTime: 0,
-            lastClaim: 0,
-            lockEnd: 0,
-        },
-    );
+    storage
+        .user
+        .stakers
+        .set(
+            beneficiary.address,
+            StakeInfo {
+                amount: amount as int257,
+                startTime: 0,
+                lastClaim: 0,
+                lockEnd: 0,
+            },
+        );
     val master = QuasarMaster.fromStorage(storage);
     val deployment = net.send(
         owner.address,
@@ -1959,7 +1961,10 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
             bounce: BounceMode.NoBounce,
             value: grams("1"),
             dest: master.address,
-            body: Mint { amount, receiver: master.address },
+            body: Mint {
+                amount,
+                receiver: master.address,
+            },
         }),
     );
     expect(mint).toHaveSuccessfulTx<Mint>({ to: master.address });
@@ -2031,7 +2036,9 @@ get fun `test quasar master: staking reward reserve payout bounce restores pool 
             },
         }),
     );
-    expect(replay).toHaveSuccessfulTx<PayoutFailed>({ from: beneficiaryWallet.calculateAddress(), to: master.address });
+    expect(
+        replay,
+    ).toHaveSuccessfulTx<PayoutFailed>({ from: beneficiaryWallet.calculateAddress(), to: master.address });
     expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
     expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(amount);
     expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(0);
