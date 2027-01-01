@@ -21,14 +21,15 @@ fun main() {
     val metadataUrl = env<string>("METADATA_URL") ?? DEFAULT_METADATA_URL;
     val ownerOverride = env<address>("OWNER_ADDRESS");
     val stateInitTime = env<int>("STATEINIT_TIME") ?? blockchain.now();
-    if (broadcast && ownerOverride != null) {
+    assert (ownerOverride != null) throw 237;
+    if (broadcast) {
         // A fresh Core may intentionally be owned by the deployed Timelock.
         // Require an explicit second copy of the address to prevent accidental
         // ownership transfer caused by a mistyped OWNER_ADDRESS.
         val confirmedOwner = env<address>("CONFIRM_OWNER_ADDRESS");
         assert (confirmedOwner != null && confirmedOwner == ownerOverride) throw 235;
     }
-    val ownerAddress = ownerOverride ?? CORE_ZERO_ADDRESS;
+    val ownerAddress = ownerOverride;
     val content = beginCell().storeUint(1, 8).storeString(metadataUrl).endCell();
     val master = QuasarMasterCore.fromStorage(
         newQuasarMasterCoreStorageAt(
