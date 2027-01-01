@@ -2,9 +2,21 @@ import "@acton/emulation/network"
 import "@acton/emulation/testing"
 import "@acton/testing/expect"
 import "@contracts/QuasarAdminTimelock"
+import "@contracts/QuasarDeFi"
+import "@contracts/QuasarMasterCore"
+import "@gen/QuasarWallet.code"
 import "@wrappers/QuasarAdminTimelock.gen"
+import "@wrappers/QuasarDeFi.gen"
+import "@wrappers/QuasarMasterCore.gen"
 
 const MIN_DELAY: uint32 = 259200
+
+// Keep the MasterCore mint wire type local: importing QuasarCommon directly
+// alongside QuasarAdminTimelock would reintroduce its duplicate Deploy ABI.
+struct (0x642b7d07) Mint {
+    amount: coins
+    receiver: address
+}
 
 fun setupUnboundTimelockWithValue(value: coins): (
     QuasarAdminTimelock,
@@ -671,4 +683,234 @@ get fun `test admin timelock: admin transfer is cancellable and delayed`() {
     });
     expect(timelock.getAdmin()).toEqual(newAdmin.address);
     expect(timelock.getPendingAdmin()).toEqual(zeroAddress());
+}
+
+get fun `test admin timelock: real MasterCore and DeFi accept privileged calls only through delayed timelock execution`() {
+    testing.setNow(100);
+    val admin = testing.treasury("admin-timelock-e2e-admin");
+    val receiver = testing.treasury("admin-timelock-e2e-receiver");
+
+    // Deploy the Timelock without targets so its address can be used as the
+    // owner in both target StateInit cells (no circular address dependency).
+    val timelock = QuasarAdminTimelock.fromStorage(
+        newQuasarAdminTimelockStorage(admin.address, zeroAddress(), zeroAddress(), MIN_DELAY),
+    );
+    val timelockDeploy = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("10"),
+            dest: { workchain: timelock.address.getWorkchain(), stateInit: timelock.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(timelockDeploy).toHaveSuccessfulDeploy<Deploy>({ to: timelock.address });
+
+    val coreContent = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+    val core = QuasarMasterCore.fromStorage(
+        newQuasarMasterCoreStorage(timelock.address, coreContent, quasarWalletCompiledCode()),
+    );
+    val coreDeploy = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: core.address.getWorkchain(), stateInit: core.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(coreDeploy).toHaveSuccessfulDeploy<Deploy>({ to: core.address });
+
+    val defi = QuasarDeFi.fromStorage(newQuasarDeFiStorage(timelock.address, core.address));
+    val defiDeploy = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: defi.address.getWorkchain(), stateInit: defi.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(defiDeploy).toHaveSuccessfulDeploy<Deploy>({ to: defi.address });
+
+    // Bind only after both deployed contracts already have Timelock ownership.
+    val bind = timelock.sendBindManagedTargets(
+        admin.address,
+        core.address,
+        defi.address,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(bind).toHaveSuccessfulTx<BindManagedTargets>({ to: timelock.address });
+    expect(timelock.getMaster()).toEqual(core.address);
+    expect(timelock.getDefi()).toEqual(defi.address);
+    expect(core.getJettonData().adminAddress).toEqual(timelock.address);
+    expect(defi.owner()).toEqual(timelock.address);
+
+    // Direct EOA privilege must fail at each actual target.
+    val directMint = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: core.address,
+            body: Mint {
+                amount: 1000,
+                receiver: receiver.address,
+            },
+        }),
+    );
+    expect(directMint).toHaveFailedTx<Mint>({ to: core.address, exitCode: 1000 });
+
+    val directFeeChange = net.send(
+        admin.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: defi.address,
+            body: SetFeeBps { feeBps: 25 },
+        }),
+    );
+    expect(directFeeChange).toHaveFailedTx<SetFeeBps>({ to: defi.address, exitCode: 1200 });
+
+    // Queue actual privileged target messages. Neither target sees the EOA:
+    // the outbound sender is the Timelock contract itself.
+    val queueCore = timelock.sendQueueAdminCall(
+        admin.address,
+        1,
+        core.address,
+        grams("0.2"),
+        Mint {
+            amount: 1000,
+            receiver: receiver.address,
+        }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueCore).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+
+    val queueDefi = timelock.sendQueueAdminCall(
+        admin.address,
+        2,
+        defi.address,
+        grams("0.2"),
+        SetFeeBps { feeBps: 25 }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueDefi).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+    // Cancellation is also exercised against the real managed Core target.
+    val queueCancelled = timelock.sendQueueAdminCall(
+        admin.address,
+        3,
+        core.address,
+        grams("0.2"),
+        Mint {
+            amount: 5,
+            receiver: receiver.address,
+        }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueCancelled).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+    expect(timelock.getPendingCall(3)).toBeNotNull();
+    val cancel = timelock.sendCancelAdminCall(
+        admin.address,
+        3,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(cancel).toHaveSuccessfulTx<CancelAdminCall>({ to: timelock.address });
+    expect(timelock.getPendingCall(3)).toBeNull();
+
+    // Queue a deliberately invalid fee against the real DeFi target. The
+    // target must reject it and bounce the message; Timelock consumes the
+    // one-shot call before sending, so the failed call cannot be replayed.
+    val queueRejectedFee = timelock.sendQueueAdminCall(
+        admin.address,
+        4,
+        defi.address,
+        grams("0.2"),
+        SetFeeBps { feeBps: 31 }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueRejectedFee).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+
+    expect(core.getJettonData().totalSupply).toEqual(0);
+    expect(defi.pendingFee()).toEqual(0);
+
+    val early = timelock.sendExecuteAdminCall(
+        admin.address,
+        1,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(early).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 28248 });
+
+    // The full 72-hour delay is respected for both calls.
+    testing.setNow(100 + MIN_DELAY);
+    val rejectedFeeExecution = timelock.sendExecuteAdminCall(
+        admin.address,
+        4,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(rejectedFeeExecution).toHaveSuccessfulTx<ExecuteAdminCall>({ to: timelock.address });
+    expect(rejectedFeeExecution).toHaveFailedTx<SetFeeBps>({
+        from: timelock.address,
+        to: defi.address,
+        exitCode: 1201,
+    });
+    // The bounce itself is expected to reach Timelock; the contract does
+    // not consume bounced target messages, so do not assert its success.
+    expect(rejectedFeeExecution).toHaveTx({
+        from: defi.address,
+        to: timelock.address,
+        bounced: true,
+    });
+    expect(timelock.getPendingCall(4)).toBeNull();
+    expect(defi.pendingFee()).toEqual(0);
+    val rejectedFeeReplay = timelock.sendExecuteAdminCall(
+        admin.address,
+        4,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(rejectedFeeReplay).toHaveFailedTx<ExecuteAdminCall>({
+        to: timelock.address,
+        exitCode: 45026,
+    });
+
+    val cancelledReplay = timelock.sendExecuteAdminCall(
+        admin.address,
+        3,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(cancelledReplay).toHaveFailedTx<ExecuteAdminCall>({
+        to: timelock.address,
+        exitCode: 45026,
+    });
+
+    val executeCore = timelock.sendExecuteAdminCall(
+        admin.address,
+        1,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(executeCore).toHaveSuccessfulTx<ExecuteAdminCall>({ to: timelock.address });
+    expect(executeCore).toHaveSuccessfulTx<Mint>({ from: timelock.address, to: core.address });
+    expect(core.getJettonData().totalSupply).toEqual(1000);
+
+    val executeDefi = timelock.sendExecuteAdminCall(
+        admin.address,
+        2,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(executeDefi).toHaveSuccessfulTx<ExecuteAdminCall>({ to: timelock.address });
+    expect(executeDefi).toHaveSuccessfulTx<SetFeeBps>({ from: timelock.address, to: defi.address });
+    expect(defi.pendingFee()).toEqual(25);
+    expect(defi.pendingFeeAt()).toEqual(100 + MIN_DELAY + 172800);
+
+    // Consumed calls cannot be replayed, and the admin cannot re-run them.
+    val replayCore = timelock.sendExecuteAdminCall(
+        admin.address,
+        1,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(replayCore).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 45026 });
+    expect(core.getJettonData().totalSupply).toEqual(1000);
 }
