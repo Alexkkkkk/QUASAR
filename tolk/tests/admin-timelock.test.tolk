@@ -799,6 +799,41 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
         { bounce: false, value: grams("0.2") },
     );
     expect(queueDefi).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+    // Cancellation is also exercised against the real managed Core target.
+    val queueCancelled = timelock.sendQueueAdminCall(
+        admin.address,
+        3,
+        core.address,
+        grams("0.2"),
+        Mint {
+            amount: 5,
+            receiver: receiver.address,
+        }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueCancelled).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+    expect(timelock.getPendingCall(3)).toBeNotNull();
+    val cancel = timelock.sendCancelAdminCall(
+        admin.address,
+        3,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(cancel).toHaveSuccessfulTx<CancelAdminCall>({ to: timelock.address });
+    expect(timelock.getPendingCall(3)).toBeNull();
+
+    // Queue a deliberately invalid fee against the real DeFi target. The
+    // target must reject it and bounce the message; Timelock consumes the
+    // one-shot call before sending, so the failed call cannot be replayed.
+    val queueRejectedFee = timelock.sendQueueAdminCall(
+        admin.address,
+        4,
+        defi.address,
+        grams("0.2"),
+        SetFeeBps { feeBps: 31 }.toCell(),
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(queueRejectedFee).toHaveSuccessfulTx<QueueAdminCall>({ to: timelock.address });
+
     expect(core.getJettonData().totalSupply).toEqual(0);
     expect(defi.pendingFee()).toEqual(0);
 
@@ -811,6 +846,38 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
 
     // The full 72-hour delay is respected for both calls.
     testing.setNow(100 + MIN_DELAY);
+    val rejectedFeeExecution = timelock.sendExecuteAdminCall(
+        admin.address,
+        4,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(rejectedFeeExecution).toHaveSuccessfulTx<ExecuteAdminCall>({ to: timelock.address });
+    expect(rejectedFeeExecution).toHaveFailedTx<SetFeeBps>({
+        from: timelock.address,
+        to: defi.address,
+        exitCode: 1201,
+    });
+    expect(rejectedFeeExecution).toHaveSuccessfulTx({
+        from: defi.address,
+        to: timelock.address,
+        bounced: true,
+    });
+    expect(timelock.getPendingCall(4)).toBeNull();
+    expect(defi.pendingFee()).toEqual(0);
+    val rejectedFeeReplay = timelock.sendExecuteAdminCall(
+        admin.address,
+        4,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(rejectedFeeReplay).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 45026 });
+
+    val cancelledReplay = timelock.sendExecuteAdminCall(
+        admin.address,
+        3,
+        { bounce: false, value: grams("0.2") },
+    );
+    expect(cancelledReplay).toHaveFailedTx<ExecuteAdminCall>({ to: timelock.address, exitCode: 45026 });
+
     val executeCore = timelock.sendExecuteAdminCall(
         admin.address,
         1,
