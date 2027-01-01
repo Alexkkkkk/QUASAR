@@ -1714,3 +1714,196 @@ get fun `test quasar master: recipient wallet bounce preserves master wallet esc
     });
     expect(fallbackData.balance).toEqual(amount);
 }
+
+
+get fun `test quasar master: unstake wallet bounce restores principal and custody exactly once`() {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-master-unstake-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-unstake-bounce-beneficiary");
+    val amount: coins = 7;
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    // The accounting ledger contains a mature stake, but the Master's own
+    // wallet is intentionally unfunded. Its real PoolPayout must bounce.
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.custodyBalance = amount;
+    storage.user.totalStaked = amount;
+    storage
+        .user
+        .stakers
+        .set(
+            beneficiary.address,
+            StakeInfo {
+                amount: amount as int257,
+                startTime: 50,
+                lastClaim: 75,
+                lockEnd: 0,
+            },
+        );
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+    val unstake = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: master.address,
+            body: Unstake { amount },
+        }),
+    );
+    expect(unstake).toHaveSuccessfulTx<Unstake>({ to: master.address });
+    expect(unstake).toHaveFailedTx<PoolPayout>({ to: masterWallet, exitCode: 109 });
+    expect(unstake).toHaveSuccessfulTx({
+        from: masterWallet,
+        to: master.address,
+        bounced: true,
+    });
+
+    val restoredStake = master.getStakeInfo(beneficiary.address);
+    expect(restoredStake).not.toBeNull();
+    expect(restoredStake!!.amount).toEqual(amount);
+    expect(restoredStake.startTime).toEqual(50);
+    expect(restoredStake.lastClaim).toEqual(75);
+    expect(master.getStakingConfig().totalStaked).toEqual(amount);
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getUserLiabilities(beneficiary.address).stakedPrincipal).toEqual(amount);
+
+    // Replaying the same authenticated bounce cannot restore the payout twice.
+    val bouncedBody = beginCell()
+        .storeUint(0xffffffff, 32)
+        .storeSlice(
+            PoolPayout {
+                queryId: 1,
+                amount,
+                destination: beneficiary.address,
+                responseDestination: master.address,
+            }
+            .toCell()
+            .beginParse(),
+        )
+        .endCell();
+    val replay = net.send(
+        masterWallet,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: master.address,
+            body: bouncedBody,
+        }).bounced(),
+    );
+    expect(replay).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getStakeInfo(beneficiary.address)!!.amount).toEqual(amount);
+    expect(master.getStakingConfig().totalStaked).toEqual(amount);
+    expect(master.getCustodyBalance()).toEqual(amount);
+}
+
+get fun `test quasar master: vesting wallet bounce restores claimed amount and custody exactly once`() {
+    testing.setNow(200);
+    val owner = testing.treasury("quasar-master-vesting-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-vesting-bounce-beneficiary");
+    val amount: coins = 9;
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    // A fully vested schedule is paired with custody accounting. The Master
+    // wallet has no QSR, forcing the real custody payout to bounce.
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.custodyBalance = amount;
+    storage.user.vestingSchedules.set(
+        beneficiary.address,
+        VestingInfo {
+            totalAmount: amount as int257,
+            claimed: 0,
+            startTime: 100,
+            cliff: 0,
+            duration: 100,
+        },
+    );
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+    val claim = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: master.address,
+            body: ClaimVested {},
+        }),
+    );
+    expect(claim).toHaveSuccessfulTx<ClaimVested>({ to: master.address });
+    expect(claim).toHaveFailedTx<PoolPayout>({ to: masterWallet, exitCode: 109 });
+    expect(claim).toHaveSuccessfulTx({
+        from: masterWallet,
+        to: master.address,
+        bounced: true,
+    });
+
+    val restoredVesting = master.getVestingInfo(beneficiary.address);
+    expect(restoredVesting).not.toBeNull();
+    expect(restoredVesting!!.claimed).toEqual(0);
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
+
+    // The consumed payout ID is stale now; replaying its bounce is inert.
+    val bouncedBody = beginCell()
+        .storeUint(0xffffffff, 32)
+        .storeSlice(
+            PoolPayout {
+                queryId: 1,
+                amount,
+                destination: beneficiary.address,
+                responseDestination: master.address,
+            }
+            .toCell()
+            .beginParse(),
+        )
+        .endCell();
+    val replay = net.send(
+        masterWallet,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: master.address,
+            body: bouncedBody,
+        }).bounced(),
+    );
+    expect(replay).toHaveSuccessfulTx({ to: master.address, bounced: true });
+    expect(master.getVestingInfo(beneficiary.address)!!.claimed).toEqual(0);
+    expect(master.getCustodyBalance()).toEqual(amount);
+    expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
+}
