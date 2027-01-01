@@ -89,6 +89,7 @@ exclude = ["build/synchronized/wrappers/*.tolk", "build/generations/**/wrappers/
 [scripts]
 local-smoke = "acton script scripts/local-smoke.tolk"
 storage-fee = "acton script scripts/storage-fee.tolk 3600"
+deploy-testnet = "acton script scripts/deploy-testnet.tolk"
 
 [fmt]
 width = 100
