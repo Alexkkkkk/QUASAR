@@ -1778,8 +1778,8 @@ get fun `test quasar master: unstake wallet bounce restores principal and custod
     });
 
     val restoredStake = master.getStakeInfo(beneficiary.address);
-    expect(restoredStake).not.toBeNull();
-    expect(restoredStake!!.amount).toEqual(amount);
+    expect(restoredStake != null).toEqual(true);
+    expect(restoredStake!.amount).toEqual(amount);
     expect(restoredStake.startTime).toEqual(50);
     expect(restoredStake.lastClaim).toEqual(75);
     expect(master.getStakingConfig().totalStaked).toEqual(amount);
@@ -1810,7 +1810,7 @@ get fun `test quasar master: unstake wallet bounce restores principal and custod
         }).bounced(),
     );
     expect(replay).toHaveSuccessfulTx({ to: master.address, bounced: true });
-    expect(master.getStakeInfo(beneficiary.address)!!.amount).toEqual(amount);
+    expect(master.getStakeInfo(beneficiary.address)!.amount).toEqual(amount);
     expect(master.getStakingConfig().totalStaked).toEqual(amount);
     expect(master.getCustodyBalance()).toEqual(amount);
 }
@@ -1874,8 +1874,8 @@ get fun `test quasar master: vesting wallet bounce restores claimed amount and c
     });
 
     val restoredVesting = master.getVestingInfo(beneficiary.address);
-    expect(restoredVesting).not.toBeNull();
-    expect(restoredVesting!!.claimed).toEqual(0);
+    expect(restoredVesting != null).toEqual(true);
+    expect(restoredVesting!.claimed).toEqual(0);
     expect(master.getCustodyBalance()).toEqual(amount);
     expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
 
@@ -1903,7 +1903,7 @@ get fun `test quasar master: vesting wallet bounce restores claimed amount and c
         }).bounced(),
     );
     expect(replay).toHaveSuccessfulTx({ to: master.address, bounced: true });
-    expect(master.getVestingInfo(beneficiary.address)!!.claimed).toEqual(0);
+    expect(master.getVestingInfo(beneficiary.address)!.claimed).toEqual(0);
     expect(master.getCustodyBalance()).toEqual(amount);
     expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
 }
