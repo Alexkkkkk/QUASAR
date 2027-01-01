@@ -713,10 +713,10 @@ get fun `test admin timelock: real MasterCore and DeFi accept privileged calls o
             bounce: BounceMode.NoBounce,
             value: grams("5"),
             dest: { workchain: core.address.getWorkchain(), stateInit: core.stateInit! },
-            body: Deploy { queryId: 0 },
+            body: beginCell().endCell(),
         }),
     );
-    expect(coreDeploy).toHaveSuccessfulDeploy<Deploy>({ to: core.address });
+    expect(coreDeploy).toHaveSuccessfulDeploy({ to: core.address });
 
     val defi = QuasarDeFi.fromStorage(newQuasarDeFiStorage(timelock.address, core.address));
     val defiDeploy = net.send(
