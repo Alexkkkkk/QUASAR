@@ -63,6 +63,13 @@ jobs:
           path: .official-acton
           persist-credentials: false
 
+      - name: Verify official TON Acton source pin
+        working-directory: .official-acton
+        run: |
+          set -euo pipefail
+          test "$(git remote get-url origin)" = "https://github.com/ton-blockchain/acton"
+          test "$(git rev-parse HEAD)" = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
+
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.98.1 --profile minimal
