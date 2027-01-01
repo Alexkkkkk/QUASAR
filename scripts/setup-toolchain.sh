@@ -93,10 +93,17 @@ if [[ "$INSTALLED" != "$PINNED" ]]; then
   INSTALLER="$(mktemp)"
   PINNED_URL="https://github.com/ton-blockchain/acton/releases/download/v${PINNED}/acton-installer.sh"
   if ! curl -fsSL "$PINNED_URL" -o "$INSTALLER"; then
-    echo "warning: no installer asset for v$PINNED, falling back to the latest channel" >&2
-    curl -LsSf https://github.com/ton-blockchain/acton/releases/latest/download/acton-installer.sh -o "$INSTALLER"
+    rm -f "$INSTALLER"
+    echo "error: official Acton v$PINNED installer asset is unavailable." >&2
+    echo "Refusing to install the moving latest channel because it may not match tolk/Acton.toml." >&2
+    echo "Install the exact pinned release from https://github.com/ton-blockchain/acton/releases/tag/v$PINNED and rerun this script." >&2
+    exit 1
   fi
-  sh "$INSTALLER"
+  if ! sh "$INSTALLER"; then
+    rm -f "$INSTALLER"
+    echo "error: official Acton v$PINNED installer failed" >&2
+    exit 1
+  fi
   rm -f "$INSTALLER"
   # The installer writes to $HOME/.acton/bin; make it visible to this shell.
   export PATH="$HOME/.acton/bin:$PATH"
