@@ -1780,8 +1780,8 @@ get fun `test quasar master: unstake wallet bounce restores principal and custod
     val restoredStake = master.getStakeInfo(beneficiary.address);
     expect(restoredStake != null).toEqual(true);
     expect(restoredStake!.amount).toEqual(amount);
-    expect(restoredStake.startTime).toEqual(50);
-    expect(restoredStake.lastClaim).toEqual(75);
+    expect(restoredStake!.startTime).toEqual(50);
+    expect(restoredStake!.lastClaim).toEqual(75);
     expect(master.getStakingConfig().totalStaked).toEqual(amount);
     expect(master.getCustodyBalance()).toEqual(amount);
     expect(master.getUserLiabilities(beneficiary.address).stakedPrincipal).toEqual(amount);
