@@ -90,15 +90,12 @@ fun onBouncedMessage(in: InMessageBounced) {
             // collide with a pool sequence must not consume the pool ledger.
             val marked = queryKey >= QUASAR_POOL_PAYOUT_MARKER;
             var localId: int257 = queryKey;
-            var poolAmount: int257? = null;
+            var isPoolPayout = false;
             if (marked) {
                 localId = queryKey - QUASAR_POOL_PAYOUT_MARKER;
-                val poolLookup = storage.pendingPoolPayouts.get(localId);
-                if (poolLookup.isFound) {
-                    poolAmount = poolLookup.loadValue();
-                }
+                isPoolPayout = storage.pendingPoolPayouts.get(localId).isFound;
             }
-            if (poolAmount != null) {
+            if (isPoolPayout) {
                 // The escrow is deliberately preserved: the beneficiary keeps
                 // the claim and can retry to another destination. The amount
                 // never left the escrow ledger entry, so the balance must not
@@ -191,12 +188,15 @@ fun onInternalMessage(in: InMessage) {
             assert (message.amount > 0) throw 101;
 
             // Master-owned custody is aggregate accounting and is deliberately
-            // exempt. Master-funded DeFi deposits are also aggregate. User
-            // credits and mint-marked credits retain the wallet cap.
+            // exempt. Ordinary Master-funded DeFi deposits are also aggregate.
+            // User credits, mint-marked credits, and escrow payouts retain the
+            // per-holder cap: pool payout query IDs carry the dedicated marker.
             if (storage.owner != storage.master) {
-                if (message.from != storage.master) {
-                    assert (storage.balance + message.amount <= QUASAR_MAX_WALLET_AMOUNT) throw 102;
-                } else if (isMintMarkedPayload(message.forwardPayload)) {
+                if (
+                    message.from != storage.master ||
+                    (message.queryId as int257) >= QUASAR_POOL_PAYOUT_MARKER ||
+                    isMintMarkedPayload(message.forwardPayload)
+                ) {
                     assert (storage.balance + message.amount <= QUASAR_MAX_WALLET_AMOUNT) throw 102;
                 }
             }
