@@ -1909,3 +1909,242 @@ get fun `test quasar master: vesting wallet bounce restores claimed amount and c
     expect(master.getCustodyBalance()).toEqual(amount);
     expect(master.getUserLiabilities(beneficiary.address).vestedUnclaimed).toEqual(amount);
 }
+
+
+get fun `test quasar master: staking reward reserve payout bounce restores pool and timestamp exactly once`() {
+    testing.setNow(31536000);
+    val owner = testing.treasury("quasar-master-reward-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-reward-bounce-beneficiary");
+    val amount: coins = 2;
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.reserveBalance = amount;
+    storage.user.stakingEnabled = true;
+    storage.user.stakingApyBps = 10000;
+    storage.user.stakingRewardsPool = amount;
+    storage.user.totalStaked = amount;
+    storage.user.stakers.set(
+        beneficiary.address,
+        StakeInfo {
+            amount: amount as int257,
+            startTime: 0,
+            lastClaim: 0,
+            lockEnd: 0,
+        },
+    );
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+    val mint = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: master.address,
+            body: Mint { amount, receiver: master.address },
+        }),
+    );
+    expect(mint).toHaveSuccessfulTx<Mint>({ to: master.address });
+    expect(mint).toHaveSuccessfulTx<InternalTransfer>({ from: master.address, to: masterWallet });
+
+    val beneficiaryWallet: AutoDeployAddress = {
+        workchain: BASECHAIN,
+        stateInit: {
+            code: quasarWalletCompiledCode(),
+            data: quasarWalletInitData(beneficiary.address, master.address),
+        },
+    };
+    val fillWallet = net.send(
+        master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: beneficiaryWallet,
+            body: InternalTransfer {
+                queryId: 71,
+                amount: QUASAR_MAX_WALLET_AMOUNT - 1,
+                from: beneficiary.address,
+                responseDestination: null,
+                forwardTonAmount: 0,
+                forwardPayload: createEmptySlice(),
+            },
+        }),
+    );
+    expect(fillWallet).toHaveSuccessfulTx<InternalTransfer>({
+        to: beneficiaryWallet.calculateAddress(),
+    });
+
+    val claim = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: master.address,
+            body: ClaimRewards {},
+        }),
+    );
+    expect(claim).toHaveSuccessfulTx<ClaimRewards>({ to: master.address });
+    expect(claim).toHaveFailedTx<InternalTransfer>({
+        to: beneficiaryWallet.calculateAddress(),
+        exitCode: 102,
+    });
+    expect(claim).toHaveSuccessfulTx<PayoutFailed>({
+        from: beneficiaryWallet.calculateAddress(),
+        to: master.address,
+    });
+
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(amount);
+    expect(master.getStakingConfig().totalStaked).toEqual(amount);
+    expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(0);
+
+    // The failed payout was consumed. A replayed PayoutFailed cannot credit the
+    // staking pool or restore the previous claim timestamp a second time.
+    val replay = net.send(
+        beneficiaryWallet.calculateAddress(),
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: master.address,
+            body: PayoutFailed {
+                queryId: 9223372036854775809,
+                amount,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(replay).toHaveSuccessfulTx<PayoutFailed>({ from: beneficiaryWallet.calculateAddress(), to: master.address });
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().stakingRewardsPool).toEqual(amount);
+    expect(master.getStakeInfo(beneficiary.address)!.lastClaim).toEqual(0);
+}
+
+get fun `test quasar master: referral reserve payout bounce restores liability exactly once`() {
+    testing.setNow(100);
+    val owner = testing.treasury("quasar-master-referral-bounce-owner");
+    val beneficiary = testing.treasury("quasar-master-referral-bounce-beneficiary");
+    val amount: coins = 2;
+    val content = beginCell()
+        .storeUint(1, 8)
+        .storeString("https://example.invalid/qsr.json")
+        .endCell();
+
+    var storage = newQuasarMasterStorage(owner.address, content, quasarWalletCompiledCode());
+    storage.core.reserveBalance = amount;
+    storage.user.pendingReferralRewards.set(beneficiary.address, amount as int257);
+    storage.user.pendingReferralTotal = amount;
+    val master = QuasarMaster.fromStorage(storage);
+    val deployment = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("5"),
+            dest: { workchain: master.address.getWorkchain(), stateInit: master.stateInit! },
+            body: Deploy { queryId: 0 },
+        }),
+    );
+    expect(deployment).toHaveSuccessfulDeploy({ to: master.address });
+
+    val masterWallet = quasarWalletAddress(
+        master.address,
+        master.address,
+        quasarWalletCompiledCode(),
+    );
+    val mint = net.send(
+        owner.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: master.address,
+            body: Mint { amount, receiver: master.address },
+        }),
+    );
+    expect(mint).toHaveSuccessfulTx<Mint>({ to: master.address });
+    expect(mint).toHaveSuccessfulTx<InternalTransfer>({ from: master.address, to: masterWallet });
+
+    val beneficiaryWallet: AutoDeployAddress = {
+        workchain: BASECHAIN,
+        stateInit: {
+            code: quasarWalletCompiledCode(),
+            data: quasarWalletInitData(beneficiary.address, master.address),
+        },
+    };
+    val fillWallet = net.send(
+        master.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("1"),
+            dest: beneficiaryWallet,
+            body: InternalTransfer {
+                queryId: 72,
+                amount: QUASAR_MAX_WALLET_AMOUNT - 1,
+                from: beneficiary.address,
+                responseDestination: null,
+                forwardTonAmount: 0,
+                forwardPayload: createEmptySlice(),
+            },
+        }),
+    );
+    expect(fillWallet).toHaveSuccessfulTx<InternalTransfer>({
+        to: beneficiaryWallet.calculateAddress(),
+    });
+
+    val claim = net.send(
+        beneficiary.address,
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.2"),
+            dest: master.address,
+            body: ClaimReferralRewards {},
+        }),
+    );
+    expect(claim).toHaveSuccessfulTx<ClaimReferralRewards>({ to: master.address });
+    expect(claim).toHaveFailedTx<InternalTransfer>({
+        to: beneficiaryWallet.calculateAddress(),
+        exitCode: 102,
+    });
+    expect(claim).toHaveSuccessfulTx<PayoutFailed>({
+        from: beneficiaryWallet.calculateAddress(),
+        to: master.address,
+    });
+
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().referralLiability).toEqual(amount);
+    expect(master.getPendingReferralReward(beneficiary.address)).toEqual(amount);
+
+    val replay = net.send(
+        beneficiaryWallet.calculateAddress(),
+        createMessage({
+            bounce: BounceMode.NoBounce,
+            value: grams("0.02"),
+            dest: master.address,
+            body: PayoutFailed {
+                queryId: 9223372036854775809,
+                amount,
+                destination: beneficiary.address,
+            },
+        }),
+    );
+    expect(replay).toHaveSuccessfulTx<PayoutFailed>({ from: beneficiaryWallet.calculateAddress(), to: master.address });
+    expect(master.getReserveSnapshot().reserveBalance).toEqual(amount);
+    expect(master.getReserveSnapshot().referralLiability).toEqual(amount);
+    expect(master.getPendingReferralReward(beneficiary.address)).toEqual(amount);
+}
