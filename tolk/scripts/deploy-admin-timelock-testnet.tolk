@@ -3,6 +3,7 @@ import "@acton/io"
 import "@acton/emulation/network"
 import "@acton/emulation/scripts"
 import "@contracts/QuasarAdminTimelock"
+import "@contracts/QuasarCommon"
 import "@wrappers/QuasarAdminTimelock.gen"
 
 const TESTNET_DEPLOYER_NAME = "quasar-testnet-deployer"
