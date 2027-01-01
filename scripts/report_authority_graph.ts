@@ -84,8 +84,14 @@ async function main(): Promise<void> {
   const timelock = Address.parse(process.env.TIMELOCK_ADDRESS ?? "");
   const admin = Address.parse(process.env.ADMIN_ADDRESS ?? "");
 
-  const [masterData, defiOwnerStack, timelockAdminStack, timelockMasterStack, timelockDefiStack, delayStack] =
-    await Promise.all([
+  const [
+    masterData,
+    defiOwnerStack,
+    timelockAdminStack,
+    timelockMasterStack,
+    timelockDefiStack,
+    delayStack,
+  ] = await Promise.all([
       getMethod(master, "get_jetton_data"),
       getMethod(defi, "owner"),
       getMethod(timelock, "get_admin"),
@@ -105,7 +111,9 @@ async function main(): Promise<void> {
   requireAddress("MasterCore owner/admin", masterOwner, timelock);
   requireAddress("DeFi owner", defiOwner, timelock);
   requireAddress("Timelock admin", timelockAdmin, admin);
-  if (minDelay < 259200n) throw new Error(`Timelock delay ${minDelay}s is below the 72-hour policy floor`);
+  if (minDelay < 259200n) {
+    throw new Error(`Timelock delay ${minDelay}s is below the 72-hour policy floor`);
+  }
 
   if (phase === "prebind") {
     requireAddress("Timelock master slot before binding", boundMaster, zero);
@@ -138,7 +146,8 @@ async function main(): Promise<void> {
         `- Timelock admin: \`${timelockAdmin.toRawString()}\`\n` +
         `- MasterCore owner: \`${masterOwner.toRawString()}\`\n` +
         `- DeFi owner: \`${defiOwner.toRawString()}\`\n` +
-        `- Timelock targets: Master \`${boundMaster.toRawString()}\`, DeFi \`${boundDefi.toRawString()}\`\n` +
+        `- Timelock targets: Master \`${boundMaster.toRawString()}\`, ` +
+        `DeFi \`${boundDefi.toRawString()}\`\n` +
         `- Minimum delay: ${minDelay}s\n\n**Result: PASS**\n`,
     );
   }
