@@ -90,15 +90,12 @@ fun onBouncedMessage(in: InMessageBounced) {
             // collide with a pool sequence must not consume the pool ledger.
             val marked = queryKey >= QUASAR_POOL_PAYOUT_MARKER;
             var localId: int257 = queryKey;
-            var poolAmount: int257? = null;
+            var isPoolPayout = false;
             if (marked) {
                 localId = queryKey - QUASAR_POOL_PAYOUT_MARKER;
-                val poolLookup = storage.pendingPoolPayouts.get(localId);
-                if (poolLookup.isFound) {
-                    poolAmount = poolLookup.loadValue();
-                }
+                isPoolPayout = storage.pendingPoolPayouts.get(localId).isFound;
             }
-            if (poolAmount != null) {
+            if (isPoolPayout) {
                 // The escrow is deliberately preserved: the beneficiary keeps
                 // the claim and can retry to another destination. The amount
                 // never left the escrow ledger entry, so the balance must not
