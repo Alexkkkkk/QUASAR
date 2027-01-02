@@ -10,10 +10,10 @@ The canonical toolchain is pinned in `tolk/Acton.toml`:
 
 ```toml
 [toolchain]
-acton = "1.2.1"
+acton = "1.3.0"
 ```
 
-Acton 1.2.1 is the latest stable tagged release in the upstream Acton
+Acton 1.3.0 is the latest stable tagged release in the upstream Acton
 repository at the time this note was written. Its release notes explicitly
 describe Tolk 1.5 language/IDE support, including loop control-flow analysis,
 smart casts after branch merges, alias and generic method resolution, and
@@ -38,7 +38,7 @@ unreleased `trunk` build without a separate toolchain-upgrade review.
 
 ## Acton compiler cache
 
-Acton 1.2.1 includes a persistent, content-addressed Tolk build cache. Its cache
+Acton 1.3.0 includes a persistent, content-addressed Tolk build cache. Its cache
 keys include the linked compiler version and commit, compilation settings, and
 requested artifacts; source dependencies are re-hashed before reuse. QUASAR's
 canonical build compiles in the stable, project-local staging directory
@@ -119,7 +119,7 @@ part of this workflow.
 - [Tolk language overview](https://docs.ton.org/tolk/overview)
 - [Tolk basic syntax and language features](https://docs.ton.org/tolk/basic-syntax)
 - [Tolk 1.5 release in ton-blockchain/ton](https://github.com/ton-blockchain/ton/commit/ed629c4)
-- [Acton 1.2.1 release notes](https://github.com/ton-blockchain/acton/releases/tag/v1.2.1)
+- [Acton 1.3.0 release notes](https://github.com/ton-blockchain/acton/releases/tag/v1.3.0)
 - [Acton test command](https://ton-blockchain.github.io/acton/docs/commands/test)
 - [Acton linting](https://ton-blockchain.github.io/acton/docs/lint)
 - [Acton Tolk wrappers](https://ton-blockchain.github.io/acton/docs/building/wrappers)

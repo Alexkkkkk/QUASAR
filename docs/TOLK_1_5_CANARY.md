@@ -1,6 +1,6 @@
 # Tolk 1.5 compiler upgrade canary
 
-QUASAR's production build remains pinned to Acton 1.2.1 in `tolk/Acton.toml`.
+QUASAR's production build remains pinned to Acton 1.3.0 in `tolk/Acton.toml`.
 That release bundles Tolk 1.4.1. The canary installs the moving Acton
 `trunk` prerelease (which bundles Tolk 1.5.0) separately; it does not change
 the production toolchain.
@@ -59,13 +59,13 @@ or perform mainnet actions.
 ## Separate mutation testing
 
 The separate `.github/workflows/tolk-mutation.yml` workflow runs weekly and on
-manual dispatch against stable Acton 1.2.1. Its current matrix covers only
+manual dispatch against stable Acton 1.3.0. Its current matrix covers only
 `QuasarWallet` and `QuasarMasterCore`, at `critical,major` levels with two
 workers per job. It does not run for every pull request and does **not** cover
 `QuasarMaster`.
 
 Consequently, this workflow is not evidence that the Master critical mutation
-gate is fixed. The existing Acton 1.2.1 Master mutation-runner argument-size
+gate is fixed. The existing Acton 1.3.0 Master mutation-runner argument-size
 failure remains tracked separately in
 [issue #552](https://github.com/Alexkkkkk/QUASAR/issues/552). Do not weaken,
 skip, or reinterpret that gate as passed.

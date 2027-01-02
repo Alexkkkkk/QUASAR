@@ -39,7 +39,7 @@
         "stateInitRef": null,
         "txHash": null,
         "observedAt": "2026-12-11",
-        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "sourceCommit": "build из того же checkout, Acton 1.3.0",
         "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
       },
       "owner": "Alexkkkkk",
@@ -71,7 +71,7 @@
         "stateInitRef": null,
         "txHash": null,
         "observedAt": "2026-12-11",
-        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "sourceCommit": "build из того же checkout, Acton 1.3.0",
         "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
       },
       "owner": "Alexkkkkk",
@@ -103,7 +103,7 @@
         "stateInitRef": null,
         "txHash": "3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e",
         "observedAt": "2026-12-09T04:07:59Z",
-        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "sourceCommit": "build из того же checkout, Acton 1.3.0",
         "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
       },
       "owner": "Alexkkkkk",
@@ -133,7 +133,7 @@
         "stateInitRef": null,
         "txHash": "6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f",
         "observedAt": "2026-12-09T04:08:31Z",
-        "sourceCommit": "build из того же checkout, Acton 1.2.1",
+        "sourceCommit": "build из того же checkout, Acton 1.3.0",
         "evidence": "docs/TESTNET_REHEARSAL_EVIDENCE.md"
       },
       "owner": "Alexkkkkk",

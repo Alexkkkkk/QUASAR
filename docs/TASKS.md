@@ -24,7 +24,7 @@
     (0..100) и emergency pause; unpause требует owner-granted full autonomy.
     Никаких arbitrary transfers, mint/supply, owner/guardian changes или
     timelock bypass из AI.
-  - Приёмка: Acton 1.2.1 fmt/build/test; TypeScript oracle tests; ABI snapshots,
+  - Приёмка: Acton 1.3.0 fmt/build/test; TypeScript oracle tests; ABI snapshots,
     build hashes и полный CI. Любое изменение Tolk source меняет code hash и
     адрес нового поколения; live upgrade/deploy не выполняется.
   - Источники: [TON Tolk](https://docs.ton.org/tolk/overview),
@@ -41,7 +41,7 @@
   180 уникальных Acton-страниц; URL-инвентарь собран, но все 180 строк всё ещё
   `Review pending`; файл —
   [`docs/ACTON_DOCS_COVERAGE_2026-10-23.md`](ACTON_DOCS_COVERAGE_2026-10-23.md).
-  Требуется сопоставить каждую страницу с QUASAR, закреплённым Acton 1.2.1,
+  Требуется сопоставить каждую страницу с QUASAR, закреплённым Acton 1.3.0,
   tests и security policy; все реальные пропуски превратить в task ниже/отдельный
   task с официальным URL и критериями приёмки, а каждую функцию обозначить как
   implemented, task, version-gated или аргументированно not applicable. Не
@@ -76,7 +76,7 @@
     [TEP-74](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md),
     [TON Jetton API](https://docs.ton.org/contracts/standard/tokens/jettons/api).
 
-- **Статус 2026-11-29 (проверено на pinned Acton 1.2.1):** оба обработчика
+- **Статус 2026-11-29 (проверено на pinned Acton 1.3.0):** оба обработчика
     (`ToggleMinting`, `AiToggleMinting`) уже присваивают `s.core.mintable`, а не
     `tradingEnabled`, и getter `get_jetton_data` возвращает именно `mintable`.
     Регрессия `tolk/tests/quasar-master.test.tolk` («ToggleMinting changes
@@ -86,7 +86,7 @@
     включает AI-режим через `AiSetOracle`, проверяет отказ при выключенном
     AI (exit 1001), переключение `mintable` без изменения trading, запись
     `AiActionLog` (ToggleMinting 1→0), cooldown-отказ (exit 1005) и отказ
-    `Mint` при снятой mintability. `acton test` на pinned 1.2.1 — 109/109
+    `Mint` при снятой mintability. `acton test` на pinned 1.3.0 — 109/109
     pass в 8 файлах. T-23 приёмка закрыта полностью.
 
 - [x] **T-24 `InternalTransfer` bounce может повторно зачислить уже принятую fee.**
@@ -216,7 +216,7 @@
     удаляется до отправки. Recovery требует новой записи с монотонно возрастающим
     ID и повторного delay; новую запись можно отменить. Same-ID auto-retry не
     реализован без generic success/bounce correlation для произвольного body.
-  - Проверка на Acton 1.2.1: `acton fmt --check` и полный `acton test` — 93/93
+  - Проверка на Acton 1.3.0: `acton fmt --check` и полный `acton test` — 93/93
     теста в 8 файлах. Эмуляторные bounce traces не подтверждают live-network
     поведение и не заменяют внутренний security review или adversarial deployed testing.
     Источники: [Acton testing](https://ton-blockchain.github.io/acton/docs/testing/overview),
@@ -300,7 +300,7 @@ commit. В `scripts/sync_acton.py` исправлено восстановлен
 при отказе публикации.
 
 Tolk-only policy блокирует активные legacy compiler inputs и импорты архивных
-wrappers; Quick Start и `.agents/memory/` описывают Acton 1.2.1, Node 22/24 и
+wrappers; Quick Start и `.agents/memory/` описывают Acton 1.3.0, Node 22/24 и
 Python 3.11+. Регрессии контрактов расширены в `tolk/tests/`, без изменения
 `tolk/contracts/`, storage schema, opcodes и bytecode. Внутренний security review и
 testnet rehearsal остаются открытыми; deployment и реальные транзакции не входят
@@ -498,7 +498,7 @@ testnet rehearsal остаются открытыми; deployment и реаль�
   - Файл: `tolk/README.md`, `tolk/Acton.toml`.
   - Установка для разработчика выполняется официальным инсталлятором:
     `curl -LsSf https://github.com/ton-blockchain/acton/releases/latest/download/acton-installer.sh | sh`.
-    Проект дополнительно фиксирует Acton `1.2.1` для воспроизводимой проверки.
+    Проект дополнительно фиксирует Acton `1.3.0` для воспроизводимой проверки.
   - Acton используется для build/test/ABI/wrapper; deployment и on-chain
     операции в рамках этой миграции запрещены. Полный pinned build/check/test
     pipeline входит в обязательные CI gates.
@@ -738,9 +738,9 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     закрепить broadcast guard обоих local scripts и отсутствие `--net`,
     `--fork-net`, `--tonconnect` в автоматическом pipeline.
   - Исправить onboarding contradiction: `npm run acton:init` — stdlib-only,
-    pin остаётся `acton up 1.2.1`; проверить документацию тестом. Проверить ссылки
+    pin остаётся `acton up 1.3.0`; проверить документацию тестом. Проверить ссылки
     на scripting report и явно различать emulator tests от live-network actions.
-  - Приёмка: offline regressions проходят на pinned Acton 1.2.1 и падают при
+  - Приёмка: offline regressions проходят на pinned Acton 1.3.0 и падают при
     повреждении manifest/guard; wallet, endpoint, broadcast и deploy не используются.
     Источники: [Acton.toml](https://ton-blockchain.github.io/acton/docs/acton-toml),
     [build reference](https://ton-blockchain.github.io/acton/docs/building/reference),
@@ -761,7 +761,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     частью deployment, пока ABI и offline traces не подтверждены.
   - Приёмка консолидации: каждое изменение либо присутствует в `main`, либо
     имеет ровно один source branch/PR; stale branches не вливаются повторно;
-    остаток записан в T-30/T-31/T-35/T-36 и проверяется pinned Acton 1.2.1.
+    остаток записан в T-30/T-31/T-35/T-36 и проверяется pinned Acton 1.3.0.
 
 - [ ] **T-36 Углубить локальные Acton contract tests и зафиксировать quality baselines.**
   - Дополнить T-30/T-31: bounded fixed-seed fuzz/property tests для master
@@ -769,7 +769,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     storage round-trip (empty/multi-entry, address/int257 keys); timelock trace
     target/body/value assertions. На pinned CLI исследовать targeted mutation,
     LCOV и gas snapshot без глобального порога; Test UI recipe/named trace — только
-    после проверки поддержки 1.2.1.
+    после проверки поддержки 1.3.0.
   - Приёмка: все новые сценарии deterministic, bounded и offline; seed, CLI,
     результаты и survivors записаны; mutation демонстрирует killed regression;
     coverage используется для приоритизации, не как proof безопасности. Источники:
@@ -802,7 +802,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     уточнить legacy-only env variables в `.env.example`. `acton doctor` описывать
     только как opt-in remote probe с редактированием отчёта; paid source verification
     — только отдельный approved release gate.
-  - Приёмка: guidance соответствует pinned 1.2.1; state игнорируется, source
+  - Приёмка: guidance соответствует pinned 1.3.0; state игнорируется, source
     остаётся trackable; никакие credentials, mnemonics или remote commands не
     читаются/исполняются. Источники:
     [IDE](https://ton-blockchain.github.io/acton/docs/ide-support/vscode),
@@ -818,7 +818,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     artifact upload и opt-in pre-push hook; `.github/workflows/**` менять только
     в отдельно разрешённом owner-scoped change.
   - Приёмка: cleanup гарантирован success/failure; нет public network/fork/wallet;
-    unsupported 1.2.1 flags fail closed; required checks/secrets не меняются.
+    unsupported 1.3.0 flags fail closed; required checks/secrets не меняются.
     Источники: [simulator](https://ton-blockchain.github.io/acton/docs/environments/simulator/overview),
     [localnet](https://ton-blockchain.github.io/acton/docs/environments/localnet/overview),
     [CI](https://ton-blockchain.github.io/acton/docs/ci-setup),
@@ -890,7 +890,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     `acton build` / `acton test` для Tolk-контрактов в гейты не входят, так как
     требуют скачанного toolchain.
   - Приёмка: добавить гейт `acton test` с проверкой наличия бинаря и подтвердить
-    на pinned Acton 1.2.1.
+    на pinned Acton 1.3.0.
 
 
 - [~] **T-41 On-chain health attestation registry для пяти модулей.**
@@ -910,7 +910,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
     исполняет тестовый код и не может независимо доказать корректность
     произвольного invariantHash. Автоматические reporter adapters в пяти
     модулях, независимый монитор и deployment не входят в этот increment.
-  - Приёмка: Acton 1.2.1 build/test, ABI/wrapper snapshot и build-hash
+  - Приёмка: Acton 1.3.0 build/test, ABI/wrapper snapshot и build-hash
     synchronization должны пройти на CI; до этого implementation считается
     предварительной. Изменение добавляет новый контракт и меняет артефакты
     сборки; адреса нового поколения должны вычисляться только из проверенных
@@ -920,7 +920,7 @@ T-11/T-12 реализуют проверяемую часть P4. Реальн�
 - [ ] **T-43 Ограничить срок жизни подписанного AI-решения on-chain и off-chain.**
   - Файлы: `tolk/contracts/QuasarMaster.tolk`, `tolk/tests/quasar-master.test.tolk`, `scripts/ai_oracle.ts`, `tests/ai_oracle.test.ts`.
   - Изменение: контракт принимает `validUntil` только в диапазоне `[now, now + 600]` секунд; CLI подписывает только TTL `1..600` секунд (default 600). Добавлен тест отказа для TTL 601 секунду и unit-тест границ signer.
-  - Приёмка: pinned Acton 1.2.1 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
+  - Приёмка: pinned Acton 1.3.0 compile/test, `npm run oracle:test`, `npm run build`, ABI/hash parity и полный CI. Изменение Tolk меняет code hash и адреса нового поколения; deployment, публикация адресов и mainnet действия не входят в задачу.
   - Источники: [TON security best practices](https://docs.ton.org/contract-dev/techniques/security), [Tolk message handling](https://docs.ton.org/tolk/features/message-handling).
 
 

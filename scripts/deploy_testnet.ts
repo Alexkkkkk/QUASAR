@@ -8,7 +8,7 @@ import { Address } from "@ton/core";
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const tolkRoot = join(root, "tolk");
 const deploymentScript = join(tolkRoot, "scripts", "deploy-testnet.tolk");
-const expectedActonVersion = "1.2.1";
+const expectedActonVersion = "1.3.0";
 
 export type DeploymentConfig = {
   network: "testnet";

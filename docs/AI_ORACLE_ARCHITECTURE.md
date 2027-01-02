@@ -50,7 +50,7 @@ This first increment is deliberately an isolated attestation registry. Existing 
 
 ## Toolchain
 
-The new contract is registered in `tolk/Acton.toml` and uses the repository's pinned Acton 1.2.1 production toolchain. The separate Tolk 1.5 canary remains non-production. No mainnet deployment, key material, or transaction is included.
+The new contract is registered in `tolk/Acton.toml` and uses the repository's pinned Acton 1.3.0 production toolchain. The separate Tolk 1.5 canary remains non-production. No mainnet deployment, key material, or transaction is included.
 
 
 ## Protocol health reporting

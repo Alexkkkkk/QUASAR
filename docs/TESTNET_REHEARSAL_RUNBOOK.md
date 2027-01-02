@@ -11,7 +11,7 @@ Driver: `bash scripts/rehearsal_dryrun.sh` (also `npm run rehearsal:dry-run`).
 It runs, in order, and records PASS/FAIL/SKIP for each:
 
 1. `security:check` — source-level invariants (no active `ton()`/`@pure` misuse).
-2. `build` — reproducible Tolk/Acton 1.2.1 synchronization.
+2. `build` — reproducible Tolk/Acton 1.3.0 synchronization.
 3. `abi:verify` / `abi:dapp` — reviewed ABI snapshots vs regenerated artifacts.
 4. `deployment:check` — deployment config sanity (read-only).
 5. `deployment:dry-run` — StateInit address computation, `DRY_RUN=1`, `BROADCAST=0`.

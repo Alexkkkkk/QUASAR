@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if ! command -v acton >/dev/null 2>&1; then
-    echo "Acton 1.2.1 is required. Install it and run: npm run acton:init" >&2
+    echo "Acton 1.3.0 is required. Install it and run: npm run acton:init" >&2
     exit 1
 fi
 

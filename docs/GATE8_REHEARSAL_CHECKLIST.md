@@ -64,7 +64,7 @@ source target с более широким API и не является on-chain
 
 6. Фаза 1 — Stage A (машинный dry-run, без broadcast)
 
-- [ ] npm ci + ./scripts/setup-toolchain.sh (Acton 1.2.1) на чистом checkout.
+- [ ] npm ci + ./scripts/setup-toolchain.sh (Acton 1.3.0) на чистом checkout.
 - [ ] npm run deployment:preflight — PASS.
 - [ ] npm run rehearsal:dry-run — все 9 исполняемых строк PASS (или задокументированный SKIP с причиной).
 - [ ] npm run test:tolk, npm run lint:all, npm run typecheck, npm run pins:check — PASS.
@@ -185,6 +185,6 @@ python3 scripts/b10_reconciliation.py compare --baseline artifacts/b10-pre.json
 
 - Этот документ добавлен в репозиторий отдельным draft PR. Он не изменяет статусы B5–B10 и не меняет строку Gate 8 в `docs/RELEASE_GATES_STATUS.md`.
 - Ни одного сценария не прогонял: нужны testnet-ключи, баланс и 72 часа реального времени. Выдуманных tx hash в чеклисте нет — все приведённые взяты из документов репозитория.
-- Stage A должен быть воспроизведён на чистом checkout с Acton 1.2.1; успешный локальный dry-run не заменяет повтор второго оператора.
+- Stage A должен быть воспроизведён на чистом checkout с Acton 1.3.0; успешный локальный dry-run не заменяет повтор второго оператора.
 
 Итог: гейт 8 закрывается не «прогоном десяти сценариев», а проверенной crosswalk между высокоуровневыми группами B1–B10 и 16 IDs валидатора, решением по master-* контракту, baseline'ом сверки по всем четырём адресам, 72-часовым окном timelock и машинно проверенным evidence-паком — плюс подписью независимого ревьюера, без которой строка 8 в RELEASE_GATES_STATUS.md не меняется.

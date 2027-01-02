@@ -1,6 +1,6 @@
 # Acton technology adoption — 2026-10-24
 
-QUASAR uses Acton 1.2.1 as the pinned Tolk toolchain in `tolk/Acton.toml`. This change adopts the applicable local, deterministic parts of the official Acton workflow without enabling an accidental live-network broadcast.
+QUASAR uses Acton 1.3.0 as the pinned Tolk toolchain in `tolk/Acton.toml`. This change adopts the applicable local, deterministic parts of the official Acton workflow without enabling an accidental live-network broadcast.
 
 ## Enabled in the repository
 
@@ -15,7 +15,7 @@ QUASAR uses Acton 1.2.1 as the pinned Tolk toolchain in `tolk/Acton.toml`. This 
 ## Commands
 
 ```bash
-export PATH=/tmp/acton-1.2.1:$PATH
+export PATH=/tmp/acton-1.3.0:$PATH
 npm run test:tolk
 npm run test:tolk:fuzz
 npm run test:tolk:coverage

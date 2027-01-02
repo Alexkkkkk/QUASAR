@@ -19,7 +19,7 @@ bounce-сценариев. ABI-проверки и совпадение хеше
 
 | Этап | Где | Что даёт | Статус |
 |---|---|---|---|
-| A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | Tolk suite проходит после установки закреплённого Acton 1.2.1 |
+| A. Локальная эмуляция (sandbox) | CI / локально | быстрый прогон happy/failure/bounce-сценариев | Tolk suite проходит после установки закреплённого Acton 1.3.0 |
 | B. Реальный testnet | GitHub Actions `deploy-testnet.yml` (workflow_dispatch) | core deployment через `deploy-testnet.yml`, затем Wallet → DeFi → Timelock через `deploy-modules-testnet.yml`; реальные транзакции и traces | ожидает запуска пользователем (см. раздел 5) |
 
 ## 3. Обязательные условия запуска этапа B (из ТЗ, п.3)

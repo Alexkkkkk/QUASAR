@@ -2,14 +2,14 @@
 
 **Русский** · [English](README.en.md)
 
-**Предзапусковой прототип Jetton и DeFi для TON.** Основные контракты написаны на Tolk и собираются закреплённым Acton `1.2.1`. Версия проекта — `3.0.0`.
+**Предзапусковой прототип Jetton и DeFi для TON.** Основные контракты написаны на Tolk и собираются закреплённым Acton `1.3.0`. Версия проекта — `3.0.0`.
 
 [![QUASAR CI](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/ci.yml)
 [![QUASAR Tests](https://github.com/Alexkkkkk/QUASAR/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/tests.yml)
 [![QUASAR security depth](https://github.com/Alexkkkkk/QUASAR/actions/workflows/security-depth.yml/badge.svg?branch=main)](https://github.com/Alexkkkkk/QUASAR/actions/workflows/security-depth.yml)
 [![TON](https://img.shields.io/badge/blockchain-TON-0098EA)](https://ton.org/)
 [![Tolk](https://img.shields.io/badge/contracts-Tolk-2F80ED)](https://docs.ton.org/tolk/overview)
-[![Acton](https://img.shields.io/badge/toolchain-Acton%201.2.1-blue)](https://ton-blockchain.github.io/acton/docs/installation)
+[![Acton](https://img.shields.io/badge/toolchain-Acton%201.3.0-blue)](https://ton-blockchain.github.io/acton/docs/installation)
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 > [!WARNING]
@@ -46,7 +46,7 @@ QUASAR — набор контрактов и инструментов для э
 | Область | Состояние |
 | --- | --- |
 | Версия | `3.0.0` |
-| Контрактный toolchain | Tolk + Acton `1.2.1` |
+| Контрактный toolchain | Tolk + Acton `1.3.0` |
 | TON mainnet | **NO-GO** — production-запуска и mainnet-адресов нет |
 | TON testnet | В evidence snapshot отмечены активными `QuasarMasterCore`, `QuasarWallet`, `QuasarDeFi` и `QuasarAdminTimelock`; подробности и ограничения — в [testnet evidence](docs/TESTNET_REHEARSAL_EVIDENCE.md) |
 | Остальные Tolk targets | On-chain deployment не подтверждён |
@@ -112,7 +112,7 @@ flowchart LR
 | Node.js | 22 или 24 |
 | npm | `11.6.2` |
 | Python | 3.11 или новее |
-| Acton CLI | `1.2.1` |
+| Acton CLI | `1.3.0` |
 | Git | Актуальная версия |
 
 Пины Node.js/npm находятся в [`.nvmrc`](.nvmrc) и [`package.json`](package.json); версия Acton закреплена в [`tolk/Acton.toml`](tolk/Acton.toml).
