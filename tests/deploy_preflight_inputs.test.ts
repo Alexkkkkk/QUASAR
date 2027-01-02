@@ -54,7 +54,9 @@ test("docker build context keeps the deployment preflight inputs", () => {
   }
 });
 
-test("verification image runs the full preflight at build time, not only as CMD", () => {
+test(
+  "verification image runs the full preflight at build time, not only as CMD",
+  () => {
   const dockerfile = readFileSync(join(root, "Dockerfile"), "utf8");
 
   assert.match(
@@ -83,7 +85,9 @@ test("CI builds and explicitly runs the verification image", () => {
   );
 });
 
-test("release verifies reviewed hash/preflight parity before republishing hashes", () => {
+test(
+  "release verifies reviewed hash/preflight parity before republishing hashes",
+  () => {
   const release = readFileSync(
     join(root, ".github", "workflows", "release.yml"),
     "utf8",
@@ -91,8 +95,8 @@ test("release verifies reviewed hash/preflight parity before republishing hashes
   assert.match(
     release,
     /npx tsx scripts\/deployment_preflight\.ts/,
-    "release must run the full preflight against the reviewed manifest before " +
-      "overwriting it",
+    "release must run the full preflight against the reviewed manifest " +
+      "before overwriting it",
   );
   assert.match(
     release,
@@ -101,7 +105,9 @@ test("release verifies reviewed hash/preflight parity before republishing hashes
   );
 });
 
-test("Pages deploy verifies the tracked self-hosted asset graph before upload", () => {
+test(
+  "Pages deploy verifies the tracked self-hosted asset graph before upload",
+  () => {
   const pages = readFileSync(
     join(root, ".github", "workflows", "pages-deploy.yml"),
     "utf8",
@@ -122,7 +128,9 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
   );
 });
 
-test("deployment preflight derives the reviewed Acton version from the project pin", () => {
+test(
+  "deployment preflight derives the reviewed Acton version from the project pin",
+  () => {
   const preflight = readFileSync(
     join(root, "scripts", "deployment_preflight.ts"),
     "utf8",
