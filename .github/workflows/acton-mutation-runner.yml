@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ton-blockchain/acton
-          ref: e9f33539e43c29f58d27bb03d9afd59e9225a799
+          ref: 238b02c74ac4f8d05ef0c348b69fd49ce6edd5a1
           path: .official-acton
           persist-credentials: false
 
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git remote get-url origin)" = "https://github.com/ton-blockchain/acton"
-          test "$(git rev-parse HEAD)" = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
+          test "$(git rev-parse HEAD)" = "238b02c74ac4f8d05ef0c348b69fd49ce6edd5a1"
 
       - name: Install pinned Rust toolchain
         run: |
