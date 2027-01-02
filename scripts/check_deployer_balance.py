@@ -5,9 +5,9 @@ script. It refuses to continue when no configured wallet is usable, or when the
 best available balance is below the minimum the deployment needs, so a
 ``broadcast=true`` dispatch cannot run out of gas halfway through.
 
-Acton's JSON payload is intentionally read leniently: the balance field name has
-varied between releases (``balance``, ``balance_nanoton``, ``balance_ton``), and
-a missing field must never be read as "funded".
+Acton's wallet-list reference documents JSON output but does not define a stable
+balance field or unit. Only explicitly unit-labelled fields are accepted; a
+missing or ambiguous field must never be read as "funded".
 """
 
 from __future__ import annotations
@@ -18,17 +18,8 @@ import sys
 from typing import Any
 
 NANO = 1_000_000_000
-BALANCE_KEYS = (
-    "balance_nanoton",
-    "balanceNanoton",
-    "balance_nano",
-    "balance",
-    "balanceTon",
-    "balance_ton",
-)
-# Values below this are treated as a TON amount and scaled to nanoTON. Nothing a
-# testnet faucet hands out is smaller than one TON, so the heuristic is safe.
-TON_FLOAT_THRESHOLD = 1_000
+NANOTON_BALANCE_KEYS = ("balance_nanoton", "balanceNanoton", "balance_nano")
+TON_BALANCE_KEYS = ("balance_ton", "balanceTon")
 
 
 def _as_number(value: Any) -> float | None:
@@ -45,17 +36,25 @@ def _as_number(value: Any) -> float | None:
 
 
 def extract_balance_nanoton(wallet: dict[str, Any]) -> float | None:
-    """Return the wallet balance in nanoTON, or None when it cannot be read."""
-    for key in BALANCE_KEYS:
+    """Return an explicitly unit-labelled balance in nanoTON.
+
+    Acton's wallet-list reference documents JSON output, but does not define a
+    stable JSON balance field or its unit. Never infer units from magnitude:
+    an ambiguous generic ``balance`` value must fail closed until its schema is
+    explicitly confirmed and represented by a unit-specific field.
+    """
+    for key in NANOTON_BALANCE_KEYS:
         if key not in wallet:
             continue
         number = _as_number(wallet[key])
-        if number is None:
-            continue
-        # ``balance``/``balance_ton`` are TON amounts; the *_nano keys are not.
-        if key.endswith(("_nanoton", "Nanoton", "_nano")) or number >= TON_FLOAT_THRESHOLD:
+        if number is not None:
             return number
-        return number * NANO
+    for key in TON_BALANCE_KEYS:
+        if key not in wallet:
+            continue
+        number = _as_number(wallet[key])
+        if number is not None:
+            return number * NANO
     return None
 
 

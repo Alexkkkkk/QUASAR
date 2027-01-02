@@ -20,16 +20,18 @@ class ExtractBalanceTests(unittest.TestCase):
     def test_nanoton_keys_are_passed_through(self) -> None:
         self.assertEqual(extract_balance_nanoton({"balance_nanoton": 123}), 123)
 
-    def test_small_plain_balance_is_scaled_as_ton(self) -> None:
-        self.assertEqual(extract_balance_nanoton({"balance": 7}), 7 * NANO)
+    def test_explicit_ton_balance_is_scaled(self) -> None:
+        self.assertEqual(extract_balance_nanoton({"balance_ton": 7}), 7 * NANO)
+        self.assertEqual(extract_balance_nanoton({"balanceTon": 0.25}), 250_000_000)
 
-    def test_large_value_is_treated_as_nanoton(self) -> None:
-        self.assertEqual(extract_balance_nanoton({"balance": 4_000_000_000}), 4_000_000_000)
+    def test_ambiguous_generic_balance_is_rejected(self) -> None:
+        self.assertIsNone(extract_balance_nanoton({"balance": 7}))
+        self.assertIsNone(extract_balance_nanoton({"balance": 4_000_000_000}))
 
     def test_missing_or_unparsable_balance_is_none(self) -> None:
         self.assertIsNone(extract_balance_nanoton({}))
-        self.assertIsNone(extract_balance_nanoton({"balance": "unknown"}))
-        self.assertIsNone(extract_balance_nanoton({"balance": True}))
+        self.assertIsNone(extract_balance_nanoton({"balance_ton": "unknown"}))
+        self.assertIsNone(extract_balance_nanoton({"balance_nanoton": True}))
 
 
 class EvaluateTests(unittest.TestCase):
@@ -56,7 +58,7 @@ class EvaluateTests(unittest.TestCase):
         self.assertIn("below the required", message)
 
     def test_sufficient_balance_passes(self) -> None:
-        ok, _, best = evaluate({"success": True, "wallets": [{"balance": 3}]}, 1 * NANO)
+        ok, _, best = evaluate({"success": True, "wallets": [{"balance_ton": 3}]}, 1 * NANO)
         self.assertTrue(ok)
         self.assertEqual(best, 3 * NANO)
 
@@ -70,8 +72,8 @@ class EvaluateTests(unittest.TestCase):
             {
                 "success": True,
                 "wallets": [
-                    {"name": "a", "balance": 0.1},
-                    {"name": "b", "balance": 2.5},
+                    {"name": "a", "balance_ton": 0.1},
+                    {"name": "b", "balance_ton": 2.5},
                 ],
             },
             NANO,
@@ -94,7 +96,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self._run({"success": True, "wallets": []}), 1)
 
     def test_cli_accepts_funded(self) -> None:
-        payload = {"success": True, "wallets": [{"balance": 5}]}
+        payload = {"success": True, "wallets": [{"balance_ton": 5}]}
         self.assertEqual(self._run(payload), 0)
 
     def test_cli_rejects_invalid_json(self) -> None:
