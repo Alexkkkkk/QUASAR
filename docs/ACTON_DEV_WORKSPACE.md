@@ -1,6 +1,6 @@
 # QUASAR — локальное рабочее пространство Acton
 
-Документ описывает локальную разработку вокруг закреплённого Acton `1.2.1`:
+Документ описывает локальную разработку вокруг закреплённого Acton `1.3.0`:
 редактор и language server, агентские skills, состояние на диске, а также две
 команды Acton, которые по умолчанию **не** входят в автоматический pipeline —
 `acton doctor` и `acton verify`.
@@ -16,7 +16,7 @@
 
 ```toml
 [toolchain]
-acton = "1.2.1"
+acton = "1.3.0"
 ```
 
 `npm ci` не устанавливает Acton. `npm run acton:init` — stdlib-only: команда
@@ -24,8 +24,8 @@ acton = "1.2.1"
 `tolk/Acton.toml` и не подменяет CLI. Установка и проверка версии:
 
 ```sh
-acton up 1.2.1
-acton --version     # acton 1.2.1
+acton up 1.3.0
+acton --version     # acton 1.3.0
 ```
 
 Для локального bootstrap используется `scripts/setup-toolchain.sh`. До установки Acton скрипт проверяет Node.js (22 или 24), точную версию npm из `packageManager` в `package.json` и Python 3.11+. При несовпадении npm bootstrap устанавливает закреплённую версию и повторно проверяет её. Затем он читает pin из `tolk/Acton.toml` и завершается ошибкой при расхождении версии Acton. Установщик загружается только из release-tag `v<version>`; если официальный installer asset для закреплённого релиза недоступен, bootstrap завершается ошибкой и не переключается на движущийся канал `latest`. CI использует собственные pinned setup steps в workflow.
