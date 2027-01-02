@@ -1,13 +1,6 @@
-// QUASAR administrative timelock message ABI.
-// Deploy is emitted by the standard Deployable flow and is part of the input ABI.
-struct (0x946a98b6) Deploy {
-    queryId: uint64
-}
-
-// Deployable acknowledges a deployment with this standard response.
-struct (0xaff90f57) DeployOk {
-    queryId: uint64
-}
+// Reuse the canonical standard deployment ABI from QuasarCommon.
+// This keeps Deploy/DeployOk definitions unique across contracts and tests.
+import "QuasarCommon"
 
 struct (0x4b204782) QueueAdminCall {
     callId: uint64
@@ -123,7 +116,7 @@ type AllowedMessageToQuasarAdminTimelock =
     | Deploy
 
 const ZERO_ADDRESS: address = address("0:0000000000000000000000000000000000000000000000000000000000000000")
-const QUASAR_STORAGE_RESERVE: coins = grams("0.05")
+// QUASAR_STORAGE_RESERVE is imported from QuasarCommon.
 const ADMIN_TRANSFER_DELAY: uint32 = 172800
 
 fun zeroAddress(): address {
