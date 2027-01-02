@@ -6,7 +6,7 @@ repository = "https://github.com/Alexkkkkk/QUASAR"
 license = "MIT"
 
 [toolchain]
-acton = "1.2.1"
+acton = "1.3.0"
 
 [contracts.QuasarWallet]
 display-name = "QUASAR Jetton Wallet"
