@@ -123,6 +123,36 @@ jobs:
           import os
           from pathlib import PurePosixPath
 
+          # Keep the advisor's deterministic protected-path catalogue in sync.
+          # The documentation-only allowlist below is stricter than this denylist.
+          protected_prefixes = (
+              ".github/workflows/",
+              ".github/actions/",
+              "scripts/ai/",
+              "worker/",
+              "tolk/contracts/",
+              "tolk/build/",
+              "docs/ai/",
+              "docs/abi/",
+              "deployment/",
+              "secrets/",
+          )
+          protected_exact = {
+              "AGENTS.md",
+              "GEMINI.md",
+              ".github/copilot-instructions.md",
+              "tolk/Acton.toml",
+              "package.json",
+              "package-lock.json",
+              "docs/build-hashes.json",
+              "website/deployment.json",
+              "scripts/security_check.ts",
+              "scripts/check_deployment.ts",
+              "scripts/hub_audit.ts",
+              "scripts/sync_action_pins.ts",
+          }
+          # A protected path changed always blocks unattended merge.
+          # Additional fail-closed allowlisting below also blocks every non-doc path.
           changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
           if not changed:
               raise SystemExit("empty changed-file list; fail closed")
@@ -135,7 +165,7 @@ jobs:
                   and not any(part.startswith(".") for part in p.parts)
               )
               if not (is_readme or is_docs_markdown):
-                  print(f"not eligible for unattended merge: {path}")
+                  print(f"protected path changed or not eligible for unattended merge: {path}")
                   raise SystemExit(1)
           PY
             then
