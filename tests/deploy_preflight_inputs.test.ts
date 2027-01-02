@@ -38,7 +38,9 @@ test("docker build context keeps the deployment preflight inputs", () => {
   assert.ok(
     !excluded.some(
       (pattern) =>
-        pattern === "website" || pattern === "website/" || pattern.startsWith("website/"),
+        pattern === "website" ||
+        pattern === "website/" ||
+        pattern.startsWith("website/"),
     ),
     ".dockerignore must not exclude website/ — security:check, abi:dapp and deployment:check read it",
   );
@@ -81,7 +83,10 @@ test("CI builds and explicitly runs the verification image", () => {
 });
 
 test("release verifies reviewed hash/preflight parity before republishing hashes", () => {
-  const release = readFileSync(join(root, ".github", "workflows", "release.yml"), "utf8");
+  const release = readFileSync(
+    join(root, ".github", "workflows", "release.yml"),
+    "utf8",
+  );
   assert.match(
     release,
     /npx tsx scripts\/deployment_preflight\.ts/,
@@ -95,7 +100,10 @@ test("release verifies reviewed hash/preflight parity before republishing hashes
 });
 
 test("Pages deploy verifies the tracked self-hosted asset graph before upload", () => {
-  const pages = readFileSync(join(root, ".github", "workflows", "pages-deploy.yml"), "utf8");
+  const pages = readFileSync(
+    join(root, ".github", "workflows", "pages-deploy.yml"),
+    "utf8",
+  );
   const uploadIndex = pages.indexOf("actions/upload-pages-artifact");
   assert.ok(uploadIndex > 0, "pages workflow must upload a Pages artifact");
   const beforeUpload = pages.slice(0, uploadIndex);
@@ -111,9 +119,11 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
   );
 });
 
-
 test("deployment preflight derives the reviewed Acton version from the project pin", () => {
-  const preflight = readFileSync(join(root, "scripts", "deployment_preflight.ts"), "utf8");
+  const preflight = readFileSync(
+    join(root, "scripts", "deployment_preflight.ts"),
+    "utf8",
+  );
   assert.ok(
     preflight.includes("toolchainToml.split(/^\\[toolchain\\]\\s*$/m)"),
     "preflight must read the [toolchain] section instead of hard-coding an old Acton release",
