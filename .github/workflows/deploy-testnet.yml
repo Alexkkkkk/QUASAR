@@ -60,6 +60,16 @@ jobs:
       - name: Set up pinned Acton toolchain
         run: ./scripts/setup-toolchain.sh
 
+      # Retired legacy deployment path: this workflow's EOA-owned module
+      # sequence does not bind Master/DeFi to QuasarAdminTimelock. Keep the
+      # deterministic dry-run available, but fail closed before any wallet
+      # profile, mnemonic, balance query, signing, or broadcast can occur.
+      - name: Block legacy broadcast path
+        if: ${{ inputs.broadcast }}
+        run: |
+          echo "::error::Legacy deploy-testnet broadcast is disabled. Use the Timelock-first deployment workflow after its release gates pass."
+          exit 1
+
       - name: Guard the broadcast dispatch
         if: ${{ inputs.broadcast }}
         env:

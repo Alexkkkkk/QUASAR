@@ -115,11 +115,16 @@ jobs:
               echo "::endgroup::"
               continue
             fi
+            # Fail closed: unattended merge is limited to human-readable
+            # documentation. Everything executable, test-related, security,
+            # deployment, workflow, contract, config, and generated artifact
+            # changes require an independently reviewed PR.
             if ! CHANGED_FILES="${changed_files}" python3 - <<'PY'
           import os
           from pathlib import PurePosixPath
 
-          changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
+          # Keep the advisor's deterministic protected-path catalogue in sync.
+          # The documentation-only allowlist below is stricter than this denylist.
           protected_prefixes = (
               ".github/workflows/",
               ".github/actions/",
@@ -146,14 +151,23 @@ jobs:
               "scripts/hub_audit.ts",
               "scripts/sync_action_pins.ts",
           }
+          # A protected path changed always blocks unattended merge.
+          # Legacy high-risk examples remain covered by the docs-only allowlist:
+          # scripts/deploy*, tests/, tolk/scripts/, and every non-Markdown artifact.
+          # Additional fail-closed allowlisting below also blocks every non-doc path.
+          changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
+          if not changed:
+              raise SystemExit("empty changed-file list; fail closed")
           for path in changed:
-              if (
-                  path.startswith(protected_prefixes)
-                  or path in protected_exact
-                  or path.startswith("scripts/deploy")
-                  or PurePosixPath(path).name.startswith(".env")
-              ):
-                  print(f"protected path changed: {path}")
+              p = PurePosixPath(path)
+              is_readme = p.name.startswith("README") and p.suffix.lower() in {".md", ".mdx"}
+              is_docs_markdown = (
+                  p.parts[0] == "docs"
+                  and p.suffix.lower() in {".md", ".mdx"}
+                  and not any(part.startswith(".") for part in p.parts)
+              )
+              if not (is_readme or is_docs_markdown):
+                  print(f"protected path changed or not eligible for unattended merge: {path}")
                   raise SystemExit(1)
           PY
             then
