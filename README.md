@@ -80,19 +80,19 @@ flowchart LR
 | `QuasarMasterCore` | [`QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | Компактный Jetton core; активен в testnet. |
 | `QuasarMaster` | [`QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Расширенный master с учётом комиссий, staking, vesting, referrals, governance и AI hooks; не подтверждён в testnet. |
 | `QuasarWallet` | [`QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet и wallet-code; активен в testnet по ранее существовавшему аккаунту. Новая транзакция Wallet от 9 декабря не подтверждена. |
-| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions и farming; активен в testnet. Deploy tx: `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`. |
-| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Отложенные и отменяемые admin calls; активен в testnet, `get_min_delay()` возвращает `259200` секунд. Deploy tx: `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`. |
+| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions и farming; активен в testnet. Deploy tx: см. [`docs/component-status.json`](docs/component-status.json). |
+| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Отложенные и отменяемые admin calls; активен в testnet, `get_min_delay()` возвращает `259200` секунд. Deploy tx: см. [`docs/component-status.json`](docs/component-status.json). |
 | `QuasarStakingModule` | [`QuasarStakingModule.tolk`](tolk/contracts/QuasarStakingModule.tolk) | Отдельный staking target; deployment не подтверждён. |
 | `QuasarVestingModule` | [`QuasarVestingModule.tolk`](tolk/contracts/QuasarVestingModule.tolk) | Отдельный vesting target; deployment не подтверждён. |
 | `QuasarReferralModule` | [`QuasarReferralModule.tolk`](tolk/contracts/QuasarReferralModule.tolk) | Отдельный referral target; deployment не подтверждён. |
 
-Точные сообщения, opcodes, поля и getters задают Tolk-исходники и compiler-derived ABI snapshots в [`docs/abi/`](docs/abi/). ABI-совпадение само по себе не доказывает совместимость storage, адресов или поведения.
+Точные сообщения, opcodes, поля и getters задают Tolk-исходники и compiler-derived ABI snapshots в [`docs/abi/`](docs/abi/). ABI-совпадение само по себе не доказывает совместимость storage, адресов или поведения. On-chain идентификаторы (адреса, code hash, deploy tx) в README не дублируются: единственный источник — [`docs/component-status.json`](docs/component-status.json) и [`website/deployment.json`](website/deployment.json), улики — в [`docs/TESTNET_REHEARSAL_EVIDENCE.md`](docs/TESTNET_REHEARSAL_EVIDENCE.md); [`docs/COMPONENT_STATUS.md`](docs/COMPONENT_STATUS.md) и [`docs/GATE16_AUDIT_PACK.md`](docs/GATE16_AUDIT_PACK.md) генерируются из этих реестров и не редактируются вручную.
 
 ## Структура репозитория
 
 | Путь | Назначение |
 | --- | --- |
-| [`tolk/`](tolk/) | Канонический Acton-проект: восемь контрактных targets, тесты и локальные скрипты. |
+| [`tolk/`](tolk/) | Канонический Acton-проект: десять контрактных targets, тесты и локальные скрипты. |
 | [`scripts/`](scripts/) | Сборка, синхронизация артефактов, проверки ABI, deployment и off-chain инструменты. |
 | [`tests/`](tests/) | Node.js и Python-тесты репозитория. |
 | [`docs/`](docs/) | ABI, эксплуатационные runbook, спецификации и исторические материалы. |

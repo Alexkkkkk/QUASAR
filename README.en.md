@@ -80,8 +80,8 @@ flowchart LR
 | `QuasarMasterCore` | [`QuasarMasterCore.tolk`](tolk/contracts/QuasarMasterCore.tolk) | Compact Jetton core; active on testnet. |
 | `QuasarMaster` | [`QuasarMaster.tolk`](tolk/contracts/QuasarMaster.tolk) | Extended master with fees, staking, vesting, referrals, governance and AI hooks; not confirmed on testnet. |
 | `QuasarWallet` | [`QuasarWallet.tolk`](tolk/contracts/QuasarWallet.tolk) | Jetton wallet and wallet code; active on testnet as an earlier existing account. A new Wallet transaction on December 9 is not confirmed. |
-| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions and farming; active on testnet. Deploy tx: `3cd8ec59cfa58cfdec9287304ddb40bcaeb978eb2c7321620354573af9ae1a4e`. |
-| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed and cancellable admin calls; active on testnet, with `get_min_delay()` returning `259200` seconds. Deploy tx: `6ed9aee68df92d7eb27dd86eca669ffb762761096098cf11be460a17db0e8c9f`. |
+| `QuasarDeFi` | [`QuasarDeFi.tolk`](tolk/contracts/QuasarDeFi.tolk) | CPMM, swaps, liquidity, LP positions and farming; active on testnet. Deploy tx: see [`docs/component-status.json`](docs/component-status.json). |
+| `QuasarAdminTimelock` | [`QuasarAdminTimelock.tolk`](tolk/contracts/QuasarAdminTimelock.tolk) | Delayed and cancellable admin calls; active on testnet, with `get_min_delay()` returning `259200` seconds. Deploy tx: see [`docs/component-status.json`](docs/component-status.json). |
 | `QuasarStakingModule` | [`QuasarStakingModule.tolk`](tolk/contracts/QuasarStakingModule.tolk) | Separate staking target; deployment is not confirmed. |
 | `QuasarVestingModule` | [`QuasarVestingModule.tolk`](tolk/contracts/QuasarVestingModule.tolk) | Separate vesting target; deployment is not confirmed. |
 | `QuasarReferralModule` | [`QuasarReferralModule.tolk`](tolk/contracts/QuasarReferralModule.tolk) | Separate referral target; deployment is not confirmed. |
@@ -92,7 +92,7 @@ Exact messages, opcodes, fields and getters are defined by the Tolk sources and 
 
 | Path | Purpose |
 | --- | --- |
-| [`tolk/`](tolk/) | Canonical Acton project: eight contract targets, tests and local scripts. |
+| [`tolk/`](tolk/) | Canonical Acton project: ten contract targets, tests and local scripts. |
 | [`scripts/`](scripts/) | Build, artifact synchronization, ABI checks, deployment and off-chain tools. |
 | [`tests/`](tests/) | Repository Node.js and Python tests. |
 | [`docs/`](docs/) | ABI, operational runbooks, specifications and historical material. |
