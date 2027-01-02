@@ -28,11 +28,12 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
-  # Full campaigns stay off the fast PR path and run through the dedicated
-  # scheduled workflow; keep manual dispatch here for an explicit on-demand run.
+  # Critical mutation testing is part of the PR gate, not only a manual or
+  # scheduled campaign. The reusable workflow enforces the non-empty report
+  # and existing 10% minimum for both QuasarMaster and QuasarDeFi.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
@@ -77,11 +78,11 @@ jobs:
           test -f tolk/Acton.toml
           test -d tolk/contracts
           test -d tolk/tests
-          if find . -type f \( -name '*.tact' -o -name '*.func' -o -name '*.fc' \) -print -quit | grep -q .; then
+          if find . -type f \\( -name '*.tact' -o -name '*.func' -o -name '*.fc' \\) -print -quit | grep -q .; then
             echo 'legacy contract source detected' >&2
             exit 1
           fi
-          if git ls-files | grep -E '(^|/)(check_migration_parity\.py|test_tolk_migration_parity\.py)$'; then
+          if git ls-files | grep -E '(^|/)(check_migration_parity\\.py|test_tolk_migration_parity\\.py)$'; then
             echo 'legacy migration parity tooling detected' >&2
             exit 1
           fi
