@@ -18,7 +18,7 @@ MUTATION_WORKFLOWS = (
     WORKFLOW_DIR / "acton-mutation-runner.yml",
 )
 OFFICIAL_REPOSITORY = "repository: ton-blockchain/acton"
-OFFICIAL_COMMIT = "e9f33539e43c29f58d27bb03d9afd59e9225a799"
+OFFICIAL_COMMIT = "238b02c74ac4f8d05ef0c348b69fd49ce6edd5a1"
 OFFICIAL_PATH = "path: .official-acton"
 
 

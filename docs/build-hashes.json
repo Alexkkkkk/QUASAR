@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "toolchain": {
     "project": "Tolk/Acton",
-    "acton": "1.2.1"
+    "acton": "1.3.0"
   },
   "note": "Hashes identify reproducible fresh-deployment Tolk artifacts. They do not establish state or address compatibility with legacy Tact deployments.",
   "artifacts": [
