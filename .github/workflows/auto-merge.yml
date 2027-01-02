@@ -152,6 +152,8 @@ jobs:
               "scripts/sync_action_pins.ts",
           }
           # A protected path changed always blocks unattended merge.
+          # Legacy high-risk examples remain covered by the docs-only allowlist:
+          # scripts/deploy*, tests/, tolk/scripts/, and every non-Markdown artifact.
           # Additional fail-closed allowlisting below also blocks every non-doc path.
           changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
           if not changed:
