@@ -5,9 +5,9 @@ script. It refuses to continue when no configured wallet is usable, or when the
 best available balance is below the minimum the deployment needs, so a
 ``broadcast=true`` dispatch cannot run out of gas halfway through.
 
-Acton's JSON payload is intentionally read leniently: the balance field name has
-varied between releases (``balance``, ``balance_nanoton``, ``balance_ton``), and
-a missing field must never be read as "funded".
+Acton's wallet-list reference documents JSON output but does not define a stable
+balance field or unit. Only explicitly unit-labelled fields are accepted; a
+missing or ambiguous field must never be read as "funded".
 """
 
 from __future__ import annotations
