@@ -114,9 +114,8 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
 
 test("deployment preflight derives the reviewed Acton version from the project pin", () => {
   const preflight = readFileSync(join(root, "scripts", "deployment_preflight.ts"), "utf8");
-  assert.match(
-    preflight,
-    /toolchainToml\.split\(\/\^\\\\\[toolchain\\\\\]\\\\s\*\$\/m\)/,
+  assert.ok(
+    preflight.includes("toolchainToml.split(/^\\\\[toolchain\\\\]\\\\s*$/m)"),
     "preflight must read the [toolchain] section instead of hard-coding an old Acton release",
   );
   assert.match(
