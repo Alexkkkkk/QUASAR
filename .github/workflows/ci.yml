@@ -22,6 +22,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Classify docs-only pull requests (documentation syncs, README edits).
+  # A docs-only PR skips the two heaviest optional jobs below
+  # (verification-image, security-depth) while every required context still
+  # reports (skipped counts as success for the protection ruleset), so the
+  # merge queue is never blocked. Code-touching PRs and push/merge_group
+  # events keep the full campaign. Detection uses the PR files API only:
+  # no third-party actions and no full-history checkout.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - name: Detect docs-only pull requests
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/${REPO}/pulls/${PR}/files?per_page=100" --jq '.[].filename')"
+          code=false
+          while IFS= read -r f; do
+            case "$f" in
+              *.md|*.mdx|*.txt|.gitignore|LICENSE|LICENCE|CODEOWNERS) ;;
+              *) code=true; break ;;
+            esac
+          done <<< "${files}"
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+
   canonical-build:
     uses: ./.github/workflows/_canonical-build.yml
 
@@ -34,17 +68,26 @@ jobs:
   # Critical mutation testing is part of the PR gate, not only a manual or
   # scheduled campaign. The reusable workflow enforces the non-empty report
   # and existing 10% minimum for both QuasarMaster and QuasarDeFi.
+  # Docs-only pull requests skip it: no contract or toolchain byte changes,
+  # no new mutant surface. Pushes and merge-group builds always run it.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    needs: canonical-build
+    needs: [canonical-build, changes]
+    if: >
+      always() &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+      needs.canonical-build.result == 'success' &&
+      needs.changes.outputs.code != 'false'
     uses: ./.github/workflows/security-depth.yml
 
   # Builds the verification image and EXPLICITLY runs it (issue #387): a
   # successful `docker build` alone does not prove the preflight CMD works.
   # The full deployment preflight already runs at image build time; running
   # the container re-executes it against the committed image contents.
+  # Skipped for docs-only pull requests — the image inputs are unchanged.
   verification-image:
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
