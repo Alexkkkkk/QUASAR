@@ -51,8 +51,8 @@ const manifest = JSON.parse(readFileSync(hashPath, "utf8")) as HashManifest;
 if (manifest.schemaVersion !== 2) fail("unsupported build-hashes schema");
 if (!existsSync(toolchainPath)) fail("tolk/Acton.toml is missing");
 const toolchainToml = readFileSync(toolchainPath, "utf8");
-const toolchainSection = toolchainToml.match(/^\\[toolchain\\]\\s*$([\\s\\S]*?)(?=^\\[|\\s*$)/m)?.[1];
-const pinnedActon = toolchainSection?.match(/^\\s*acton\\s*=\\s*"([^"\\r\\n]+)"\\s*$/m)?.[1];
+const toolchainSection = toolchainToml.split(/^\[toolchain\]\s*$/m)[1]?.split(/^\[/m, 1)[0];
+const pinnedActon = toolchainSection?.match(/^\s*acton\s*=\s*"([^"\r\n]+)"\s*$/m)?.[1];
 if (!pinnedActon) fail("tolk/Acton.toml does not declare toolchain.acton");
 if (manifest.toolchain?.project !== "Tolk/Acton" || manifest.toolchain.acton !== pinnedActon) {
   fail(`build hash manifest Acton pin does not match tolk/Acton.toml (${pinnedActon})`);
