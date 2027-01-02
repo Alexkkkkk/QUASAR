@@ -42,7 +42,8 @@ test("docker build context keeps the deployment preflight inputs", () => {
         pattern === "website/" ||
         pattern.startsWith("website/"),
     ),
-    ".dockerignore must not exclude website/ — security:check, abi:dapp and deployment:check read it",
+    ".dockerignore must not exclude website/ — security:check, abi:dapp and " +
+      "deployment:check read it",
   );
 
   for (const machineLocal of ["tolk/build", ".acton", "node_modules", ".git"]) {
@@ -90,7 +91,8 @@ test("release verifies reviewed hash/preflight parity before republishing hashes
   assert.match(
     release,
     /npx tsx scripts\/deployment_preflight\.ts/,
-    "release must run the full preflight against the reviewed manifest before overwriting it",
+    "release must run the full preflight against the reviewed manifest before " +
+      "overwriting it",
   );
   assert.match(
     release,
@@ -110,7 +112,8 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
   assert.match(
     beforeUpload,
     /website_release_asset\.test\.ts/,
-    "pages workflow must verify the tracked self-hosted asset graph before upload",
+    "pages workflow must verify the tracked self-hosted asset graph before " +
+      "upload",
   );
   assert.match(
     beforeUpload,
@@ -126,12 +129,14 @@ test("deployment preflight derives the reviewed Acton version from the project p
   );
   assert.ok(
     preflight.includes("toolchainToml.split(/^\\[toolchain\\]\\s*$/m)"),
-    "preflight must read the [toolchain] section instead of hard-coding an old Acton release",
+    "preflight must read the [toolchain] section instead of hard-coding an " +
+      "old Acton release",
   );
   assert.match(
     preflight,
     /manifest\.toolchain\.acton !== pinnedActon/,
-    "preflight must fail closed when reviewed build hashes disagree with the active Acton pin",
+    "preflight must fail closed when reviewed build hashes disagree with the " +
+      "active Acton pin",
   );
   assert.match(
     preflight,
