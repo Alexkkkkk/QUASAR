@@ -110,3 +110,28 @@ test("Pages deploy verifies the tracked self-hosted asset graph before upload", 
     "pages workflow must verify self-hosted bundle provenance before upload",
   );
 });
+
+
+test("deployment preflight derives the reviewed Acton version from the project pin", () => {
+  const preflight = readFileSync(join(root, "scripts", "deployment_preflight.ts"), "utf8");
+  assert.match(
+    preflight,
+    /toolchainToml\.split\(\/\^\\\\\[toolchain\\\\\]\\\\s\*\$\/m\)/,
+    "preflight must read the [toolchain] section instead of hard-coding an old Acton release",
+  );
+  assert.match(
+    preflight,
+    /manifest\.toolchain\.acton !== pinnedActon/,
+    "preflight must fail closed when reviewed build hashes disagree with the active Acton pin",
+  );
+  assert.match(
+    preflight,
+    /Tolk\/Acton \$\{pinnedActon\} artifacts/,
+    "preflight success output must report the resolved Acton version",
+  );
+  assert.doesNotMatch(
+    preflight,
+    /1\.2\.1/,
+    "preflight must not retain the obsolete 1.2.1 pin",
+  );
+});
