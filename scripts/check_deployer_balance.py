@@ -57,6 +57,7 @@ def extract_balance_nanoton(wallet: dict[str, Any]) -> float | None:
             return number * NANO
     return None
 
+
 def evaluate(payload: Any, minimum_nanoton: float) -> tuple[bool, str, float]:
     """Return (ok, message, best_balance_nanoton)."""
     if not isinstance(payload, dict):
