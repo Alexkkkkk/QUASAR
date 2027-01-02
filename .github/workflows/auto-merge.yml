@@ -115,45 +115,27 @@ jobs:
               echo "::endgroup::"
               continue
             fi
+            # Fail closed: unattended merge is limited to human-readable
+            # documentation. Everything executable, test-related, security,
+            # deployment, workflow, contract, config, and generated artifact
+            # changes require an independently reviewed PR.
             if ! CHANGED_FILES="${changed_files}" python3 - <<'PY'
           import os
           from pathlib import PurePosixPath
 
           changed = [path for path in os.environ.get("CHANGED_FILES", "").splitlines() if path]
-          protected_prefixes = (
-              ".github/workflows/",
-              ".github/actions/",
-              "scripts/ai/",
-              "worker/",
-              "tolk/contracts/",
-              "tolk/build/",
-              "docs/ai/",
-              "docs/abi/",
-              "deployment/",
-              "secrets/",
-          )
-          protected_exact = {
-              "AGENTS.md",
-              "GEMINI.md",
-              ".github/copilot-instructions.md",
-              "tolk/Acton.toml",
-              "package.json",
-              "package-lock.json",
-              "docs/build-hashes.json",
-              "website/deployment.json",
-              "scripts/security_check.ts",
-              "scripts/check_deployment.ts",
-              "scripts/hub_audit.ts",
-              "scripts/sync_action_pins.ts",
-          }
+          if not changed:
+              raise SystemExit("empty changed-file list; fail closed")
           for path in changed:
-              if (
-                  path.startswith(protected_prefixes)
-                  or path in protected_exact
-                  or path.startswith("scripts/deploy")
-                  or PurePosixPath(path).name.startswith(".env")
-              ):
-                  print(f"protected path changed: {path}")
+              p = PurePosixPath(path)
+              is_readme = p.name.startswith("README") and p.suffix.lower() in {".md", ".mdx"}
+              is_docs_markdown = (
+                  p.parts[0] == "docs"
+                  and p.suffix.lower() in {".md", ".mdx"}
+                  and not any(part.startswith(".") for part in p.parts)
+              )
+              if not (is_readme or is_docs_markdown):
+                  print(f"not eligible for unattended merge: {path}")
                   raise SystemExit(1)
           PY
             then
