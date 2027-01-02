@@ -8,7 +8,7 @@ described in [ACTON_DEV_WORKSPACE.md](ACTON_DEV_WORKSPACE.md).
 
 ## Before opening a pull request
 
-Install the locked Node dependencies and the pinned Acton `1.2.1` toolchain.
+Install the locked Node dependencies and the pinned Acton `1.3.0` toolchain.
 Then run the same Tolk checks as CI:
 
 ```bash

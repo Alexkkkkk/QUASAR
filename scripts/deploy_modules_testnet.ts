@@ -7,7 +7,7 @@ import { Address } from "@ton/core";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const tolkRoot = join(root, "tolk");
-const expectedActonVersion = "1.2.1";
+const expectedActonVersion = "1.3.0";
 
 export type ModuleName = "wallet" | "defi" | "timelock";
 export type ModuleDeploymentConfig = {

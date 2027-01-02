@@ -21,7 +21,7 @@
 
 | Направление | Зафиксированное состояние | Следующий практический шаг |
 |---|---|---|
-| Контрактная база | Tolk + Acton 1.2.1; проектная версия 3.0.0 | Сохранять воспроизводимость сборки и ABI |
+| Контрактная база | Tolk + Acton 1.3.0; проектная версия 3.0.0 | Сохранять воспроизводимость сборки и ABI |
 | TON testnet | В evidence snapshot отмечены активными MasterCore, Wallet, DeFi и AdminTimelock | Повторить read-only сверку адресов и code hashes на одном release commit |
 | DeFi | Контракт QuasarDeFi имеет testnet evidence; функциональные сценарии ещё требуют полного rehearsal | Пройти полный сценарный цикл: ликвидность, swap, вывод, reject и bounce |
 | Staking / Vesting / Referral | Есть отдельные исходные targets; testnet deployment не подтверждён | Проверить спецификации, тесты, интеграции и только затем планировать testnet |

@@ -3,7 +3,7 @@
   "profile": "fresh-testnet-bootstrap",
   "network": "ton-testnet",
   "releaseCommit": "REPLACE_WITH_REVIEWED_40_CHAR_COMMIT",
-  "actonVersion": "1.2.1",
+  "actonVersion": "1.3.0",
   "roles": {
     "owner": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",
     "admin": "REPLACE_WITH_DISPOSABLE_TESTNET_ADDRESS",

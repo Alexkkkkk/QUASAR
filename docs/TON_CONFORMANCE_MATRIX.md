@@ -9,7 +9,7 @@
 - [Token metadata / TEP-64](https://docs.ton.org/contracts/standard/tokens/metadata)
 - [Jetton wallet discovery / TEP-89](https://docs.ton.org/contracts/standard/tokens/jettons/find)
 - [TON security best practices](https://docs.ton.org/contract-dev/techniques/security)
-- [Tolk](https://docs.ton.org/tolk/overview) — active QUASAR contract language through Acton 1.2.1.
+- [Tolk](https://docs.ton.org/tolk/overview) — active QUASAR contract language through Acton 1.3.0.
 
 ## Settlement v3 — 2026-11-29, issue #300 / T-34
 Escrow-схема выплат QSR заменяет прямую пересылку из кошелька пула и снимает
@@ -239,7 +239,7 @@ generic queued call is deleted before sending and arbitrary target messages have
 universal success acknowledgement, the operation is one-shot: recovery requires
 an administrator to queue a fresh monotonically increasing ID and wait through
 the delay again. The new entry can be cancelled. Same-ID automatic retry is not
-claimed. T-30's active Master, DeFi and timelock suites pass together: Acton 1.2.1
+claimed. T-30's active Master, DeFi and timelock suites pass together: Acton 1.3.0
 `acton fmt --check` and `acton test` report 93/93 tests in eight files.
 
 The DeFi bounce-handler change modifies the fresh-deployment code hash and derived
@@ -273,7 +273,7 @@ serialization behavior and do not substitute for a full protocol review.
 
 ## Canonical Acton/Tolk interface gate (2026-10-23)
 
-`tolk/` фиксирует Acton 1.2.1. `scripts/acton_abi.py` создаёт и проверяет compiler-derived snapshots incoming message names/opcodes/field order/wire types и getter IDs/arguments/return types. `scripts/check_acton_wrappers.ts` проверяет, что TypeScript wrappers содержат serializer каждого публичного сообщения с утверждённым opcode. Этот interface gate не подменяет проверку полного поведения и storage.
+`tolk/` фиксирует Acton 1.3.0. `scripts/acton_abi.py` создаёт и проверяет compiler-derived snapshots incoming message names/opcodes/field order/wire types и getter IDs/arguments/return types. `scripts/check_acton_wrappers.ts` проверяет, что TypeScript wrappers содержат serializer каждого публичного сообщения с утверждённым opcode. Этот interface gate не подменяет проверку полного поведения и storage.
 
 `tolk/scripts/local-smoke.tolk` реализует самостоятельный `main()` по [официальной модели Acton scripting](https://ton-blockchain.github.io/acton/docs/scripting/overview): эмулированный wallet, local deploy/mint, проверка null из wait helpers и чтение getters. Broadcast отклоняется до открытия wallet. `scripts/sync_acton.py` публикует полный проверенный набор артефактов атомарно и выявляет drift offline. Tolk storage — отдельный ref-chain layout, не in-place upgrade Tact; bytecode/code hashes и адреса меняются. В этом increment не выполнялись реальные deployment, отправка транзакций или публикация адресов.
 
@@ -341,7 +341,7 @@ owner-granted full autonomy.
 Regression coverage is added for disabled AI mode, overlong TTL rejection, and
 the signature check on a decision within the permitted time window. TypeScript
 coverage pins the signer TTL and deterministic injected clock. These changes
-are **pending pinned Acton 1.2.1 build/test, ABI snapshot verification, build
+are **pending pinned Acton 1.3.0 build/test, ABI snapshot verification, build
 hash regeneration, and full CI**; do not treat this entry as release evidence
 until those checks are green.
 

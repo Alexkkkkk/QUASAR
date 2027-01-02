@@ -11,7 +11,7 @@ human owners sign their sections.
 | Release candidate | `<tag / RC-id>` |
 | Exact commit | `<full SHA>` |
 | Working tree clean at manifest time | yes / no |
-| Acton/Tolk toolchain | `1.2.1` (pin from `tolk/Acton.toml`) |
+| Acton/Tolk toolchain | `1.3.0` (pin from `tolk/Acton.toml`) |
 | Manifest | `docs/release-manifest.json`, `manifestSha256 = <hex>` |
 | Reproduced by (2nd operator) | `<name, date, their manifestSha256>` |
 

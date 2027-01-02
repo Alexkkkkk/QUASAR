@@ -3,7 +3,7 @@
 Обновлено: 2026-10-24, issue #289. QUASAR полностью переключён на Tolk/Acton как
 единственный активный путь разработки контрактов. Канонические исходники,
 тесты, ABI snapshots, wrappers, CI и build hashes находятся в `tolk/` и
-строятся Acton `1.2.1`.
+строятся Acton `1.3.0`.
 
 Предыдущие Tact-исходники, конфигурация, sandbox suites и deployment scripts
 перенесены в `legacy Tact artifacts`. Это read-only evidence для

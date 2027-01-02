@@ -28,7 +28,7 @@ deferred payouts or delayed admin calls.
 ## Reproducible contract generation
 
 - [ ] A clean checkout has Node dependencies installed with `npm ci`.
-- [ ] Acton `1.2.1` is installed and `npm run acton:init` succeeds; it only refreshes the standard library and preserves `tolk/Acton.toml`.
+- [ ] Acton `1.3.0` is installed and `npm run acton:init` succeeds; it only refreshes the standard library and preserves `tolk/Acton.toml`.
 - [ ] `npm run deployment:preflight` succeeds on the exact release commit; it verifies the Tolk build, ABI, dApp ABI, reviewed hashes and generated wrappers without signing or broadcasting.
 - [ ] `npm run lint` succeeds.
 - [ ] `npm test` succeeds, including Acton emulation tests.

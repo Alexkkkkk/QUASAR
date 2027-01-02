@@ -83,7 +83,7 @@ DeFi behavioral coverage was still tracked at this initial snapshot; the expande
 Master/DeFi/timelock coverage is now closed under T-30 in `docs/TASKS.md`.
 
 The initial modified Acton suites passed 61/61 tests in six files; after the T-30
-expansion, the complete Acton 1.2.1 suite passed 93/93 tests in eight files. This
+expansion, the complete Acton 1.3.0 suite passed 93/93 tests in eight files. This
 is local emulator evidence only. The change has not been internally reviewed or
 deployed; PR #336 is a public draft. The project remains pre-testnet and unsuitable
 for significant funds.
