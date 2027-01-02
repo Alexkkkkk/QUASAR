@@ -31,8 +31,11 @@ on:
       - completed
   # Manual recovery is accepted only from the protected default branch.
   workflow_dispatch:
+  # Recovery fallback for external check providers only. Actions-owned checks
+  # emit check_run events, so an hourly pass is enough; the previous */15
+  # cadence fired ~100 extra sweeps a day on a quiet queue.
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "23 * * * *"
 
 permissions:
   contents: read
@@ -44,7 +47,13 @@ concurrency:
 
 jobs:
   sweep:
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    # Skip self-triggered sweeps: the sweep itself completes a check run named
+    # "sweep", and every such completion used to spawn another sweep (the
+    # single largest source of redundant runs and cancelled duplicates in the
+    # Actions history). External providers still re-trigger the sweep.
+    if: >-
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
+      (github.event_name != 'check_run' || github.event.check_run.name != 'sweep')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
