@@ -4,6 +4,7 @@ import { join, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const hashPath = join(root, "docs", "build-hashes.json");
+const toolchainPath = join(root, "tolk", "Acton.toml");
 const generatedDir = join(root, "tolk", "build", "synchronized");
 const requiredArtifacts = [
   "abi/QuasarAdminTimelock.json",
@@ -48,8 +49,13 @@ function sha256(path: string): string {
 if (!existsSync(hashPath)) fail("docs/build-hashes.json is missing; run npm run hashes:build");
 const manifest = JSON.parse(readFileSync(hashPath, "utf8")) as HashManifest;
 if (manifest.schemaVersion !== 2) fail("unsupported build-hashes schema");
-if (manifest.toolchain?.project !== "Tolk/Acton" || manifest.toolchain.acton !== "1.2.1") {
-  fail("build hash manifest is not pinned to Tolk/Acton 1.2.1");
+if (!existsSync(toolchainPath)) fail("tolk/Acton.toml is missing");
+const toolchainToml = readFileSync(toolchainPath, "utf8");
+const toolchainSection = toolchainToml.match(/^\\[toolchain\\]\\s*$([\\s\\S]*?)(?=^\\[|\\s*$)/m)?.[1];
+const pinnedActon = toolchainSection?.match(/^\\s*acton\\s*=\\s*"([^"\\r\\n]+)"\\s*$/m)?.[1];
+if (!pinnedActon) fail("tolk/Acton.toml does not declare toolchain.acton");
+if (manifest.toolchain?.project !== "Tolk/Acton" || manifest.toolchain.acton !== pinnedActon) {
+  fail(`build hash manifest Acton pin does not match tolk/Acton.toml (${pinnedActon})`);
 }
 
 const hashes = new Map<string, string>();
