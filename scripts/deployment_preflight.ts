@@ -103,7 +103,7 @@ if (existsSync(deploymentPath)) {
 }
 
 console.log(
-  "[deployment:preflight] Tolk/Acton 1.2.1 artifacts, reviewed hashes and wrappers are ready",
+  `[deployment:preflight] Tolk/Acton ${pinnedActon} artifacts, reviewed hashes and wrappers are ready`,
 );
 console.log(
   "[deployment:preflight] no ton() literals or @pure functions are present in active contracts",
