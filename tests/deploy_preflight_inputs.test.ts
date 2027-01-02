@@ -57,19 +57,20 @@ test("docker build context keeps the deployment preflight inputs", () => {
 test(
   "verification image runs the full preflight at build time, not only as CMD",
   () => {
-  const dockerfile = readFileSync(join(root, "Dockerfile"), "utf8");
+    const dockerfile = readFileSync(join(root, "Dockerfile"), "utf8");
 
-  assert.match(
-    dockerfile,
-    /RUN [^#]*?npm run deployment:preflight/,
-    "Dockerfile must execute the full deployment preflight during image build",
-  );
-  assert.match(
-    dockerfile,
-    /CMD \["npm", "run", "deployment:preflight"\]/,
-    "image CMD must stay on the deployment preflight",
-  );
-});
+    assert.match(
+      dockerfile,
+      /RUN [^#]*?npm run deployment:preflight/,
+      "Dockerfile must execute the full deployment preflight during image build",
+    );
+    assert.match(
+      dockerfile,
+      /CMD \["npm", "run", "deployment:preflight"\]/,
+      "image CMD must stay on the deployment preflight",
+    );
+  },
+);
 
 test("CI builds and explicitly runs the verification image", () => {
   const ci = readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8");
@@ -88,72 +89,75 @@ test("CI builds and explicitly runs the verification image", () => {
 test(
   "release verifies reviewed hash/preflight parity before republishing hashes",
   () => {
-  const release = readFileSync(
-    join(root, ".github", "workflows", "release.yml"),
-    "utf8",
-  );
-  assert.match(
-    release,
-    /npx tsx scripts\/deployment_preflight\.ts/,
-    "release must run the full preflight against the reviewed manifest " +
-      "before overwriting it",
-  );
-  assert.match(
-    release,
-    /reviewed-build-hashes/,
-    "release must compare regenerated hashes with the reviewed manifest",
-  );
-});
+    const release = readFileSync(
+      join(root, ".github", "workflows", "release.yml"),
+      "utf8",
+    );
+    assert.match(
+      release,
+      /npx tsx scripts\/deployment_preflight\.ts/,
+      "release must run the full preflight against the reviewed manifest " +
+        "before overwriting it",
+    );
+    assert.match(
+      release,
+      /reviewed-build-hashes/,
+      "release must compare regenerated hashes with the reviewed manifest",
+    );
+  },
+);
 
 test(
   "Pages deploy verifies the tracked self-hosted asset graph before upload",
   () => {
-  const pages = readFileSync(
-    join(root, ".github", "workflows", "pages-deploy.yml"),
-    "utf8",
-  );
-  const uploadIndex = pages.indexOf("actions/upload-pages-artifact");
-  assert.ok(uploadIndex > 0, "pages workflow must upload a Pages artifact");
-  const beforeUpload = pages.slice(0, uploadIndex);
-  assert.match(
-    beforeUpload,
-    /website_release_asset\.test\.ts/,
-    "pages workflow must verify the tracked self-hosted asset graph before " +
-      "upload",
-  );
-  assert.match(
-    beforeUpload,
-    /build-tonconnect-bundle\.sh --check/,
-    "pages workflow must verify self-hosted bundle provenance before upload",
-  );
-});
+    const pages = readFileSync(
+      join(root, ".github", "workflows", "pages-deploy.yml"),
+      "utf8",
+    );
+    const uploadIndex = pages.indexOf("actions/upload-pages-artifact");
+    assert.ok(uploadIndex > 0, "pages workflow must upload a Pages artifact");
+    const beforeUpload = pages.slice(0, uploadIndex);
+    assert.match(
+      beforeUpload,
+      /website_release_asset\.test\.ts/,
+      "pages workflow must verify the tracked self-hosted asset graph before " +
+        "upload",
+    );
+    assert.match(
+      beforeUpload,
+      /build-tonconnect-bundle\.sh --check/,
+      "pages workflow must verify self-hosted bundle provenance before upload",
+    );
+  },
+);
 
 test(
   "deployment preflight derives the reviewed Acton version from the project pin",
   () => {
-  const preflight = readFileSync(
-    join(root, "scripts", "deployment_preflight.ts"),
-    "utf8",
-  );
-  assert.ok(
-    preflight.includes("toolchainToml.split(/^\\[toolchain\\]\\s*$/m)"),
-    "preflight must read the [toolchain] section instead of hard-coding an " +
-      "old Acton release",
-  );
-  assert.match(
-    preflight,
-    /manifest\.toolchain\.acton !== pinnedActon/,
-    "preflight must fail closed when reviewed build hashes disagree with the " +
-      "active Acton pin",
-  );
-  assert.match(
-    preflight,
-    /Tolk\/Acton \$\{pinnedActon\} artifacts/,
-    "preflight success output must report the resolved Acton version",
-  );
-  assert.doesNotMatch(
-    preflight,
-    /1\.2\.1/,
-    "preflight must not retain the obsolete 1.2.1 pin",
-  );
-});
+    const preflight = readFileSync(
+      join(root, "scripts", "deployment_preflight.ts"),
+      "utf8",
+    );
+    assert.ok(
+      preflight.includes("toolchainToml.split(/^\\[toolchain\\]\\s*$/m)"),
+      "preflight must read the [toolchain] section instead of hard-coding an " +
+        "old Acton release",
+    );
+    assert.match(
+      preflight,
+      /manifest\.toolchain\.acton !== pinnedActon/,
+      "preflight must fail closed when reviewed build hashes disagree with the " +
+        "active Acton pin",
+    );
+    assert.match(
+      preflight,
+      /Tolk\/Acton \$\{pinnedActon\} artifacts/,
+      "preflight success output must report the resolved Acton version",
+    );
+    assert.doesNotMatch(
+      preflight,
+      /1\.2\.1/,
+      "preflight must not retain the obsolete 1.2.1 pin",
+    );
+  },
+);
