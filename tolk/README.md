@@ -2,7 +2,7 @@
 
 `tolk/` — канонический исходный проект QUASAR. Все активные контрактные
 исходники, эмуляционные тесты, ABI, BoC и generated wrappers строятся только
-из Tolk через закреплённый Acton `1.2.1`.
+из Tolk через закреплённый Acton `1.3.0`.
 
 ## Предварительные требования
 
@@ -10,14 +10,14 @@
 - Python 3.11+ с `pip`: `scripts/sync_acton.py` использует встроенный в Python
   3.11 модуль `tomllib`; для Python-части `npm test` нужен `numpy` из
   `requirements.txt`.
-- Заранее установленный Acton CLI **1.2.1**. Установите начальный бинарный файл
+- Заранее установленный Acton CLI **1.3.0**. Установите начальный бинарный файл
   по [официальной инструкции Acton](https://ton-blockchain.github.io/acton/docs/installation),
-  затем выполните `acton up 1.2.1`. `npm ci` не устанавливает Acton.
+  затем выполните `acton up 1.3.0`. `npm ci` не устанавливает Acton.
 
 Перед локальной проверкой убедитесь, что используются именно эти инструменты:
 
 ```sh
-acton --version             # должен вывести acton 1.2.1
+acton --version             # должен вывести acton 1.3.0
 python3 --version           # Python 3.11 или новее
 npm --version               # должен совпадать с packageManager в package.json
 python3 -m pip install -r requirements.txt
