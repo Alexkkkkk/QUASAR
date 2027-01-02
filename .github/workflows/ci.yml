@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -28,11 +31,12 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
-  # Full campaigns stay off the fast PR path and run through the dedicated
-  # scheduled workflow; keep manual dispatch here for an explicit on-demand run.
+  # Critical mutation testing is part of the PR gate, not only a manual or
+  # scheduled campaign. The reusable workflow enforces the non-empty report
+  # and existing 10% minimum for both QuasarMaster and QuasarDeFi.
   security-depth:
     name: security-depth
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event_name == 'merge_group'
     needs: canonical-build
     uses: ./.github/workflows/security-depth.yml
 
