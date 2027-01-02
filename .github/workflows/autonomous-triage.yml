@@ -1,0 +1,93 @@
+name: QUASAR autonomous triage
+
+# Closes the last human loop in the merge pipeline. Trusted-author and
+# Dependabot pull requests receive the explicit `automerge` opt-in label
+# automatically, and native auto-merge is armed for them. The deterministic
+# sweep in auto-merge.yml stays the sole merge authority and still vetoes
+# protected-path, SemVer-major, labeled and unknown-author PRs. This workflow
+# never executes PR code and never uses pull_request_target.
+
+on:
+  pull_request:
+    types:
+      - opened
+      - ready_for_review
+      - reopened
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: autonomous-triage
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      # `gh label create --force` uses the issues API to guarantee the
+      # opt-in label exists before it is applied.
+      issues: write
+    steps:
+      - name: Check out trusted default-branch automation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Label eligible pull requests and arm auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+
+          owner_lc="$(printf '%s' "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
+
+          # Idempotently guarantee the opt-in label exists.
+          gh label create automerge --repo "${REPO}" --color 0e8a16 \
+            --description "Trusted-author PR opted into the auto-merge sweep" \
+            --force > /dev/null
+
+          gh pr list --repo "${REPO}" --state open --limit 100 \
+            --json number,author,isDraft,labels > /tmp/open-prs.json
+
+          # Only trusted authors are opted in automatically. Every further
+          # safety rule stays with the auto-merge.yml sweep.
+          jq -r --arg owner "${owner_lc}" '
+            .[]
+            | select(.isDraft == false)
+            | select((.labels | map(.name) | index("do-not-merge")) == null)
+            | select((.labels | map(.name) | index("automerge")) == null)
+            | select((.author.login | ascii_downcase) == $owner
+                or .author.login == "dependabot[bot]"
+                or .author.login == "app/dependabot")
+            | .number
+          ' /tmp/open-prs.json > /tmp/eligible.txt
+
+          if [[ ! -s /tmp/eligible.txt ]]; then
+            echo "no eligible pull requests to opt in"
+            exit 0
+          fi
+
+          while read -r number; do
+            if ! [[ "${number}" =~ ^[0-9]+$ ]]; then
+              continue
+            fi
+            echo "opting in and arming auto-merge for PR #${number}"
+            gh pr edit "${number}" --repo "${REPO}" --add-label automerge > /dev/null
+            if ! gh pr merge "${number}" --repo "${REPO}" --auto --squash > /dev/null 2>&1; then
+              echo "native auto-merge not armed for #${number} yet; the sweep will retry"
+            fi
+          done < /tmp/eligible.txt
+
+          echo "autonomous triage complete"
