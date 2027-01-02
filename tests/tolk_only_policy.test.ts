@@ -107,7 +107,7 @@ test("Tolk/Acton is the only active contract compiler and source tree", () => {
   const manifest = readFileSync(join(root, "tolk", "Acton.toml"), "utf8");
 
   assert.deepEqual(activeLegacyCompilerPackages(packageJson), []);
-  assert.match(manifest, /^\[toolchain\]\s*\nacton\s*=\s*"1\.2\.1"/m);
+  assert.match(manifest, /^\[toolchain\]\s*\nacton\s*=\s*"1\.3\.0"/m);
   assert.ok(existsSync(join(root, "tolk", "contracts", "QuasarMaster.tolk")));
   assert.ok(existsSync(join(root, "tolk", "contracts", "QuasarDeFi.tolk")));
 
